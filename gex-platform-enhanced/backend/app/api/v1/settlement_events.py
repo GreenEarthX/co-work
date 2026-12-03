@@ -228,7 +228,7 @@ class SettlementFromContract(BaseModel):
     settlement_type: SettlementType
     volume_kg:       float = Field(..., gt=0)
     settlement_date: Optional[str] = None
-    currency:        str = Field(default="EUR")
+    currency:        Optional[str] = Field(default=None, description="The contract's when not stated (D1)")
 
 
 def _market_party(request: Request):

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import text
 
 from app.core.abac import PLATFORM_READ_RESOURCE_TYPES, REVIEWER_GATES
@@ -270,14 +270,122 @@ async def gabillon_parameters(request: Request) -> dict[str, Any]:
     except HTTPException as e:
         engine_error = str(e.detail)[:300]
     return {"molecules": molecules, "engine_error": engine_error,
-            "cepci_forward": _reference("parameter_key LIKE 'cepci_forward_%'", {}),
+            "cepci_forward": _reference("parameter_key LIKE 'cepci_forward_%' "
+                                        "OR parameter_key LIKE 'index_forward_%'", {}),
+            "cost_indices": _cost_indices(),
             "notes": [
                 "SEED = expert priors with no market observations (n_observations 0); MARKET = fitted to "
                 "observations on the PF engine's calibration screen.",
-                "The CEPCI forward rows are the Gabillon P-forward calibrated on the CEPCI history; a TEA run "
-                "uses only an APPROVED row, and a published CEPCI value always wins.",
+                "The GEX index forward rows are the Gabillon P-forward calibrated on the published CEPCI history; "
+                "a TEA run uses only an APPROVED row, and a measured CEPCI value always wins for its year.",
                 "Electricity has no Gabillon curve: power is not storable.",
+                "A forward's key names its index and period: index_forward_<CODE>_<PERIOD> (R1). The "
+                "older cepci_forward_<year> keys are DEPRECATED; rows in force under them still "
+                "feed the engine, and the new key wins where both are in force.",
+                "Approving a cost index row is NOT yet an action on this screen, and nothing gates "
+                "on an index's state: a cost basis line may name any registered index. The state "
+                "records intent until that action is built.",
             ]}
+
+
+def _cost_indices() -> list[dict]:
+    """The cost indices GEX holds (migration 136) with how many observations each carries."""
+    return [{k: _plain(v) for k, v in r.items()} for r in _rows(
+        "SELECT i.index_code, i.label, i.publisher, i.licence, i.basis, i.region, i.frequency, "
+        "i.currency, i.source_url, i.state, i.proposed_by, i.proposed_at, i.approved_by, "
+        "i.approved_at, count(o.obs_id) FILTER (WHERE o.obs_id IS NOT NULL) AS observations, "
+        "min(o.period) AS first_period, max(o.period) AS last_period "
+        "FROM cost_index i LEFT JOIN cost_index_observation o ON o.index_code = i.index_code "
+        "GROUP BY i.index_code ORDER BY i.index_code", {})]
+
+
+@router.get("/cepci-history")
+async def cepci_history(request: Request) -> dict[str, Any]:
+    """The CEPCI annual history GEX holds: the recorded series that prices TEA runs, the load
+    file it came from, and any drift between them.
+
+    `cost_index_observation` (migration 136) is the authority -- the bridge sends it with every
+    TEA run. `backend/data/reference/cepci_annual.csv` is the file it was loaded from, kept so an
+    approver can read the source. They should agree; where they do not, `drift` says so rather
+    than picking one. A row is PUBLISHED or DERIVED and says which; a DERIVED level is never
+    presented as published.
+    """
+    _require_staff(request)
+    from app.core import cepci_history as hist
+    h = hist.read()
+    h["recorded"] = _recorded_cepci()
+    h["drift"] = _cepci_drift(h["rows"], h["recorded"])
+    h["notes"] = [
+        "Basis 1957-59 = 100. One row per calendar year; a row says whether its level was "
+        "PUBLISHED or DERIVED from a published rate of change.",
+        "What prices a TEA run is the RECORDED series (cost_index_observation), sent with the run "
+        "as cost_index_history. The run states which series it used in escalation.history.basis. "
+        "openpytea's own data/cepci_values.csv covers 1990-2024 and is the fallback only.",
+        "The record may RESTATE a year openpytea rounds differently (1987, 2003, 2024; all <= 0.3). "
+        "A restatement moves cost_basis_hash, so a re-run visibly differs from a run priced on the "
+        "shipped table. Stored runs are untouched.",
+        "A DERIVED level is served to the engine labelled DERIVED and stays out of "
+        "openpytea's own index, which reports its whole series as published.",
+        "The CEPCI row of cost_index is still `proposed`: approving a cost index is NOT yet an "
+        "action on this console, and nothing gates on an index's state. Confirm the DERIVED 2025 "
+        "level with the publisher before anything rests on it.",
+        "Nothing writes the file from the application. A new observation is a change to the file, "
+        "then scripts/load_cost_index_observations_20261203.py.",
+    ]
+    return h
+
+
+def _recorded_cepci() -> dict[str, Any]:
+    """The in-force CEPCI observations, or why they could not be read. Never an empty series
+    presented as a true one."""
+    try:
+        from app.core import cost_index as ci
+        from app.core.db_backend import fuelref_connection
+        conn = fuelref_connection(company_id="PLATFORM_ADMIN")
+        try:
+            ix = ci.index(conn, "CEPCI")
+            rows = ci.annual_series(conn, "CEPCI")
+        finally:
+            conn.close()
+    except Exception as exc:
+        return {"readable": False, "reason": str(exc)[:300]}
+    if ix is None:
+        return {"readable": True, "registered": False,
+                "reason": "No CEPCI row in cost_index: run migration 136."}
+    return {"readable": True, "registered": True, "state": ix["state"],
+            "licence": ix["licence"], "publisher": ix["publisher"], "basis": ix["basis"],
+            "observations": len(rows),
+            "years": [rows[0]["year"], rows[-1]["year"]] if rows else None,
+            "derived_years": [r["year"] for r in rows if r["kind"] == "DERIVED"],
+            "rows": [{"year": r["year"], "value": r["value"], "kind": r["kind"],
+                      "obs_id": str(r["obs_id"])} for r in rows]}
+
+
+def _cepci_drift(file_rows: list, recorded: dict[str, Any]) -> dict[str, Any]:
+    """Where the loaded record and the load file disagree. A reconciliation, not a correction."""
+    if not recorded.get("rows"):
+        return {"checked": False, "reason": recorded.get("reason") or "No recorded series to compare."}
+    rec = {int(r["year"]): r for r in recorded["rows"]}
+    f = {int(r["year"]): r for r in file_rows}
+    differs = [{"year": y, "file": float(f[y]["value"]), "recorded": float(rec[y]["value"])}
+               for y in sorted(set(f) & set(rec)) if float(f[y]["value"]) != float(rec[y]["value"])]
+    kinds = [{"year": y, "file": f[y]["kind"], "recorded": rec[y]["kind"]}
+             for y in sorted(set(f) & set(rec)) if f[y]["kind"] != rec[y]["kind"]]
+    return {"checked": True, "in_file_only": sorted(set(f) - set(rec)),
+            "recorded_only": sorted(set(rec) - set(f)), "value_differs": differs,
+            "kind_differs": kinds,
+            "agrees": not (differs or kinds or (set(f) ^ set(rec)))}
+
+
+@router.get("/cepci-history.csv")
+async def cepci_history_csv(request: Request) -> Response:
+    """The same history as the file itself, for an approver who wants the source."""
+    _require_staff(request)
+    from app.core import cepci_history as hist
+    return Response(
+        content=hist.PATH.read_bytes(), media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{hist.PATH.name}"',
+                 "Cache-Control": "no-store"})
 
 
 @router.get("/tea-parameters")

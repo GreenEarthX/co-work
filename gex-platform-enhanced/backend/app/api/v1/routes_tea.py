@@ -312,6 +312,18 @@ async def _call_tea(path: str, payload: dict, auth_header: Optional[str]) -> dic
     try:
         async with httpx.AsyncClient(timeout=ENGINE_TIMEOUT) as client:
             resp = await client.post(url, json=payload, headers=headers)
+        if resp.status_code == 422:
+            # The engine refused the INPUT (a typing mistake, a missing approved row ...): pass its own
+            # words to the person, not the raw response (26 Nov 2026).
+            try:
+                said = resp.json().get("detail")
+            except ValueError:
+                said = None
+            if isinstance(said, str) and said:
+                head, _, rest = said.partition(":")
+                coded = bool(rest) and head.isupper() and " " not in head
+                raise HTTPException(422, detail={"code": head if coded else "TEA_INPUT_REFUSED",
+                                                 "message": rest.strip() if coded else said})
         if resp.status_code != 200:
             raise HTTPException(resp.status_code, f"tea_engine error: {resp.text}")
         return resp.json()
@@ -544,28 +556,98 @@ def _cost_base(body: "ComputeRequest") -> dict:
     year with no approved row is simply not sent; the engine then refuses and names it."""
     year = int(settings.TEA_COST_BASE_YEAR)
     years = {year} | {e.get("cost_year") for e in ((body.quote_plant or {}).get("equipment") or [])}
-    return {"cost_base_year": year, **({"cepci_forward": f} if (f := approved_cepci_forward(years)) else {})}
+    return {"cost_base_year": year,
+            **({"cepci_forward": f} if (f := approved_cepci_forward(years)) else {}),
+            **_cost_index_history()}
 
 
-def approved_cepci_forward(years: set) -> dict:
-    """Approved cepci_forward_<year> reference rows for these years. The engine uses one only for
-    a year with no published CEPCI (a published value always wins)."""
+def _cost_index_history(index_code: str = "CEPCI") -> dict:
+    """The governed escalation HISTORY for this run (R2, 3 Dec 2026): the in-force observations
+    of `cost_index_observation`, which is GEX's own series rather than the table that ships
+    inside openpytea.
+
+    The WHOLE series is sent, not only the years this run needs. A forward is sent per needed
+    year on purpose (approving an unrelated year must not move this run's cost_basis_hash), but
+    the history is the basis itself: it is one governed series, it changes only when an
+    observation is recorded, and sending a subset would make the hash depend on which lines a
+    run happens to carry.
+
+    PUBLISHED levels only. A DERIVED level -- one GEX computed from a publisher-reported rate of
+    change -- is history, but it is neither published nor approved, and the engine's rule for such
+    a year is to refuse and name the row to approve. Sending it would let it price a cost base
+    silently, which is the rule inverted. It is visible on the staff console and it may be
+    approved as an `index_forward_<CODE>_<PERIOD>` row; it does not reach the deflator. The
+    engine accepts a DERIVED observation and labels it, so the day a level is confirmed and the
+    row becomes PUBLISHED, nothing here has to change.
+
+    Unreadable -> nothing is sent and the engine prices with its own series, as before. That is
+    the fallback, and the run says which it used (`escalation.history.basis`).
+    """
+    try:
+        from app.core import cost_index as ci
+        from app.core.db_backend import fuelref_connection
+        conn = fuelref_connection(company_id="PLATFORM_ADMIN")
+        try:
+            rows = ci.published_series(conn, index_code)
+        finally:
+            conn.close()
+    except Exception as exc:                                     # pragma: no cover - fail open
+        logger.warning("cost index %s not read (%s); pricing with the engine's own series",
+                       index_code, exc)
+        return {}
+    if not rows:
+        return {}
+    return {"cost_index_code": index_code,
+            "cost_index_history": {
+                str(r["year"]): {"value": float(r["value"]), "kind": r["kind"],
+                                 "source": r["source"], "obs_id": str(r["obs_id"]),
+                                 **({"note": r["note"]} if r.get("note") else {})}
+                for r in rows}}
+
+
+def approved_index_forward(index_code: str, periods: set) -> dict:
+    """Approved forward rows for one index, keyed by period.
+
+    Reads `index_forward_<CODE>_<PERIOD>` (R1, 3 Dec 2026) and falls back to the DEPRECATED
+    `cepci_forward_<year>` for the CEPCI, so rows approved under the old key keep working. The new
+    key WINS where both are in force -- otherwise re-proposing a forward under the right key could
+    not take effect. The engine uses a forward only for a period with no published observation; a
+    published value always wins (core/tea_escalation.py).
+    """
     from app.core import reference_registry as reg
-    from app.core.reference_catalog import PARAMETERS
-    wanted = sorted(y for y in years if y and f"cepci_forward_{y}" in PARAMETERS)
+    from app.core.reference_catalog import PARAMETERS, index_forward_key
+    wanted = sorted(str(p) for p in periods if p)
     if not wanted or not reg.registry_available():
         return {}
     conn = reg._connection()
     try:
         out = {}
-        for y in wanted:
-            row = reg.in_force(conn, f"cepci_forward_{y}", "ANY", "ANY")
-            if row:
-                out[y] = {"value": float(row["value_base"]), "low": row.get("value_low"),
-                          "high": row.get("value_high"), "ref_id": row["ref_id"], "basis": row["source_name"]}
+        for period in wanted:
+            keys = [index_forward_key(index_code, period)]
+            if index_code == "CEPCI" and f"cepci_forward_{period}" in PARAMETERS:
+                keys.append(f"cepci_forward_{period}")     # deprecated, and only as a fallback
+            for key in keys:
+                row = reg.in_force(conn, key, "ANY", "ANY")
+                if row:
+                    out[period] = {
+                        "value": float(row["value_base"]), "low": row.get("value_low"),
+                        "high": row.get("value_high"), "ref_id": row["ref_id"],
+                        "basis": row["source_name"], "parameter_key": key,
+                        "index_code": index_code, "period": period}
+                    break
         return out
     finally:
         conn.close()
+
+
+def approved_cepci_forward(years: set) -> dict:
+    """The CEPCI forwards for these YEARS, keyed by int year.
+
+    The shape `tea_escalation` and `tea_report` already read, kept so R1's key change is not also
+    a change to every consumer. New code should call `approved_index_forward` with an index code.
+    """
+    rows = approved_index_forward("CEPCI", {y for y in years if y})
+    return {int(p): r for p, r in rows.items() if str(p).isdigit()}
 
 
 # ───────────────────────────────────────────────────────────────────────────
@@ -583,7 +665,7 @@ async def compute_base_case(
     return await run_compute(project_id, request, body, db)
 
 
-async def _analysis(tea_payload: dict, auth: Optional[str], result: dict) -> dict:
+async def _analysis(tea_payload: dict, auth: Optional[str], result: dict, link: Optional[dict] = None) -> dict:
     """The run's results, recorded WITH the run so a report reprints them, never recomputes them
     (20 Nov 2026): the line-by-line breakdown, the cost basis, the one-way tornado, the
     Gabillon cost-index band and the product's Gabillon price (PF engine). A part the engine could not produce is recorded with its reason;
@@ -600,7 +682,12 @@ async def _analysis(tea_payload: dict, auth: Optional[str], result: dict) -> dic
     # The product's Gabillon price on the same levelised basis (PF engine), recorded with the run.
     from app.core import tea_market_reference
     out["market_reference"] = await tea_market_reference.fetch(
-        tea_payload.get("fuel_id"), out["breakdown"], out["lcop"])
+        tea_payload.get("fuel_id"), out["breakdown"], out["lcop"], (link or {}).get("entered_price"))
+    # Escalation per line as applied (engine) + over construction as a disclosure (26 Nov 2026).
+    from app.core import tea_escalation
+    out["escalation"] = tea_escalation.record(out["breakdown"], tea_payload.get("project_id"))
+    if isinstance(out["breakdown"], dict):
+        out["breakdown"] = {k: v for k, v in out["breakdown"].items() if k != "escalation"}
     return out
 
 
@@ -612,7 +699,7 @@ async def run_compute(project_id: str, request: Request, body: ComputeRequest, d
     fx_override = _fx_override_gate(request, body)      # increment 3: CFO authority + reason
     tea_payload = _tea_payload(project_id, body)        # increment 2: currency resolution
     result = await _call_tea("/compute", tea_payload, auth)
-    analysis = await _analysis(tea_payload, auth, result) if link else None
+    analysis = await _analysis(tea_payload, auth, result, link) if link else None
     ps = result["plant_summary"]
     # G1/G2 propagation: carry the TEA integrity verdict onto the base case so an
     # implausible/screening basis is visible here and gate-able at approval.
@@ -774,7 +861,16 @@ def current_base_case(
     q += " ORDER BY created_at DESC LIMIT 1"
     row = db.execute(q, tuple(args)).fetchone()
     if not row:
-        raise HTTPException(404, "no live base case for project")
+        # JML, 25 Nov 2026: a caller who may not see the project is told to check its rights, never that
+        # the record does not exist (row security hides a run and a project alike; both read the same way).
+        from app.core import financial_plans as fp
+        try:
+            sees_project = db.execute("SELECT 1 FROM projects WHERE project_id=?", (project_id,)).fetchone() is not None
+        except Exception:  # noqa: BLE001 — no readable project record: fail closed, the same 403
+            sees_project = False
+        if not sees_project:
+            raise HTTPException(403, fp.refusal())
+        raise HTTPException(404, "No live TEA run on this project.")
     return _row(row)
 
 

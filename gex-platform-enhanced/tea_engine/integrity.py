@@ -94,7 +94,8 @@ def lcop_band(governed: Optional[tuple[float, float]] = None,
 def plausibility_flags(capex_eur: float, nameplate_t_per_year: float,
                        lcop_eur_per_kg: Optional[float],
                        governed_lcop_band: Optional[tuple[float, float]] = None,
-                       governed_lcop_band_unit: Optional[str] = None) -> list[str]:
+                       governed_lcop_band_unit: Optional[str] = None,
+                       currency: str = "EUR", usd_to_eur: Optional[float] = None) -> list[str]:
     """Flags for physically implausible outputs — the tell of a unit/scale error.
 
     NOTE the two bands are on DIFFERENT mass bases, deliberately: specific capex is
@@ -103,20 +104,25 @@ def plausibility_flags(capex_eur: float, nameplate_t_per_year: float,
     canonicalised to t/yr by `to_t_per_year`; `lcop_eur_per_kg` is the engine's EUR/kg
     levelised cost). They are a 1000x apart by nature, not by accident.
     """
+    # Both bands are stated in EUR. A run in another currency (USD) is compared at the stated USD->EUR benchmark and
+    # the flag says so: a scale check (these bands catch 1000x errors), not a conversion of the run's figures.
+    ccy = (currency or "EUR").upper()
+    k = 1.0 if ccy == "EUR" else fx_benchmark("EUR", usd_to_eur)
+    at = "" if ccy == "EUR" else f" (compared in EUR at {k} EUR/USD)"
     flags: list[str] = []
     if nameplate_t_per_year and nameplate_t_per_year > 0:
         spec = capex_eur / nameplate_t_per_year
         lo, hi = PLAUSIBLE_SPECIFIC_CAPEX_EUR_PER_TPA
-        if spec < lo or spec > hi:
+        if spec * k < lo or spec * k > hi:
             flags.append(
-                f"specific_capex {spec:,.0f} EUR/tpa is outside the plausible "
-                f"{lo:,.0f}–{hi:,.0f} band — likely a unit or scale error")
+                f"specific_capex {spec:,.0f} {ccy}/tpa is outside the plausible "
+                f"{lo:,.0f}–{hi:,.0f} EUR/tpa band{at} — likely a unit or scale error")
     if lcop_eur_per_kg is not None:
         lo, hi = lcop_band(governed_lcop_band, governed_lcop_band_unit)
-        if lcop_eur_per_kg < lo or lcop_eur_per_kg > hi:
+        if lcop_eur_per_kg * k < lo or lcop_eur_per_kg * k > hi:
             flags.append(
-                f"lcop {lcop_eur_per_kg:g} EUR/kg is outside the plausible "
-                f"{lo}–{hi} band — likely a unit or scale error")
+                f"lcop {lcop_eur_per_kg:g} {ccy}/kg is outside the plausible "
+                f"{lo}–{hi} EUR/kg band{at} — likely a unit or scale error")
     return flags
 
 
@@ -331,9 +337,15 @@ def fx_benchmark(base_currency: str, supplied: Optional[float] = None) -> float:
     byte-identical hash (measured 2026-09-24).
     """
     base = (base_currency or "EUR").upper()
-    if supplied is not None:
+    if base == "USD":
+        # OpenPyTEA's correlations are USD: a USD run converts nothing. The supplied benchmark is a USD->EUR rate
+        # and applied to a USD run it scaled every correlated cost by 0.924 (found 29 Nov 2026, India demo v4).
+        return 1.0
+    if supplied is not None and base == "EUR":
         return float(supplied)
-    return USD_TO_BASE.get(base, 1.0)
+    if base not in USD_TO_BASE:
+        raise ValueError(f"no USD->{base} benchmark: the engine prices in {' or '.join(sorted(USD_TO_BASE))} only")
+    return USD_TO_BASE[base]
 
 
 def usd_to_base_rate(base_currency: str, override: Optional[float] = None,
@@ -345,6 +357,8 @@ def usd_to_base_rate(base_currency: str, override: Optional[float] = None,
     benchmark = fx_benchmark(base, benchmark)
     if override is None:
         return benchmark
+    if base == "USD":
+        raise ValueError("A USD run converts nothing: an FX override does not apply.")
     ovr = float(override)
     if benchmark and abs(ovr - benchmark) > FX_CONSERVATIVE_BAND * benchmark:
         lo, hi = benchmark * (1 - FX_CONSERVATIVE_BAND), benchmark * (1 + FX_CONSERVATIVE_BAND)

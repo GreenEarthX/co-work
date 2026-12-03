@@ -1,220 +1,65 @@
 // Screen: Shared component — Main dashboard screen
 /**
- * GreenFuelThread — Hidalgo "Crystallized Imagination" visualization
+ * GreenFuelThread — each visible project's maturity and its recorded trail.
  *
- * Shows each visible project as an information-maturity pipeline:
- *   Phase 1 (high entropy)  → raw engineering data, specs, permits
- *   Phase 2 (crystallizing) → finance/insurance signatures lock structure
- *   Phase 3 (low entropy)   → bankable asset, ready for offtake
+ * The bar and badge read the project's gate readout (server-side gate engine).
+ * The trail lists events the platform RECORDED for the project: the append-only
+ * evidence ledger (`evidence_events`, PostgreSQL, FORCED RLS) served by
+ * GET /bankability/evidence/events. Each line shows the actor and the time
+ * exactly as recorded. Nothing here names a person, a company or a date of its
+ * own: where no event is recorded the screen says "No recorded event".
  *
- * Key design principles (César Hidalgo):
- *   - Information is NOT displayed, it is GROWN. Each person-byte
- *     (Olaf → Henrik → Florian → Frank) adds structure.
- *   - Permissioned visibility = invisible pruning, not graying.
- *     If you can't see it, the node doesn't exist in your universe.
- *   - The "thread" shows transformation: e-Methanol → SAF is a
- *     visible state change in the molecule's digital twin.
- *
- * Roles see different depths:
- *   PRODUCER   → full thread from engineering to settlement
- *   OFFTAKER   → Phase 2-3 only (from contract to delivery)
- *   BANK       → Gatekeeper view: provenance trail with signatures
- *   INSURER    → Gatekeeper view: risk events + coverage confirmations
- *   ENGINEER   → Phase 1 only (specs, plant builder, OT data)
+ * Who may read a project's trail is the database's decision (RLS), not this
+ * component's. Before 2026-11-25 this file built the trail from gate
+ * percentages with hard-coded personas and quarters; none of it was recorded.
  */
 
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useQueries } from '@tanstack/react-query'
 import {
   ChevronRight, Zap, ShieldCheck, FileCheck2,
-  Landmark, PackageCheck, Truck, Award,
+  PackageCheck, Truck, Award,
 } from 'lucide-react'
 import { type CustomerProject } from '@/data/customerProjects'
 import { useUserRole } from '@/contexts/UserRoleContext'
+import { bankabilityAPI, type EvidenceEvent } from '@/api'
+import { formatTime } from '@/features/finance/teaDisplay'
 
 // ═══════════════════════════════════════════════════════════════
 // TYPES
 // ═══════════════════════════════════════════════════════════════
 
-/** A single "person-byte" — someone who added information to the thread */
-interface PersonByte {
-  actor: string        // name or role label
-  company: string
-  action: string       // what they crystallized
-  gate?: string        // bankability gate this relates to
-  timestamp: string    // display date
-  phase: 1 | 2 | 3
-  link?: string        // navigate to this screen
-  /** If this person-byte is visible to current user */
-  visible: boolean
-}
-
 /** Entropy level for the maturity visualization */
 type EntropyLevel = 'high' | 'medium' | 'low' | 'settled'
 
-interface ProjectThread {
-  project: CustomerProject
-  entropy: EntropyLevel
-  entropyPct: number           // 0-100 where 100 = fully crystallized
-  personBytes: PersonByte[]
-  transformation?: string      // e.g. "e-Methanol → SAF" if applicable
+/** How many recorded events each project card shows (newest first). */
+const EVENTS_SHOWN = 5
+
+// ═══════════════════════════════════════════════════════════════
+// RECORDED EVENTS — what the evidence ledger holds, as it holds it
+// ═══════════════════════════════════════════════════════════════
+
+/** What changed in one evidence event, in the ledger's own terms. */
+export function describeEvidenceEvent(e: EvidenceEvent): string {
+  const changes: string[] = []
+  if (e.old_status !== e.new_status) changes.push(`${e.old_status ?? 'none'} → ${e.new_status}`)
+  if ((e.old_maturity ?? null) !== (e.new_maturity ?? null) && (e.old_maturity || e.new_maturity))
+    changes.push(`maturity ${e.old_maturity ?? 'none'} → ${e.new_maturity ?? 'none'}`)
+  if ((e.old_assignee ?? null) !== (e.new_assignee ?? null) && (e.old_assignee || e.new_assignee))
+    changes.push(e.new_assignee ? `assigned to ${e.new_assignee}` : 'unassigned')
+  if ((e.old_due_date ?? null) !== (e.new_due_date ?? null) && (e.old_due_date || e.new_due_date))
+    changes.push(e.new_due_date ? `due ${e.new_due_date}` : 'due date removed')
+  if (changes.length === 0) changes.push(e.new_status)
+  return `${e.evidence_key}: ${changes.join(', ')}`
 }
 
-// ═══════════════════════════════════════════════════════════════
-// PERSON-BYTE BUILDER — derives the information trail from real data
-// ═══════════════════════════════════════════════════════════════
-
-/** Map gate completion to actors who contributed */
-function buildPersonBytes(
-  project: CustomerProject,
-  companyType: string,
-  serviceType: string | null,
-  businessFunction: string,
-): PersonByte[] {
-  const gates = project.bankability.gates
-  const bytes: PersonByte[] = []
-
-  // ── Phase 1: Engineering person-bytes ──────────────────────
-  const g0 = gates.find(g => g.id === 'G0_SITE_RIGHTS')
-  if (g0 && g0.completion_pct > 0) {
-    bytes.push({
-      actor: 'Project Developer',
-      company: project.owner_company,
-      action: `Site rights secured (${g0.completion_pct}%)`,
-      gate: 'G0',
-      timestamp: 'Q1 2025',
-      phase: 1,
-      link: '/stage-gates',
-      visible: companyType === 'PRODUCER' || serviceType === 'ENGINEER' || serviceType === 'BANK',
-    })
-  }
-
-  const g1 = gates.find(g => g.id === 'G1_GRID_UTILITIES')
-  if (g1 && g1.completion_pct > 0) {
-    bytes.push({
-      actor: 'Siemens Energy (Olaf Jacques)',
-      company: 'Siemens Energy',
-      action: `Grid connection ${g1.is_complete ? 'confirmed' : `at ${g1.completion_pct}%`}`,
-      gate: 'G1',
-      timestamp: 'Q2 2025',
-      phase: 1,
-      link: '/stage-gates',
-      visible: companyType === 'PRODUCER' || serviceType === 'ENGINEER' || serviceType === 'BANK',
-    })
-  }
-
-  const g5 = gates.find(g => g.id === 'G5_EPC_RISK_PRICED')
-  if (g5 && g5.completion_pct > 0) {
-    bytes.push({
-      actor: 'EPC Contractor',
-      company: 'Siemens Energy',
-      action: `EPC risk priced (${g5.completion_pct}%)`,
-      gate: 'G5',
-      timestamp: 'Q3 2025',
-      phase: 1,
-      link: '/finance-plant-builder',
-      visible: companyType === 'PRODUCER' || serviceType === 'ENGINEER' || serviceType === 'BANK',
-    })
-  }
-
-  // ── Phase 2: Finance & Insurance crystallization ───────────
-  const g4 = gates.find(g => g.id === 'G4_OFFTAKE_BANKABLE')
-  if (g4 && g4.completion_pct > 0) {
-    bytes.push({
-      actor: 'Commercial Team',
-      company: project.owner_company,
-      action: `Offtake ${g4.is_complete ? 'bankable' : `at ${g4.completion_pct}%`}`,
-      gate: 'G4',
-      timestamp: 'Q4 2025',
-      phase: 2,
-      link: '/offtake-quality',
-      visible: true, // all roles see offtake status
-    })
-  }
-
-  const g8 = gates.find(g => g.id === 'G8_AUDIT_GRADE_MODEL')
-  if (g8 && g8.completion_pct > 0) {
-    bytes.push({
-      actor: 'NordLB (Henrik Vost)',
-      company: 'NordLB',
-      action: `Model audit ${g8.is_complete ? 'signed off' : `at ${g8.completion_pct}%`}`,
-      gate: 'G8',
-      timestamp: 'Q1 2026',
-      phase: 2,
-      link: '/dscr-sensitivity',
-      visible: companyType !== 'OFFTAKER' || businessFunction === 'FINANCE_TREASURY',
-    })
-  }
-
-  // Insurance signature
-  if (project.molecule_gating?.molecule_insurance_placed) {
-    bytes.push({
-      actor: 'Allianz (Florian Schmidt)',
-      company: 'Allianz',
-      action: 'Molecule insurance placed',
-      gate: 'G7',
-      timestamp: 'Q1 2026',
-      phase: 2,
-      link: '/insurance-schedule',
-      visible: serviceType === 'INSURER' || serviceType === 'BANK' || companyType === 'PRODUCER',
-    })
-  } else {
-    // Show pending state for insurer/bank
-    bytes.push({
-      actor: 'Insurer',
-      company: project.associated_companies.find(c => c.includes('Allianz') || c.includes('Zürich')) ?? 'Pending',
-      action: 'Insurance programme pending',
-      gate: 'G7',
-      timestamp: '—',
-      phase: 2,
-      link: '/insurance-schedule',
-      visible: serviceType === 'INSURER' || serviceType === 'BANK' || companyType === 'PRODUCER',
-    })
-  }
-
-  // Capital commitment signatures
-  const capitalSigned = project.bankability.capital_status.filter(
-    c => c.commitment_status === 'DRAWN' || c.commitment_status === 'LEGAL_COMPLETE' || c.commitment_status === 'CREDIT_APPROVED',
-  )
-  if (capitalSigned.length > 0) {
-    bytes.push({
-      actor: `${capitalSigned.length} capital line${capitalSigned.length > 1 ? 's' : ''} committed`,
-      company: 'Multiple',
-      action: capitalSigned.map(c => `${c.name} (${c.amount})`).join(', '),
-      timestamp: 'Q2 2026',
-      phase: 2,
-      link: '/capital-stack',
-      visible: serviceType === 'BANK' || companyType === 'PRODUCER' || businessFunction === 'FINANCE_TREASURY',
-    })
-  }
-
-  // ── Phase 3: Low-entropy asset (offtake ready) ─────────────
-  if (project.bankability.overall_completion >= 70) {
-    bytes.push({
-      actor: 'Asset Crystallized',
-      company: '—',
-      action: `${project.molecule} at ${project.capacity_mtpd} MTPD — bankable asset`,
-      timestamp: project.completion_date.slice(0, 7).replace('-', ' Q'),
-      phase: 3,
-      link: '/commitment-signing',
-      visible: true,
-    })
-  }
-
-  // Settlement / carbon credit
-  if (project.status === 'operating') {
-    bytes.push({
-      actor: 'Settlement',
-      company: '—',
-      action: `Production active — carbon credits generating`,
-      timestamp: 'Ongoing',
-      phase: 3,
-      link: '/production',
-      visible: true,
-    })
-  }
-
-  return bytes
+/** The recorded time. With an offset it is shown in local time; without one it
+ *  is shown verbatim and says so, never given a zone it did not record. */
+export function recordedTime(at: string | null | undefined): string {
+  if (!at) return 'time not recorded'
+  const shown = formatTime(at)
+  return shown === 'time not recorded' ? `${at} (no time zone recorded)` : shown
 }
 
 function deriveEntropy(project: CustomerProject): { level: EntropyLevel; pct: number } {
@@ -296,48 +141,57 @@ function CrystallizationBar({ project }: { project: CustomerProject }) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// PERSON-BYTE NODE — one actor's contribution to the thread
+// RECORDED EVENT LIST
 // ═══════════════════════════════════════════════════════════════
 
-const PHASE_COLORS: Record<number, string> = {
-  1: 'border-l-amber-400',
-  2: 'border-l-blue-400',
-  3: 'border-l-teal-500',
-}
+type TrailState =
+  | { kind: 'loading' }
+  | { kind: 'unavailable' }
+  | { kind: 'events'; events: EvidenceEvent[]; total: number }
 
-const PHASE_ICONS: Record<number, typeof Zap> = {
-  1: Zap,
-  2: Landmark,
-  3: PackageCheck,
-}
-
-function PersonByteNode({ pb, navigate }: { pb: PersonByte; navigate: (path: string) => void }) {
-  const Icon = PHASE_ICONS[pb.phase] ?? FileCheck2
+function RecordedTrail({ state, navigate }: { state: TrailState; navigate: (path: string) => void }) {
+  if (state.kind === 'loading') {
+    return <div className="text-[11px] text-gray-400 pl-3 py-1.5">Reading recorded events…</div>
+  }
+  if (state.kind === 'unavailable') {
+    return <div className="text-[11px] text-gray-500 pl-3 py-1.5">Recorded events could not be read.</div>
+  }
+  if (state.events.length === 0) {
+    return <div className="text-[11px] text-gray-500 pl-3 py-1.5">No recorded event</div>
+  }
   return (
-    <button
-      className={`w-full text-left border-l-3 ${PHASE_COLORS[pb.phase]} pl-3 py-1.5 hover:bg-gray-50 rounded-r transition-colors`}
-      onClick={() => pb.link && navigate(pb.link)}
-    >
-      <div className="flex items-start gap-2">
-        <Icon size={13} className="mt-0.5 text-gray-400 shrink-0" />
-        <div className="flex-1 min-w-0">
-          <div className="text-xs font-semibold text-gray-900 truncate">{pb.action}</div>
-          <div className="text-[10px] text-gray-400 truncate">{pb.actor} · {pb.company} · {pb.timestamp}</div>
+    <>
+      {state.events.map((e, i) => (
+        <button
+          key={`${e.evidence_key}-${e.at}-${i}`}
+          className="w-full text-left border-l-3 border-l-gray-300 pl-3 py-1.5 hover:bg-gray-50 rounded-r transition-colors"
+          onClick={() => navigate('/stage-gates')}
+        >
+          <div className="flex items-start gap-2">
+            <FileCheck2 size={13} className="mt-0.5 text-gray-400 shrink-0" />
+            <div className="flex-1 min-w-0">
+              <div className="text-xs font-semibold text-gray-900 truncate">{describeEvidenceEvent(e)}</div>
+              <div className="text-[10px] text-gray-400 truncate">
+                {e.actor} · {recordedTime(e.at)} · evidence ledger
+              </div>
+            </div>
+          </div>
+        </button>
+      ))}
+      {state.total > state.events.length && (
+        <div className="text-[10px] text-gray-400 pl-3 pt-1">
+          {state.total - state.events.length} earlier recorded events on Gates &amp; Evidence
         </div>
-        {pb.gate && (
-          <span className="text-[10px] font-bold text-gray-300 shrink-0">{pb.gate}</span>
-        )}
-      </div>
-    </button>
+      )}
+    </>
   )
 }
 
 // ═══════════════════════════════════════════════════════════════
-// GATEKEEPER VIEW — provenance trail for bankers & insurers
+// GATEKEEPER VIEW — gate readout and recorded-event count
 // ═══════════════════════════════════════════════════════════════
 
-function GatekeeperSummary({ project, bytes }: { project: CustomerProject; bytes: PersonByte[] }) {
-  const gatedBytes = bytes.filter(b => b.gate)
+function GatekeeperSummary({ project, state }: { project: CustomerProject; state: TrailState }) {
   const signedGates = project.bankability.gates.filter(g => g.is_complete).length
   const totalGates = project.bankability.gates.length
 
@@ -362,7 +216,10 @@ function GatekeeperSummary({ project, bytes }: { project: CustomerProject; bytes
         ))}
       </div>
       <div className="mt-2 text-[10px] text-gray-400">
-        {gatedBytes.length} actor signatures in chain · {project.bankability.unlocked_capital.length} capital lines unlocked
+        {state.kind === 'events'
+          ? `${state.total} recorded evidence events`
+          : state.kind === 'loading' ? 'Reading recorded events…' : 'Recorded events could not be read'}
+        {' · '}{project.bankability.unlocked_capital.length} capital lines unlocked
       </div>
     </div>
   )
@@ -392,30 +249,33 @@ export function GreenFuelThread({ projects }: Props) {
   const navigate = useNavigate()
   const { role } = useUserRole()
 
-  const threads: ProjectThread[] = useMemo(() => {
-    return projects.map(project => {
-      const { level, pct } = deriveEntropy(project)
-      const allBytes = buildPersonBytes(
-        project,
-        role.company_type,
-        role.service_type ?? null,
-        role.business_function,
-      )
+  const trails = useQueries({
+    queries: projects.map(p => ({
+      queryKey: ['evidence-events', p.id],
+      queryFn: () => bankabilityAPI.listEvidenceEvents(p.id),
+      staleTime: 60_000,
+      retry: false,
+    })),
+  })
 
-      // INVISIBLE PRUNING — Hidalgo principle: don't gray out, remove entirely.
-      // This keeps the system's entropy low for each user.
-      const visibleBytes = allBytes.filter(b => b.visible)
+  const threads = useMemo(() => projects.map((project, i) => {
+    const { level, pct } = deriveEntropy(project)
+    const q = trails[i]
+    const state: TrailState = !q || q.isLoading
+      ? { kind: 'loading' }
+      : q.isError || !Array.isArray(q.data?.events)
+        ? { kind: 'unavailable' }
+        : { kind: 'events', events: q.data!.events.slice(0, EVENTS_SHOWN), total: q.data!.events.length }
 
-      // Detect molecule transformation potential (prosumer)
-      const transformation = project.molecule === 'e-Methanol'
-        ? 'e-Methanol → SAF'
-        : project.molecule === 'H2'
-          ? 'H2 → e-Methanol / NH3'
-          : undefined
+    // Detect molecule transformation potential (prosumer)
+    const transformation = project.molecule === 'e-Methanol'
+      ? 'e-Methanol → SAF'
+      : project.molecule === 'H2'
+        ? 'H2 → e-Methanol / NH3'
+        : undefined
 
-      return { project, entropy: level, entropyPct: pct, personBytes: visibleBytes, transformation }
-    })
-  }, [projects, role.company_type, role.service_type, role.business_function])
+    return { project, entropy: level, entropyPct: pct, state, transformation }
+  }), [projects, trails])
 
   const isGatekeeper = role.service_type === 'BANK' || role.service_type === 'INSURER'
 
@@ -430,9 +290,7 @@ export function GreenFuelThread({ projects }: Props) {
             {isGatekeeper ? 'Provenance & Maturity' : 'Green Fuel Thread'}
           </h3>
           <p className="text-xs text-gray-400 mt-0.5">
-            {isGatekeeper
-              ? 'Molecule provenance chain — each signature reduces project entropy'
-              : 'Information crystallization from engineering to settlement'}
+            Gate readout and the project's recorded evidence events
           </p>
         </div>
         <div className="flex items-center gap-3 text-[10px] text-gray-400">
@@ -443,7 +301,7 @@ export function GreenFuelThread({ projects }: Props) {
       </div>
 
       {/* Project threads */}
-      {threads.map(({ project, entropy, entropyPct, personBytes, transformation }) => (
+      {threads.map(({ project, entropy, entropyPct, state, transformation }) => (
         <div
           key={project.id}
           className="bg-white rounded-xl border border-gray-200 overflow-hidden"
@@ -483,17 +341,15 @@ export function GreenFuelThread({ projects }: Props) {
             </div>
           </div>
 
-          {/* Person-byte trail — the information breadcrumbs */}
+          {/* Recorded events, newest first */}
           <div className="px-4 py-3 space-y-0.5">
-            {personBytes.map((pb, i) => (
-              <PersonByteNode key={`${pb.gate ?? i}-${pb.actor}`} pb={pb} navigate={navigate} />
-            ))}
+            <RecordedTrail state={state} navigate={navigate} />
           </div>
 
           {/* Gatekeeper provenance summary (bankers & insurers only) */}
           {isGatekeeper && (
             <div className="px-4 pb-3">
-              <GatekeeperSummary project={project} bytes={personBytes} />
+              <GatekeeperSummary project={project} state={state} />
             </div>
           )}
         </div>

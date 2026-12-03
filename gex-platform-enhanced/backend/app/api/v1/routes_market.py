@@ -68,6 +68,7 @@ class RFQIn(BaseModel):
     delivery_start: str
     delivery_end: str
     max_price_eur_kg: Optional[float] = None
+    currency: Optional[str] = None           # ISO code of the price, never converted (D1); EUR when not stated
     location: Optional[str] = None
     buyer_contact: Optional[str] = None
     compliance_requirements: Optional[list[str]] = None
@@ -98,7 +99,7 @@ class SettlementIn(BaseModel):
     settlement_type: str
     volume_kg: float = Field(..., gt=0)
     settlement_date: Optional[str] = None
-    currency: str = "EUR"
+    currency: Optional[str] = None           # the contract's when not stated; a different one is refused (D1)
 
 
 class ConfirmIn(BaseModel):

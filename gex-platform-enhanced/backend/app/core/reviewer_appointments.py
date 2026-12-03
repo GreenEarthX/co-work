@@ -25,13 +25,19 @@ Refusals — every one fails closed:
     the appointee is unknown or not ACTIVE
     the appointer appoints itself
     the appointee belongs to the project owner's company   (owner never verifies)
-    the instructing party is the project owner             (owner never picks its verifier)
+    PostgreSQL: the appointee's company is not a registered reviewer firm (130), or does not
+        offer the role
     the appointee is GEX staff or a GEX account            (GEX verifies nothing)
     the appointment already exists
     PostgreSQL: the appointee's company is not a registered tenant
 
 The functions here take a connection and never commit: the route commits after
 the audit event is written, and tests can roll back.
+
+JML, 24 Nov 2026 ("Owner may hire; labelled"): ANY party may instruct, the project owner
+included. The appointment records who instructed it and whether that was the owner, and every
+screen that shows the reviewer shows it ("instructed by the owner"). A reviewer is a FIRM with
+an identity (reviewer_firm, 130): its kind, the roles it offers, and whether it is a TEST fixture.
 
 The appointment takes effect at the reviewer's next sign-in: the access token
 carries roles and assigned audits from the moment it was issued.
@@ -123,14 +129,17 @@ def appoint(conn, *, project_id: str, owner_company_id: Optional[str], appointee
     if company == owner_company_id:
         raise AppointmentRefused(403, "OWNER_CANNOT_REVIEW",
                                  "The company that owns the project cannot review its own evidence.")
-    if company_slug(instructed_by) == owner_company_id:
-        raise AppointmentRefused(403, "OWNER_CANNOT_INSTRUCT",
-                                 "The project owner cannot choose who verifies its evidence. The instruction "
-                                 "must come from the party whose decision relies on the gate.")
+    by_owner = company_slug(instructed_by) == owner_company_id
     if company == GEX_COMPANY_ID or bool(appointee.get("is_platform_admin")):
         raise AppointmentRefused(403, "GEX_VERIFIES_NOTHING",
                                  "GEX enforces the evidence standard and verifies nothing itself; a GEX "
                                  "account cannot be appointed as a reviewer.")
+    from app.core import technical_delegate
+    # PostgreSQL path only, like the firm check: delegations live in finance_entitlements there.
+    if write_project_access and technical_delegate.company_is_delegate(company, project_id):
+        raise AppointmentRefused(403, "COMPANY_DESIGNS_PROJECT",
+                                 "That company holds technical edit rights on this project: it cannot also "
+                                 "review the plant it designs. The owner revokes the delegation first.")
     audits = _audits(appointee)
     if _has_role(conn, appointee_user_id, project_id, role) and project_id in audits:
         raise AppointmentRefused(409, "ALREADY_APPOINTED",
@@ -140,6 +149,14 @@ def appoint(conn, *, project_id: str, owner_company_id: Optional[str], appointee
         raise AppointmentRefused(409, "REVIEWER_COMPANY_NOT_REGISTERED",
                                  f"The reviewer's company {company!r} is not a registered organisation, so "
                                  "it cannot be given access to the project. Register it first.")
+    firm = read_firm(conn, company) if write_project_access else None
+    if write_project_access and firm is None:
+        raise AppointmentRefused(409, "REVIEWER_FIRM_NOT_REGISTERED",
+                                 f"{appointee.get('company_name') or company} is not registered as a reviewer firm "
+                                 "(its kind and the roles it offers). GEX staff register it first.")
+    if firm is not None and role not in firm["services"]:
+        raise AppointmentRefused(422, "ROLE_NOT_OFFERED",
+                                 f"{firm['name']} offers {', '.join(firm['services'])}, not {role}.")
 
     if not _has_role(conn, appointee_user_id, project_id, role):
         conn.execute("INSERT INTO auth_user_project_roles (user_id, project_id, actor_type) VALUES (?, ?, ?)",
@@ -156,6 +173,7 @@ def appoint(conn, *, project_id: str, owner_company_id: Optional[str], appointee
     return {"project_id": project_id, "user_id": appointee_user_id, "user_name": appointee.get("user_name"),
             "company_id": company, "role": role, "gates": gates_for(role),
             "instructed_by": instructed_by, "instruction_sha256": sha,
+            "instruction": instruction_record(instructed_by, by_owner), "firm": firm,
             "appointed_by": appointer.get("user_id"), "effective": "at the reviewer's next sign-in"}
 
 
@@ -205,4 +223,48 @@ def list_appointments(conn, project_id: str) -> list[dict[str, Any]]:
         out.append({"user_id": row["user_id"], "user_name": row["user_name"], "company_id": row["company_id"],
                     "company_name": row["company_name"], "role": row["actor_type"],
                     "gates": gates_for(row["actor_type"])})
+    return out
+
+
+# ── The firm and the instruction (JML, 24 Nov 2026) ───────────────────────────
+
+def instruction_record(instructed_by: str, by_owner: bool) -> dict[str, Any]:
+    return {"by": instructed_by, "by_owner": by_owner,
+            "label": "instructed by the owner" if by_owner else f"instructed by {instructed_by}"}
+
+
+def read_firm(conn, company_id: Optional[str]) -> Optional[dict[str, Any]]:
+    """The reviewer firm's identity (130), or None. PostgreSQL only."""
+    if not company_id:
+        return None
+    r = conn.execute("SELECT f.company_id, t.company_name, f.firm_kind, f.services, f.description, f.is_test "
+                     "FROM reviewer_firm f JOIN tenants t ON t.company_id = f.company_id WHERE f.company_id = ?",
+                     (company_id,)).fetchone()
+    if r is None:
+        return None
+    r = dict(r)
+    services = r["services"]
+    if isinstance(services, str):                       # a text[] read back as '{A,B}'
+        services = [x for x in services.strip("{}").split(",") if x]
+    return {"company_id": r["company_id"], "name": r["company_name"], "kind": r["firm_kind"],
+            "services": list(services), "description": r["description"], "is_test": bool(r["is_test"]),
+            "label": f"{r['company_name']}, {r['firm_kind'].replace('_', ' ').lower()}"
+                     + (" (TEST fixture, not a real firm)" if r["is_test"] else "")}
+
+
+def latest_instructions(project_id: str) -> dict[str, dict[str, Any]]:
+    """{'user:ROLE': instruction} from the REVIEWER_APPOINTED events of the project (the record of who
+    instructed each appointment). Unreadable: {} and the screen says 'instruction not recorded'."""
+    try:
+        from app.core.event_store import get_events
+        events = get_events(aggregate_type="reviewer_appointment", limit=None)
+    except Exception:  # noqa: BLE001
+        return {}
+    out: dict[str, dict[str, Any]] = {}
+    for e in events:
+        if e.get("event_type") != "REVIEWER_APPOINTED" or e.get("project_id") != project_id:
+            continue
+        d = e.get("data") or {}
+        out[f"{d.get('user_id')}:{d.get('role')}"] = d.get("instruction") or instruction_record(
+            d.get("instructed_by") or "not recorded", False)
     return out

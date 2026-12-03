@@ -1,4 +1,5 @@
 // Screen: Contracts screen (/contracts)
+import { amount, ccyOf, perKg } from '@/lib/money'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, FileText, Filter, RefreshCw } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
@@ -16,6 +17,7 @@ type CreditTone = 'strong' | 'watch' | 'weak' | 'missing'
 
 interface RawContract {
   id: string
+  currency?: string          // D1: the contract's currency
   project_id?: string
   project_name?: string
   project?: string
@@ -56,6 +58,7 @@ interface ContractView {
   molecule: string
   volumeMtpd: number
   priceEurKg: number | null
+  currency: string            // D1: the contract's own currency (the `_eur` name is historical)
   pricingBasis: string
   startDate: string
   endDate: string
@@ -74,19 +77,9 @@ interface ContractView {
   highestIssue: IssueLevel | null
 }
 
-const QUALITY_BASELINE: Record<string, string> = {
-  H2: 'RFNBO / 99.97% purity target',
-  NH3: 'Low-carbon ammonia / terminal controls',
-  'e-Methanol': 'ISCC-aligned marine fuel quality',
-  SAF: 'ASTM D7566 compliance path',
-  'e-NG': 'Grid-spec methane / GoO traceability',
-  'e-Methane': 'Grid-spec methane / GoO traceability',
-  'e-NH3': 'Low-carbon ammonia / terminal controls',
-  HVO: 'Drop-in diesel quality',
-  'e-Gasoline': 'Synthetic gasoline blend quality',
-  'e-LG': 'Liquefied gas spec to confirm',
-  'e-Naphtha': 'Petrochemical feedstock spec to confirm',
-}
+// No quality is assumed per molecule (27 Nov 2026): the table that stood here printed, for example,
+// "ISCC-aligned marine fuel quality" on every e-methanol contract, a quality nobody had stated.
+const QUALITY_NOT_RECORDED = 'Quality not recorded on the contract'
 
 const STATUS_TONE: Record<Exclude<StatusGroup, 'archived'>, string> = {
   pending_signature: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -139,7 +132,8 @@ function toStatusGroup(status?: string): StatusGroup {
   const value = (status ?? '').trim().toLowerCase()
 
   if (!value) return 'pending_signature'
-  if (['active', 'executed', 'delivering', 'signed'].includes(value)) return 'signed'
+  // 'confirmed': both parties confirmed the trade (four eyes each), so it binds
+  if (['active', 'executed', 'delivering', 'signed', 'confirmed'].includes(value)) return 'signed'
   if (['expired', 'terminated', 'cancelled', 'canceled', 'rejected'].includes(value)) return 'archived'
   return 'pending_signature'
 }
@@ -215,7 +209,7 @@ function deriveQuality(contract: RawContract, linkedProject: CustomerProject | n
   issues: ContractIssue[]
 } {
   const molecule = contract.molecule ?? contract.product ?? 'Unknown'
-  const base = QUALITY_BASELINE[molecule] ?? `${molecule} quality to be confirmed`
+  const base = QUALITY_NOT_RECORDED
   const issues: ContractIssue[] = []
   const gating = linkedProject?.molecule_gating
   let summary = base
@@ -363,9 +357,8 @@ function formatVolume(value: number): string {
   })} MTPD`
 }
 
-function formatPrice(value: number | null): string {
-  if (value === null) return '—'
-  return `EUR ${value.toFixed(2)}/kg`
+function formatPrice(value: number | null, ccy: string): string {
+  return perKg(value, ccy)
 }
 
 function describeInference(source: AgreementInference['source']): string {
@@ -455,6 +448,7 @@ export function ContractsPage() {
           molecule: contract.molecule ?? contract.product ?? 'Unknown',
           volumeMtpd,
           priceEurKg,
+          currency: ccyOf(contract),
           pricingBasis: contract.pricing_basis ?? 'Pricing basis not captured',
           startDate: contract.start_date ?? '—',
           endDate: contract.end_date ?? '—',
@@ -528,6 +522,8 @@ export function ContractsPage() {
         .filter(contract => contract.agreementType === 'Sale')
         .reduce((sum, contract) => sum + contract.volumeMtpd, 0),
       flagged: filteredContracts.filter(contract => contract.issues.length > 0).length,
+      // Prices in different currencies are never added (D1): the weighted price needs one currency.
+      priceCurrencies: [...new Set(filteredContracts.filter(c => c.priceEurKg !== null).map(c => c.currency))],
       weightedPrice: totalVolume > 0 ? weightedPriceValue / totalVolume : null,
       avgTenor: tenorCount > 0 ? tenorSum / tenorCount : null,
     }
@@ -574,7 +570,8 @@ export function ContractsPage() {
             <div>
               <div className="text-xs font-bold uppercase text-gray-500">Weighted price</div>
               <div className="mt-1 text-lg font-black text-gray-900">
-                {portfolio.weightedPrice === null ? '—' : `EUR ${portfolio.weightedPrice.toFixed(2)}`}
+                {portfolio.priceCurrencies.length > 1 ? `mixed (${portfolio.priceCurrencies.join(', ')}): not added`
+                  : portfolio.weightedPrice === null ? '—' : amount(portfolio.weightedPrice, portfolio.priceCurrencies[0] ?? ccyOf(), '', 2)}
               </div>
             </div>
             <div>
@@ -771,7 +768,9 @@ export function ContractsPage() {
                               STATUS_TONE[contract.statusGroup]
                             }`}
                           >
-                            {contract.statusGroup === 'signed' ? 'Signed' : 'Pending signature'}
+                            {contract.statusGroup === 'signed'
+                              ? ((contract.status ?? '').toLowerCase() === 'confirmed' ? 'Confirmed by both parties' : 'Signed')
+                              : 'Pending signature'}
                           </span>
                           <span className="text-[11px] text-gray-500">{prettyStatus(contract.status)}</span>
                         </div>
@@ -822,7 +821,7 @@ export function ContractsPage() {
 
                     <td className="px-4 py-4">
                       <div className="min-w-[170px]">
-                        <div className="font-semibold text-gray-900">{formatPrice(contract.priceEurKg)}</div>
+                        <div className="font-semibold text-gray-900">{formatPrice(contract.priceEurKg, contract.currency)}</div>
                         <div className="mt-1 text-xs text-gray-500">{contract.pricingBasis}</div>
                       </div>
                     </td>

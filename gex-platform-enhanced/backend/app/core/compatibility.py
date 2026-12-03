@@ -194,6 +194,11 @@ def assess(rfq: dict, listing: dict) -> dict:
                       True, "Molecule"))
     else:
         out.append(_o("molecule", COMPATIBLE, f"{rfq.get('molecule')}.", True, "Molecule"))
+    # D1 (JML, 29 Nov 2026): GEX converts nothing, so a price in another currency is no offer to this RFQ.
+    lccy, rccy = str(listing.get("currency") or "EUR"), str(rfq.get("currency") or "EUR")
+    if lccy != rccy:
+        out.append(_o("currency", INCOMPATIBLE, f"Priced in {lccy}; your RFQ is in {rccy}. GEX converts nothing.",
+                      True, "Currency"))
     ls, le, rs, re_ = (_day(listing["delivery_start"]), _day(listing["delivery_end"]),
                        _day(rfq["delivery_start"]), _day(rfq["delivery_end"]))
     start, end = max(ls, rs), min(le, re_)
@@ -215,9 +220,9 @@ def assess(rfq: dict, listing: dict) -> dict:
                                                  f"ask in an enquiry.", "delivery_country" in mandatory, "Destination"))
     # Ranking only: never mandatory.
     ceiling, price = rfq.get("max_price_eur_kg"), float(listing["price_eur_kg"])
-    if ceiling:
+    if ceiling and lccy == rccy:
         out.append(_o("price", COMPATIBLE if price <= float(ceiling) else INCOMPATIBLE,
-                      f"€{price:g}/kg against your €{float(ceiling):g}/kg ceiling.", False, "Price"))
+                      f"{lccy} {price:g}/kg against your {rccy} {float(ceiling):g}/kg ceiling.", False, "Price"))
     vol, need = float(listing["volume_mtpd"]), float(rfq["volume_mtpd"])
     out.append(_o("volume", COMPATIBLE if vol >= need else INCOMPATIBLE,
                   f"{vol:g} of your {need:g} MTPD" + ("." if vol >= need else " (a partial fill)."), False, "Volume"))

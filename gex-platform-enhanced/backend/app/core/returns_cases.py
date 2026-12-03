@@ -117,11 +117,18 @@ def new_version(*, project_id: str, owner_tenant_id: str, case_name: str, previo
     return record
 
 
+def currency_of(version: dict) -> str:
+    """The currency of a version's amounts (D1, 29 Nov 2026): recorded with its chain record (hashed with it); a
+    version that recorded none predates D1 and is EUR. The `*_eur` result names are stored names, not the unit."""
+    return str(((version.get("input_versions") or {}).get("chain") or {}).get("currency") or "EUR").upper()
+
+
 def identity(version: dict) -> dict:
     out = {k: version.get(k) for k in _IDENTITY_FIELDS}
     # Calculation chain (18 Nov): a version built from saved, reviewed records says so;
     # one built from inputs the owner typed says that too.
     out["chain_traced"] = bool((version.get("input_versions") or {}).get("chain"))
+    out["currency"] = currency_of(version)
     out["valuation_boundary_label"] = (
         "Full project: pre-FID spend included" if version.get("valuation_boundary") == "FULL_PROJECT" else
         "From FID: pre-FID spend excluded as sunk — NOT a full-project return")
@@ -159,7 +166,7 @@ def _undated(flows: dict) -> dict:
 def disclose(version: dict, *, full: bool, devex_sections: Iterable[str] = ()) -> dict:
     """The version as this reader may see it. The FIGURES are the stored ones in
     both cases: a share changes what is shown, never what is computed."""
-    base = {"identity": identity(version), "validity": VALIDITY}
+    base = {"identity": identity(version), "validity": VALIDITY, "currency": currency_of(version)}
     if full:
         return {**base, "disclosure": "OWNER", "inputs": version["inputs"], "results": version["results"],
                 "sensitivities": version.get("sensitivities"), "provenance": version.get("provenance"),

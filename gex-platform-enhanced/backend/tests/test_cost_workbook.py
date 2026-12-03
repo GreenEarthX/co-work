@@ -471,7 +471,7 @@ def client(monkeypatch):
     store = {"cost_basis_version": [], "financing_case_version": [], "workbook_import": [], "card": {}}
     access = SimpleNamespace(project_id=P, project_name="Test", owner_tenant="o", user_id="cfo", basis="owner")
     fn = {"f": "FINANCE_TREASURY"}
-    monkeypatch.setattr(r, "_owner", lambda req, p, f: (access, {"business_function": fn["f"], "company_id": "o"})
+    monkeypatch.setattr(r, "_owner", lambda req, p, f, **kw: (access, {"business_function": fn["f"], "company_id": "o"})
                         if fn["f"] in f else (_ for _ in ()).throw(r.HTTPException(status_code=403, detail="no")))
     monkeypatch.setattr(r, "_read", lambda t, p, o: [dict(x) for x in store[t]])
     monkeypatch.setattr(r, "_insert", lambda t, o, rec: store[t].append({**rec, "saved_at": "now"}) or store[t][-1])
@@ -666,3 +666,89 @@ def test_the_offtake_tab_saves_through_the_card_path_and_declares_its_sources(cl
     tpl = c.get(f"/api/v1/cost-basis/{P}/workbook/template")
     t = cw.parse_all(tpl.content, catalogue=CAT, project_id=P)["tabs"]["offtake"]
     assert t["card"] == store["card"] and t["declared"]["buyers"]["#1"]["source"] == "HoT 1 Oct 2026"
+
+
+def test_a_change_to_the_tea_inputs_alone_is_a_change():
+    """26 Nov 2026: correcting only a TEA input (what a PURCHASE_NOT_NEEDED refusal asks for) read
+    "changes nothing" and could not be saved; the TEA inputs tab was never compared."""
+    co2 = {"on_site_t_per_year": 50_000, "basis": "capture unit rating", "unit": "t/day",
+           "consumption_per_day": 45, "price_eur_per_unit": 208, "source": "registry co2_feedstock_price DE"}
+    tea = {"process_type": {"value": "Fluids", "basis": "b"}, "feedstocks": {"co2": co2}}
+    cur = {"version_number": 1, "content_sha256": "x", "configuration": {"workbook": {"tea_stated": tea}}}
+    fixed = {**tea, "feedstocks": {"co2": {**co2, "on_site_t_per_year": 30_000, "consumption_per_day": 51.37}}}
+    v = cw.versus_current(cur, {"workbook": {"tea_stated": fixed}})
+    assert not v["unchanged"] and v["changes"][0]["field"] == "TEA inputs: co2"
+    assert cw.versus_current(cur, {"workbook": {"tea_stated": tea}})["unchanged"]
+    assert cw.versus_current(cur, {"workbook": {}})["unchanged"]                 # an empty tab changes nothing
+
+
+# ── E3 (India demo, 27 Nov 2026): the D&E factor and fixed-OPEX components in the TEA tab ──
+
+def test_stated_de_factor_and_fixed_opex_reach_tea_stated_with_their_sources():
+    wb = _workbook(tea={"tea.de_factor": 0, "tea.fixed_opex.rent_of_land_costs": 0})
+    parsed = _parse(wb)
+    assert parsed["summary"]["blocking"] == 0, [r for r in parsed["report"] if r.get("blocking")]
+    st = parsed["tea_stated"]
+    assert st["de_factor"] == {"value": 0, "basis": "local quotes"}
+    assert st["fixed_opex"] == {"rent_of_land_costs": {"value": 0, "basis": "local quotes"}}
+    q = cc.tea_request(_saved_for_tea(parsed), fuel_id="E_METHANOL", pathway_id="p", stated=st)["quote_plant"]
+    assert (q["de_factor"], q["de_factor_basis"]) == (0.0, "local quotes")
+    assert q["fixed_opex_components"]["rent_of_land_costs"] == 0.0
+    assert q["fixed_opex_basis"] == {"rent_of_land_costs": "local quotes"}
+
+
+def test_a_stated_e3_value_without_its_source_blocks_the_import():
+    wb = _workbook()
+    _set(wb, "TEA inputs", "tea.de_factor", 0, source=None)
+    parsed = _parse(wb)
+    assert any(r["field"] == "tea.de_factor" and r.get("blocking") for r in parsed["report"])
+
+
+def test_an_e3_row_left_blank_states_nothing_and_blocks_nothing():
+    parsed = _parse(_workbook())
+    assert parsed["summary"]["blocking"] == 0
+    assert "de_factor" not in parsed["tea_stated"] and "fixed_opex" not in parsed["tea_stated"]
+
+
+def test_a_workbook_made_before_the_e3_rows_still_imports():
+    wb = _workbook()
+    ws = wb["TEA inputs"]
+    for r in range(ws.max_row, 0, -1):
+        if str(ws.cell(r, 1).value or "").startswith(("tea.de_factor", "tea.fixed_opex.")):
+            ws.delete_rows(r)
+    parsed = _parse(wb)
+    assert parsed["summary"]["blocking"] == 0
+
+
+def test_the_workbook_offers_exactly_the_chains_stateable_components():
+    assert tuple(cw.FIXED_OPEX_LABELS) == cc.FIXED_OPEX_STATEABLE
+
+
+def _saved_for_tea(parsed):
+    """The parsed configuration as a saved, READY cost basis (what the chain prices)."""
+    cfg = parsed["configuration"]
+    return {"version_number": 1, "status": "READY", "configuration": cfg,
+            "result": {**cw.compute_result(cfg, CAT), "product": cc.product_output(cfg, CAT)}}
+
+
+# ── E1 (India demo, 27 Nov 2026): hydrogen supplied by the parent project ──────────────────
+
+def test_hydrogen_from_the_parent_needs_no_electrolysis_and_no_purchase():
+    parsed = _parse(_workbook(boundary={"boundary.hydrogen": "INTERNAL_TRANSFER", "scope.electrolysis": "EXCLUDED"},
+                              feeds=[{"stream": "hydrogen", "on_site_t_per_year": 8_000,
+                                      "on_site_basis": "internal transfer from the parent project"}, FEEDS[1]]))
+    assert not [r for r in parsed["report"] if r["field"] in ("boundary.hydrogen", "hydrogen") and r.get("issue")]
+    assert parsed["configuration"]["plant_boundary"]["boundary.hydrogen"]["value"] == "INTERNAL_TRANSFER"
+
+
+def test_hydrogen_from_the_parent_with_electrolysis_in_the_capex_is_counted_twice():
+    parsed = _parse(_workbook(boundary={"boundary.hydrogen": "INTERNAL_TRANSFER", "scope.electrolysis": "INCLUDED"}))
+    assert any(r["field"] == "boundary.hydrogen" and "counted twice" in r["detail"] for r in parsed["report"])
+
+
+def test_hydrogen_from_the_parent_that_the_tea_buys_is_a_conflict():
+    parsed = _parse(_workbook(boundary={"boundary.hydrogen": "INTERNAL_TRANSFER", "scope.electrolysis": "EXCLUDED"},
+                              feeds=[{"stream": "hydrogen", "purchase_unit": "t/day", "consumption_per_day": 20,
+                                      "price_eur_per_unit": 3000, "price_source": "x"}, FEEDS[1]]))
+    assert any(r["field"] == "hydrogen" and r.get("issue") for r in parsed["report"])
+    assert cc.BOUNDARY_ROUTES["INTERNAL_TRANSFER"] == (True, False)

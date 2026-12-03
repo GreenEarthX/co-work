@@ -14,7 +14,12 @@ seed password (`app.core.auth.DEMO_PASSWORD`), never printed.
 
 This script does NOT appoint the reviewer. Appointment is GEX staff's act through
 POST /api/v1/projects/{id}/reviewers, on the written instruction of a named party
-(reviewer_appointments.appoint); the owner may not instruct (OWNER_CANNOT_INSTRUCT).
+(reviewer_appointments.appoint). Since 24 Nov 2026 any party may instruct, the owner included,
+and the appointment then says "instructed by the owner".
+
+The tenant is also registered as a reviewer FIRM (reviewer_firm, migration 130): an engineering firm
+offering INDEPENDENT_ENGINEER, is_test = true, so every screen shows it as a TEST fixture and its
+reviews count for nothing (core/reviewer_authority.py).
 
 Written as gex_user (ALEMBIC_DATABASE_URL): nothing in app/ creates tenants.
 
@@ -41,6 +46,9 @@ COMPANY = {"company_id": "foxwell_survey_uk", "company_name": "TEST — Foxwell 
            "company_type": "THIRD_PARTY", "jurisdiction": "GB"}
 USER = {"user_id": "ewan_stewart_foxwellsurvey_com", "email": "ewan.stewart@foxwellsurvey.com",
         "user_name": "Ewan Stewart", "service_type": "ENGINEER", "business_function": "ENGINEERING"}
+FIRM = {"company_id": "foxwell_survey_uk", "firm_kind": "ENGINEERING", "services": ["INDEPENDENT_ENGINEER"],
+        "description": "TEST engineering firm: technical due diligence as independent engineer (synthetic; not a real firm).",
+        "is_test": True, "registered_by": "TEST_FIXTURE_FOXWELL"}
 NOTE = ("TEST fixture (JML 2026-11-18): a test independent engineer for the calculation-chain demonstration. "
         "Vetting BYPASSED: no telephone verification, no usage agreement. Not a real client or person.")
 
@@ -71,6 +79,10 @@ def load(cur) -> list[str]:
          COMPANY["company_name"], USER["service_type"], USER["business_function"], USER["user_name"],
          now, now, MARKER, NOTE))
     done.append(f"account {USER['user_id']}: {'created ACTIVE (vetting bypassed)' if cur.rowcount else 'already there'}")
+    cur.execute("INSERT INTO reviewer_firm (company_id, firm_kind, services, description, is_test, registered_by) "
+                "VALUES (%(company_id)s, %(firm_kind)s, %(services)s, %(description)s, %(is_test)s, %(registered_by)s) "
+                "ON CONFLICT (company_id) DO NOTHING", FIRM)
+    done.append(f"reviewer firm {FIRM['company_id']}: {'registered (TEST)' if cur.rowcount else 'already there'}")
     return done
 
 
@@ -85,6 +97,7 @@ def remove(cur) -> list[str]:
     access = cur.rowcount
     cur.execute("DELETE FROM auth_users WHERE user_id = %s AND activated_by = %s", (USER["user_id"], MARKER))
     users = cur.rowcount
+    cur.execute("DELETE FROM reviewer_firm WHERE company_id = %s AND registered_by = %s", (COMPANY["company_id"], MARKER))
     cur.execute("DELETE FROM tenants WHERE company_id = %s", (COMPANY["company_id"],))
     return [f"removed: {users} account, {roles} project role(s), {access} project_access row(s), "
             f"{cur.rowcount} tenant"]

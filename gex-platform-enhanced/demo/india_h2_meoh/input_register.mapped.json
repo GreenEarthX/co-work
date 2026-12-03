@@ -1,0 +1,1464 @@
+{
+  "records": [
+    {
+      "section": "identity",
+      "key": "parent_project",
+      "value": "Kutch Solar Hydrogen Demo",
+      "unit": "text",
+      "status": "DEMO",
+      "basis": "User scenario",
+      "note": "Fictional developer Kutch Coastal Renewables Demo Private Limited; no real incorporation or land rights",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "MAPPED",
+        "screen": "Projects > New project (/projects/new) POST /api/v1/projects",
+        "field": "name",
+        "gex_unit": "text",
+        "enum": null,
+        "note": "",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "identity",
+      "key": "subproject",
+      "value": "Kutch e-Methanol Demo",
+      "unit": "text",
+      "status": "DEMO",
+      "basis": "User scenario",
+      "note": "Same legal SPV; management reporting subproject, not a separate company",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": null,
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "GEX has no parent/sub-project link. Workaround: a second project of the same owner; nothing links them.",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "identity",
+      "key": "country",
+      "value": "India",
+      "unit": "text",
+      "status": "REFERENCE_LOCATION",
+      "basis": "S1,S2",
+      "note": "Reference point only, not an approved parcel",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Projects > New project (/projects/new) POST /api/v1/projects; Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/*",
+        "field": "country; location_jurisdiction",
+        "gex_unit": "ISO 3166-1 alpha-2",
+        "enum": null,
+        "note": "India -> IN",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "identity",
+      "key": "region",
+      "value": "Gujarat / Kutch",
+      "unit": "text",
+      "status": "REFERENCE_LOCATION",
+      "basis": "S1,S2",
+      "note": "Reference point only, not an approved parcel",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Projects > New project (/projects/new) POST /api/v1/projects",
+        "field": "location",
+        "gex_unit": "free text",
+        "enum": null,
+        "note": "e.g. 'Kandla area, Kutch, Gujarat'",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "identity",
+      "key": "reference_port",
+      "value": "Deendayal Port / Kandla",
+      "unit": "text",
+      "status": "REFERENCE_LOCATION",
+      "basis": "S1,S2",
+      "note": "Reference point only, not an approved parcel",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Projects > New project (/projects/new) POST /api/v1/projects",
+        "field": "location",
+        "gex_unit": "free text",
+        "enum": null,
+        "note": "No port field; fold into location text",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "identity",
+      "key": "latitude",
+      "value": 23.03,
+      "unit": "degrees N",
+      "status": "REFERENCE_LOCATION",
+      "basis": "S1,S2",
+      "note": "Reference point only, not an approved parcel",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": "projects.metadata_json.lat (read by /projects/visible)",
+        "field": "lat",
+        "gex_unit": "degrees",
+        "enum": null,
+        "note": "No create or edit screen writes it; Project Profile Save persists nothing (pre-existing, flagged 25 Nov).",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "identity",
+      "key": "longitude",
+      "value": 70.22,
+      "unit": "degrees E",
+      "status": "REFERENCE_LOCATION",
+      "basis": "S1,S2",
+      "note": "Reference point only, not an approved parcel",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": "projects.metadata_json.lng",
+        "field": "lng",
+        "gex_unit": "degrees",
+        "enum": null,
+        "note": "As latitude",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "identity",
+      "key": "timezone",
+      "value": "Asia/Kolkata",
+      "unit": "IANA",
+      "status": "REFERENCE_LOCATION",
+      "basis": "S1,S2",
+      "note": "Reference point only, not an approved parcel",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": null,
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "Not needed: meter intervals carry UTC offsets",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "electrolyser_rating",
+      "value": 5,
+      "unit": "MW AC H2 train",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Generic PEM system, not an OEM quote",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE)",
+        "field": "description, quantity, annual_power_mwh",
+        "gex_unit": "-",
+        "enum": null,
+        "note": "Smallest catalogue PEM is 10 MW (PEM_ELEC_10MW); a 5 MW package must be an own line. Own lines carry no MW field.",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "pv_rating",
+      "value": 12,
+      "unit": "MWp DC",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Modelled PV design assumption",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE)",
+        "field": "description (scope POWER_INFRASTRUCTURE)",
+        "gex_unit": "-",
+        "enum": null,
+        "note": "Catalogue has no PV item",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "pv_tilt",
+      "value": 23,
+      "unit": "degrees",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Fixed free-standing, south-facing",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": null,
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "Dispatch input; keep in pack / attach as document",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "pv_system_loss",
+      "value": 14,
+      "unit": "%",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "PVGIS loss parameter; do not deduct it twice",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": null,
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "Dispatch input",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "bess_power",
+      "value": 2,
+      "unit": "MW",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Critical-load support only, not overnight full electrolyser power",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE)",
+        "field": "description",
+        "gex_unit": "-",
+        "enum": null,
+        "note": "Catalogue BESS_20MWH is EUR 8.0m vs pack USD 5.0m; use own line",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "bess_capacity",
+      "value": 20,
+      "unit": "MWh nameplate",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "10-90% SOC, 16 MWh usable; 90% round-trip efficiency",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE)",
+        "field": "description",
+        "gex_unit": "-",
+        "enum": null,
+        "note": "",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "electrolyser_specific_electricity",
+      "value": 55,
+      "unit": "kWh/kg usable H2",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Engineering allowance includes normal H2-train conditioning/compression; must be reconciled to chosen vendor",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE)",
+        "field": "annual_power_mwh (PEM line)",
+        "gex_unit": "MWh/yr",
+        "enum": null,
+        "note": "55 kWh/kg x 268.02 t = 14,741 MWh/yr; no SEC field on own lines",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "minimum_electrolyser_load",
+      "value": 10,
+      "unit": "% nameplate",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Selected control assumption",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": null,
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "Dispatch input",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "hydrogen_buffer",
+      "value": 2500,
+      "unit": "kg usable working storage",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Derived weather/profile range plus 25% allowance, rounded up; vessel design and pressure range pending",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE)",
+        "field": "description (scope STORAGE_LOGISTICS)",
+        "gex_unit": "-",
+        "enum": null,
+        "note": "",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "h2_storage_pressure",
+      "value": 200,
+      "unit": "bar nominal",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Design target only; working gas is not total vessel inventory",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE)",
+        "field": "description",
+        "gex_unit": "-",
+        "enum": null,
+        "note": "",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "raw_water_intensity",
+      "value": 15,
+      "unit": "litres/kg H2",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Engineering allowance; excludes separate methanol utilities/cooling makeup",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/*",
+        "field": "(own lines have no water column)",
+        "gex_unit": null,
+        "enum": null,
+        "note": "TEA water volume comes only from catalogue items; 4,020 m3/yr cannot be entered on an own line",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "site_baseload",
+      "value": 30,
+      "unit": "kW continuous",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Auxiliary allowance outside the H2 train",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE)",
+        "field": "annual_power_mwh",
+        "gex_unit": "MWh/yr",
+        "enum": null,
+        "note": "30 kW x 8,760 h = 262.8 MWh/yr (cost-neutral at power price 0)",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "methanol_nameplate",
+      "value": 0.15,
+      "unit": "t/hour",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Small demonstration unit; vendor availability and turndown not proven",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* (methanol project)",
+        "field": "nameplate_t_per_year",
+        "gex_unit": "t/yr",
+        "enum": null,
+        "note": "0.15 t/h x 8,760 = 1,314 t/yr",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "h2_to_methanol",
+      "value": 0.2,
+      "unit": "t H2/t MeOH",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Conservative conversion allowance vs theoretical ~0.189",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Calculation chain step 2 - TEA run POST /api/v1/cost-basis/{p}/{v}/tea (stated inputs) (methanol project)",
+        "field": "feedstocks.hydrogen",
+        "gex_unit": "t/yr",
+        "enum": null,
+        "note": "134.01 t/yr H2. Boundary offers ON_SITE | PURCHASED only: no 'internal transfer from parent' route.",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "co2_to_methanol",
+      "value": 1.45,
+      "unit": "t CO2/t MeOH",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Includes unconverted/vent allowance vs theoretical ~1.374",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Calculation chain step 2 - TEA run POST /api/v1/cost-basis/{p}/{v}/tea (stated inputs) (methanol project)",
+        "field": "feedstocks.co2.consumption_per_day",
+        "gex_unit": "t/day",
+        "enum": null,
+        "note": "971.57 t/yr / (365 x capacity factor 0.5099) = 5.22 t/day; boundary.co2 = PURCHASED",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "methanol_specific_electricity",
+      "value": 1.1111111111111112,
+      "unit": "MWh/t MeOH",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S6",
+      "note": "IEA 2026 conversion assumption including synthesis/distillation; micro-scale applicability pending",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE) (methanol project)",
+        "field": "annual_power_mwh",
+        "gex_unit": "MWh/yr",
+        "enum": null,
+        "note": "1.111 MWh/t x 670.05 t = 744.5 MWh/yr",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "methanol_product_storage",
+      "value": 100,
+      "unit": "t",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Atmospheric compatible product tank with containment",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE)",
+        "field": "description",
+        "gex_unit": "-",
+        "enum": null,
+        "note": "Catalogue MEOH_STORAGE_5KT is 50x too large",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "liquid_co2_storage",
+      "value": 50,
+      "unit": "t",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Demo engineering assumption",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE)",
+        "field": "description",
+        "gex_unit": "-",
+        "enum": null,
+        "note": "",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "electrolyser_water_treatment",
+      "value": 2,
+      "unit": "m3/hour feed",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Provisional; vendor skid boundaries must avoid duplicates",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE)",
+        "field": "description",
+        "gex_unit": "-",
+        "enum": null,
+        "note": "Catalogue water plants start at 500 m3/day",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "technical",
+      "key": "land_area",
+      "value": 30,
+      "unit": "hectares",
+      "status": "ENGINEERING_ASSUMPTION",
+      "basis": "S1,S3-S7",
+      "note": "Provisional integrated PV and process area; no land parcel secured",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": null,
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "derived",
+      "key": "weather_years",
+      "value": [
+        2019,
+        2020,
+        2021,
+        2022,
+        2023
+      ],
+      "unit": "years",
+      "status": "CALCULATED",
+      "basis": "S1 and build_case.py",
+      "note": "Five-year historical weather sample; not P50/P90 or a vendor performance guarantee",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": null,
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "Attach dispatch as supporting document",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "derived",
+      "key": "annual_pv_generation",
+      "value": 19499.843352,
+      "unit": "MWh/year",
+      "status": "CALCULATED",
+      "basis": "S1 and build_case.py",
+      "note": "Five-year historical weather sample; not P50/P90 or a vendor performance guarantee",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": null,
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "No PV generation field; RFNBO PPA_GENERATION is metered data, not a forecast",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "derived",
+      "key": "annual_h2_production",
+      "value": 268.019643620673,
+      "unit": "t/year",
+      "status": "CALCULATED",
+      "basis": "S1 and build_case.py",
+      "note": "Five-year historical weather sample; not P50/P90 or a vendor performance guarantee",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "DERIVED",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* (parent)",
+        "field": "nameplate_t_per_year x capacity_factor",
+        "gex_unit": "t/yr",
+        "enum": null,
+        "note": "796.36 t/yr x 0.33655 = 268.02. Also offtake card planned_output_tonnes_per_year; project capacity_mtpd 0.734 t/d",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "derived",
+      "key": "annual_external_h2",
+      "value": 134.0098218103365,
+      "unit": "t/year",
+      "status": "CALCULATED",
+      "basis": "S1 and build_case.py",
+      "note": "Five-year historical weather sample; not P50/P90 or a vendor performance guarantee",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Offtake commitment card PUT /api/v1/contract-tokens/{p}/offtake (via bankability proxy save_card) (parent)",
+        "field": "contracted_tonnes_per_year",
+        "gex_unit": "t/yr",
+        "enum": null,
+        "note": "134.01; coverage 50% against planned output 268.02",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "derived",
+      "key": "annual_internal_h2",
+      "value": 134.0098218103365,
+      "unit": "t/year",
+      "status": "CALCULATED",
+      "basis": "S1 and build_case.py",
+      "note": "Five-year historical weather sample; not P50/P90 or a vendor performance guarantee",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": null,
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "No link carries parent output into the methanol project",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "derived",
+      "key": "annual_methanol",
+      "value": 670.0491090516824,
+      "unit": "t/year",
+      "status": "CALCULATED",
+      "basis": "S1 and build_case.py",
+      "note": "Five-year historical weather sample; not P50/P90 or a vendor performance guarantee",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "DERIVED",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* (methanol)",
+        "field": "nameplate_t_per_year x capacity_factor",
+        "gex_unit": "t/yr",
+        "enum": null,
+        "note": "1,314 x 0.50993 = 670.05",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "derived",
+      "key": "annual_co2",
+      "value": 971.5712081249395,
+      "unit": "t/year",
+      "status": "CALCULATED",
+      "basis": "S1 and build_case.py",
+      "note": "Five-year historical weather sample; not P50/P90 or a vendor performance guarantee",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "DERIVED",
+        "screen": "Calculation chain step 2 - TEA run POST /api/v1/cost-basis/{p}/{v}/tea (stated inputs)",
+        "field": "feedstocks.co2 (consumption x 365 x CF)",
+        "gex_unit": "t/yr",
+        "enum": null,
+        "note": "",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "derived",
+      "key": "electrolyser_full_load_hours",
+      "value": 2948.2160798274026,
+      "unit": "hours/year",
+      "status": "CALCULATED",
+      "basis": "S1 and build_case.py",
+      "note": "Five-year historical weather sample; not P50/P90 or a vendor performance guarantee",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* (parent)",
+        "field": "capacity_factor",
+        "gex_unit": "fraction",
+        "enum": null,
+        "note": "2,948.2 h / 8,760 = 0.33655",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "derived",
+      "key": "annual_raw_water",
+      "value": 4020.2946543100948,
+      "unit": "m3/year",
+      "status": "CALCULATED",
+      "basis": "S1 and build_case.py",
+      "note": "Five-year historical weather sample; not P50/P90 or a vendor performance guarantee",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": null,
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "See raw_water_intensity",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "reporting_currency",
+      "value": "USD",
+      "unit": "ISO currency",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "All model cash flows use USD; INR H2 price translated at stated constant FX",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "all money fields",
+        "field": "*_eur",
+        "gex_unit": "EUR",
+        "enum": null,
+        "note": "GEX money is EUR only (cost basis, TEA, returns, offtake card, market EUR/kg). Pack is USD: needs one stated USD->EUR rate.",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "usd_inr",
+      "value": 92.4799,
+      "unit": "INR/USD",
+      "status": "REFERENCE_RATE",
+      "basis": "S13",
+      "note": "RBI/FBIL reference displayed 26 November 2026; future FX held flat as a demo assumption",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": null,
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "No INR anywhere; the H2 price must be converted INR->USD->EUR outside GEX",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "hydrogen_sale_price",
+      "value": 550,
+      "unit": "INR/kg",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "Unnegotiated demo assumption, NOT a market quote",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Calculation chain step 4 - returns publication POST /api/v1/calculation-chain/{p}/returns (stated terms) (parent)",
+        "field": "revenue_y1_eur (stated, with source)",
+        "gex_unit": "EUR/yr",
+        "enum": null,
+        "note": "product_price_eur_t would price ALL 268 t; parent sells 134 t, so revenue_y1_eur = 134.01 t x price must be stated. Offtake card has price_mechanism only, no price.",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "methanol_sale_price",
+      "value": 1200,
+      "unit": "USD/t",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "Uncontracted demo target, NOT a verified buyer bid",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Calculation chain step 4 - returns publication POST /api/v1/calculation-chain/{p}/returns (stated terms) (methanol); Market: listing wizard /listings/new + RFQ requirements (core/requirements.KEYS)",
+        "field": "product_price_eur_t; listing price_eur_kg",
+        "gex_unit": "EUR/t; EUR/kg",
+        "enum": null,
+        "note": "USD 1,200/t target, UNCONTRACTED",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "co2_delivered_price",
+      "value": 120,
+      "unit": "USD/t",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "Screening allowance including recovery/purification/liquefaction/haul; supplier and route unconfirmed",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Calculation chain step 2 - TEA run POST /api/v1/cost-basis/{p}/{v}/tea (stated inputs) (methanol)",
+        "field": "feedstocks.co2.price_eur_per_unit + source",
+        "gex_unit": "EUR/t",
+        "enum": null,
+        "note": "No IN registry row (co2_feedstock_price exists for DE only); free-text source, DECLARED",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "raw_water_price",
+      "value": 2,
+      "unit": "USD/m3",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "No executed water supply agreement",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/*",
+        "field": "water_price_eur_m3",
+        "gex_unit": "EUR/m3",
+        "enum": null,
+        "note": "Has no volume to price (see raw_water_intensity)",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "h2_external_fraction",
+      "value": 50,
+      "unit": "% mass",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "External H2 allocation; other 50% internal to methanol",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Offtake commitment card PUT /api/v1/contract-tokens/{p}/offtake (via bankability proxy save_card) (parent)",
+        "field": "contracted / planned_output_tonnes_per_year",
+        "gex_unit": "%",
+        "enum": null,
+        "note": "No allocation field; 50% appears only as offtake coverage",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "h2_take_or_pay_tenor",
+      "value": 15,
+      "unit": "years from COD",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "Illustrative contract, not real executed evidence",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "MAPPED",
+        "screen": "Offtake commitment card PUT /api/v1/contract-tokens/{p}/offtake (via bankability proxy save_card) (parent)",
+        "field": "tenor_years",
+        "gex_unit": "years",
+        "enum": null,
+        "note": "15",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "h2_take_or_pay_floor",
+      "value": 90,
+      "unit": "% annual contract quantity",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "Applies only to product made available within agreed nominations; not payment for seller non-delivery",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "MAPPED",
+        "screen": "Offtake commitment card PUT /api/v1/contract-tokens/{p}/offtake (via bankability proxy save_card) (parent)",
+        "field": "take_or_pay_pct + commitment_form",
+        "gex_unit": "%",
+        "enum": "TAKE_OR_PAY|TAKE_IF_TENDERED|...",
+        "note": "90",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "methanol_rfq_quantity",
+      "value": 603.0,
+      "unit": "t/year",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "90% of modelled mean output, not firm availability or P90",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Market: listing wizard /listings/new + RFQ requirements (core/requirements.KEYS)",
+        "field": "volume (MTPD)",
+        "gex_unit": "t/day",
+        "enum": null,
+        "note": "603.0 t/yr / 365 = 1.652 t/d; parcels (25 t ISO tanks) have no field",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "methanol_rfq_tenor",
+      "value": 10,
+      "unit": "years",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "Proposed, not agreed",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Market: listing wizard /listings/new + RFQ requirements (core/requirements.KEYS)",
+        "field": "delivery_start / delivery_end",
+        "gex_unit": "dates",
+        "enum": null,
+        "note": "2029-01-01 .. 2038-12-31",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "methanol_delivery",
+      "value": "FCA named process-site loading point, Kandla area",
+      "unit": "Incoterms 2020",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "Buyer takes onward logistics; price excludes ocean freight and FOB charges",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "MAPPED",
+        "screen": "Market: listing wizard /listings/new + RFQ requirements (core/requirements.KEYS)",
+        "field": "incoterm + named_place; RFQ incoterms/named_place",
+        "gex_unit": "Incoterms 2020",
+        "enum": "FCA ...",
+        "note": "",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "external_h2_delivery",
+      "value": "Ex-plant tube-trailer loading",
+      "unit": "text",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "Monthly nominated solar-linked profile, not flat 24-hour supply",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Contract record typed delivery clause (trade only)",
+        "field": "incoterm/named_place",
+        "gex_unit": null,
+        "enum": null,
+        "note": "Offtake card has no delivery field; 'ex-plant tube trailer' stays document text",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "h2_grade",
+      "value": 99.999,
+      "unit": "% vol target",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "Additional ISO14687 impurities/purity evidence required if end-use demands it",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Offtake commitment card PUT /api/v1/contract-tokens/{p}/offtake (via bankability proxy save_card)",
+        "field": "product_spec_standard",
+        "gex_unit": "text",
+        "enum": null,
+        "note": "e.g. 'ISO 14687 / 99.999 %vol target'",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "commercial",
+      "key": "methanol_grade",
+      "value": 99.85,
+      "unit": "% mass target",
+      "status": "DEMO_TERM",
+      "basis": "Scenario design",
+      "note": "Proposed merchant-grade target; applicable full specification and test methods must be attached",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "MAPPED",
+        "screen": "Market: listing wizard /listings/new + RFQ requirements (core/requirements.KEYS)",
+        "field": "requirements.quality_limits",
+        "gex_unit": "wt%",
+        "enum": null,
+        "note": "purity >= 99.85; not a full specification",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "capex_parent",
+      "value": 24000000,
+      "unit": "USD",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Screening equipment allowances listed below; not an EPC quote",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE) (parent, 9 lines)",
+        "field": "installed_cost_eur, estimate_class, source",
+        "gex_unit": "EUR",
+        "enum": "estimate_class 1-5",
+        "note": "USD 24.0m -> EUR at stated rate; status SCREENING_ALLOWANCE_NOT_QUOTATION as kind AGGREGATE, estimate_class 5. Project record capex_eur is 'declared at onboarding'.",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "capex_methanol",
+      "value": 5500000,
+      "unit": "USD",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Micro-scale budget, high uncertainty; no linear scale-down of large plants",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/* - own line (kind QUOTE|AGGREGATE) (methanol, 9 lines)",
+        "field": "installed_cost_eur",
+        "gex_unit": "EUR",
+        "enum": null,
+        "note": "USD 5.5m",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "devex",
+      "value": 700000,
+      "unit": "USD",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Parent 500k, methanol 200k; separate from installed CAPEX",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Calculation chain step 4 - returns publication POST /api/v1/calculation-chain/{p}/returns (stated terms)",
+        "field": "pre_fid_spend_eur (stated)",
+        "gex_unit": "EUR",
+        "enum": null,
+        "note": "Also DEVEX brief packages (pre-FID, owner-only by default)",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "working_capital_opening",
+      "value": 350000,
+      "unit": "USD",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Parent 200k, methanol 150k; including startup inventory allowance",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": "Calculation chain step 4 - returns publication POST /api/v1/calculation-chain/{p}/returns (stated terms)",
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "Returns model holds no working capital. Funding plan 'uses' can list it; TEA adds its own 15% default.",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "construction_start",
+      "value": "2027-01-01",
+      "unit": "date",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Demo schedule, not a permit or supplier commitment",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "MAPPED",
+        "screen": "Schedule commitment card (same route, kind schedule)",
+        "field": "fid_target_date",
+        "gex_unit": "date",
+        "enum": null,
+        "note": "2027-01-01",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "cod",
+      "value": "2029-01-01",
+      "unit": "date",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Two-year development/construction planning assumption",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "MAPPED",
+        "screen": "Schedule commitment card (same route, kind schedule); Calculation chain step 4 - returns publication POST /api/v1/calculation-chain/{p}/returns (stated terms)",
+        "field": "forecast_cod_date; cod_months_after_fid",
+        "gex_unit": "date; months",
+        "enum": null,
+        "note": "2029-01-01; 24",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "construction_spend_year1",
+      "value": 30,
+      "unit": "% installed capex plus DEVEX",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Dated investment, not all CAPEX at COD",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Calculation chain step 4 - returns publication POST /api/v1/calculation-chain/{p}/returns (stated terms)",
+        "field": "construction_schedule_eur[0]",
+        "gex_unit": "EUR",
+        "enum": null,
+        "note": "30% of FCI; DEVEX goes in pre_fid_spend_eur",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "construction_spend_year2",
+      "value": 70,
+      "unit": "% installed capex plus DEVEX",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Working capital added at end of year 2",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Calculation chain step 4 - returns publication POST /api/v1/calculation-chain/{p}/returns (stated terms)",
+        "field": "construction_schedule_eur[1]",
+        "gex_unit": "EUR",
+        "enum": null,
+        "note": "70%",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "operating_life",
+      "value": 20,
+      "unit": "years",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "No terminal sale value; closing working capital recovered",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "MAPPED",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/*",
+        "field": "project_life_years",
+        "gex_unit": "years",
+        "enum": null,
+        "note": "20 (chain field)",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "tax_rate",
+      "value": 25.168,
+      "unit": "%",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "S12",
+      "note": "115BAA illustrative election basis, subject to eligibility; simplified preview only",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "MAPPED",
+        "screen": "Calculation chain step 4 - returns publication POST /api/v1/calculation-chain/{p}/returns (stated terms)",
+        "field": "tax_rate",
+        "gex_unit": "fraction",
+        "enum": null,
+        "note": "0.25168; no loss carry-forward",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "discount_rate",
+      "value": 10,
+      "unit": "% nominal USD",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Sponsor screening hurdle assumption, not lender policy",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Cost Basis workbook (Calculation chain step 1) POST /api/v1/cost-basis/{p}/workbook/*; Calculation chain step 4 - returns publication POST /api/v1/calculation-chain/{p}/returns (stated terms)",
+        "field": "wacc_pct (TEA); cost_of_equity (returns)",
+        "gex_unit": "fraction",
+        "enum": null,
+        "note": "Returns NPV is at its own WACC hurdle, not a fixed 10%",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "inflation",
+      "value": 2,
+      "unit": "% annual",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Prices and base operating costs escalate together",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "MAPPED",
+        "screen": "Calculation chain step 4 - returns publication POST /api/v1/calculation-chain/{p}/returns (stated terms)",
+        "field": "revenue_growth, opex_growth",
+        "gex_unit": "fraction",
+        "enum": null,
+        "note": "",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "pv_output_degradation",
+      "value": 0.5,
+      "unit": "% annual",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Simplified applies to production; not a rerun of each future hourly dispatch",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Calculation chain step 4 - returns publication POST /api/v1/calculation-chain/{p}/returns (stated terms)",
+        "field": "revenue_growth (combined)",
+        "gex_unit": "fraction",
+        "enum": null,
+        "note": "1.02 x 0.995 - 1 = 0.0149; no separate volume decline",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "debt_share",
+      "value": 40,
+      "unit": "% total initial uses",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Uncommitted financing illustration; remaining 60% equity",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "CONVERT",
+        "screen": "Calculation chain step 3 - financing case POST /api/v1/calculation-chain/{p}/financing",
+        "field": "debt_eur",
+        "gex_unit": "EUR",
+        "enum": null,
+        "note": "Share is derived: 0.40 x 30.55m",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "debt_interest",
+      "value": 9.5,
+      "unit": "% USD annual",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Not a Macquarie term; external borrowing/FX eligibility not verified",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "MAPPED",
+        "screen": "Calculation chain step 3 - financing case POST /api/v1/calculation-chain/{p}/financing",
+        "field": "interest_rate",
+        "gex_unit": "fraction",
+        "enum": null,
+        "note": "0.095",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "debt_tenor",
+      "value": 12,
+      "unit": "years after COD",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "Simple level principal illustration, not debt sculpting",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "PARTIAL",
+        "screen": "Calculation chain step 3 - financing case POST /api/v1/calculation-chain/{p}/financing",
+        "field": "debt_tenor_years",
+        "gex_unit": "years",
+        "enum": null,
+        "note": "GEX repays as a level annuity; pack uses level principal",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "grant",
+      "value": 0,
+      "unit": "USD",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "No assumed subsidy",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "MAPPED",
+        "screen": "Calculation chain step 3 - financing case POST /api/v1/calculation-chain/{p}/financing",
+        "field": "grant_eur",
+        "gex_unit": "EUR",
+        "enum": null,
+        "note": "0 (a stated zero, sourced)",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "oxygen_revenue",
+      "value": 0,
+      "unit": "USD/year",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "No assumed buyer",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": null,
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "Nothing assumed; nothing to enter",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "carbon_credit_revenue",
+      "value": 0,
+      "unit": "USD/year",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "No assumed credits",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": null,
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "Nothing assumed; nothing to enter",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "bess_replacement_year",
+      "value": 12,
+      "unit": "operating year",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "USD2m real module replacement allowance",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": "Calculation chain step 4 - returns publication POST /api/v1/calculation-chain/{p}/returns (stated terms)",
+        "field": "(maintenance_capex_eur is one constant per year)",
+        "gex_unit": null,
+        "enum": null,
+        "note": "Year-12 USD 2.0m cannot be dated",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    },
+    {
+      "section": "finance",
+      "key": "stack_replacement_year",
+      "value": 15,
+      "unit": "operating year",
+      "status": "DEMO_FINANCIAL_ASSUMPTION",
+      "basis": "Scenario budget",
+      "note": "USD1.2m real replacement allowance; vendor life warranty pending",
+      "review_date": "2026-11-26",
+      "actual_gex_field": {
+        "status": "NO_FIELD",
+        "screen": "Calculation chain step 4 - returns publication POST /api/v1/calculation-chain/{p}/returns (stated terms)",
+        "field": null,
+        "gex_unit": null,
+        "enum": null,
+        "note": "Year-15 USD 1.2m cannot be dated",
+        "verified": "2026-11-26, main dd47ff0, head 130"
+      }
+    }
+  ],
+  "gex_required_fields_without_pack_value": [
+    {
+      "surface": "POST /api/v1/projects",
+      "field": "capacity_mtpd",
+      "note": "t/day of product; for H2 use 0.734 (mean) or 2.18 (nameplate) - choose"
+    },
+    {
+      "surface": "POST /api/v1/projects",
+      "field": "capex_eur",
+      "note": "required >= 0; EUR; no pack value in EUR"
+    },
+    {
+      "surface": "POST /api/v1/projects",
+      "field": "phase / financing_model / power_model",
+      "note": "development / PROJECT_FINANCE / OFF_GRID_BTM"
+    },
+    {
+      "surface": "Cost basis",
+      "field": "detail_level",
+      "note": "EARLY_ESTIMATE fits a screening allowance"
+    },
+    {
+      "surface": "Cost basis",
+      "field": "contingency_pct",
+      "note": "0 with basis 'contingency is line H2-9 / MeOH-9'"
+    },
+    {
+      "surface": "Cost basis",
+      "field": "labour_count, labour_cost_eur_year",
+      "note": "pack gives lump sums (USD 180k+60k, 100k+30k), no FTE count"
+    },
+    {
+      "surface": "Cost basis",
+      "field": "power_price_eur_mwh",
+      "note": "0 with basis 'owned PV, cost in CAPEX'; plausibility not yet tried"
+    },
+    {
+      "surface": "Cost basis",
+      "field": "boundary.hydrogen/co2/nitrogen, scope.* (9 answers)",
+      "note": "parent: H2 ON_SITE; methanol: H2 has no internal-transfer answer"
+    },
+    {
+      "surface": "Cost basis own lines",
+      "field": "scope, price_year, estimate_class, source",
+      "note": "pack has source/status; price_year 2026; class 5"
+    },
+    {
+      "surface": "TEA run",
+      "field": "process_type, loc_factor",
+      "note": "Fluids; 1.0 'priced locally' (no Indian registry row)"
+    },
+    {
+      "surface": "TEA run (not stateable)",
+      "field": "OpenPyTEA DE factor 0.30, fixed-OPEX defaults",
+      "note": "see GAP_AUDIT section 5"
+    },
+    {
+      "surface": "Returns",
+      "field": "cost_of_equity, depreciation_years, ramp_up",
+      "note": "10% (pack hurdle); 20; [0.7, 0.9]"
+    },
+    {
+      "surface": "Market",
+      "field": "physical_form, regimes, accepted_schemes, max_ci_gco2e_mj",
+      "note": "liquid; RFNBO target; buyer CI 18 g/MJ DEMO requirement"
+    }
+  ]
+}

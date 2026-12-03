@@ -38,7 +38,10 @@ class ProjectActivityEventOut(BaseModel):
     id: str
     type: str
     status: str
-    timestamp: str
+    # The time the record carries. None when the record carries none: a recorded
+    # event is never given the time of the read (25 Nov 2026). Only events with
+    # source 'project_truth', which are computed at read, carry the read time.
+    timestamp: str | None = None
     title: str
     actor: str
     actor_role: str
@@ -90,7 +93,9 @@ def _parse_timestamp(value: str | None) -> datetime:
     return parsed
 
 
-def _now_iso() -> str:
+def _read_time_iso() -> str:
+    """The moment of this read. Only for events DERIVED at read ('project_truth');
+    never a fallback for a recorded event whose row has no time."""
     return datetime.now(timezone.utc).isoformat()
 
 
@@ -99,7 +104,7 @@ def _event(
     event_id: str,
     event_type: str,
     status: str,
-    timestamp: str,
+    timestamp: str | None,
     title: str,
     actor: str,
     actor_role: str,
@@ -140,7 +145,7 @@ def _load_commitment_events(project_id: str, project_name: str) -> list[dict[str
             row.get("counterparty_timestamp")
             or row.get("initiator_timestamp")
             or row.get("created_at")
-            or _now_iso()
+            or None
         )
         details = (
             f"{row.get('action_type', 'Commitment')} recorded in the commitment ledger. "
@@ -220,7 +225,9 @@ def _load_evidence_event(project_id: str, project_name: str) -> list[dict[str, A
         confirmed_plus = sum(
             1 for row in rows if row["status"] in {"CONFIRMED", "AUDITED", "VERIFIED"}
         )
-        latest = rows[0]
+        # PostgreSQL sorts NULL first under DESC: take the latest DATED row, and
+        # an undated one only when no row carries a time.
+        latest = next((r for r in rows if r["updated_at"]), rows[0])
         pct = round((confirmed_plus / total) * 100)
         status = "COMPLETED" if pct >= 70 else "PENDING" if pct >= 40 else "BLOCKED"
 
@@ -229,7 +236,7 @@ def _load_evidence_event(project_id: str, project_name: str) -> list[dict[str, A
                 event_id=f"evidence:{project_id}",
                 event_type="EVIDENCE_UPDATE",
                 status=status,
-                timestamp=latest["updated_at"] or _now_iso(),
+                timestamp=latest["updated_at"] or None,
                 title="Evidence ledger updated",
                 actor=latest["verified_by"] or latest["submitted_by"] or "Project Team",
                 actor_role="Evidence owner",
@@ -277,7 +284,7 @@ def _load_snapshot_event(project_id: str, project_name: str, truth: dict[str, An
                 event_id=f"snapshot:{project_id}",
                 event_type="WORKFLOW_ADVANCE",
                 status=status,
-                timestamp=row["evaluated_at"] or _now_iso(),
+                timestamp=row["evaluated_at"] or None,
                 title="Bankability snapshot refreshed",
                 actor="GEX PF Engine",
                 actor_role="Automated decision engine",
@@ -299,7 +306,7 @@ def _load_truth_blocker_events(project_id: str, project_name: str, truth: dict[s
     events: list[dict[str, Any]] = []
     task_router = truth.get("task_router", {})
     molecule = truth.get("molecule", "H2")
-    timestamp = _now_iso()
+    timestamp = _read_time_iso()  # derived now, labelled so on screen
 
     qualified_offers = int(task_router.get("qualified_offers_count", 0) or 0)
     pricing_reference_ready = bool(task_router.get("pricing_reference_ready", False))

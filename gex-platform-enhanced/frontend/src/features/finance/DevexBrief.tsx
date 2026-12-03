@@ -15,21 +15,23 @@
  *    error, never an empty brief.
  *  - The owner's finance or executive function shares and revokes sections in
  *    the panel at the foot of the page. Each share is audited and may expire.
- *  - The return case is the PF engine's, with its governance stamp, and is
- *    shown to the producer side only. Opened from the Returns screen it uses
- *    the inputs entered there; opened directly it uses ILLUSTRATIVE values.
+ *  - The return case is the project's latest live returns version PUBLISHED FROM THE CHAIN, its stored
+ *    figures, shown to the producer side only (JML, 24 Nov 2026). The brief computes nothing; with no
+ *    such version it says so.
  */
-import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useState } from 'react'
+import { formatTime, personLabel } from './teaDisplay'
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Lock, Printer, ShieldCheck } from 'lucide-react'
 import { useSelectedProject } from '@/contexts/ProjectContext'
 import { useVisibleProjects } from '@/hooks/useVisibleProjects'
 import { getAuthHeader } from '@/lib/authToken'
-import {
-  fetchReturns, fmtEur, fmtPct, hurdleLine, illustrativeInputs, preFidByYear, useDevexBrief,
-  type DevexBriefData, type ReturnsAnswer, type ReturnsInputs,
-} from './returnsModel'
+import { fmtMoney, fmtPct, hurdleLine, useDevexBrief } from './returnsModel'
+import { LEGACY_CURRENCY } from '@/lib/money'
+
+// DEVEX packages and the spend wave state no currency yet (D1 open item): their amounts are EUR as recorded.
+const fmtEur = (n: number | null | undefined) => fmtMoney(n, LEGACY_CURRENCY)
 
 const card = 'rounded border border-[var(--border)] bg-[var(--surface)]'
 const th = 'px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]'
@@ -76,7 +78,7 @@ interface ShareRow {
 
 function SharesPanel({ projectId, labels }: { projectId: string; labels: Record<string, string> }) {
   const base = `/api/v1/devex-brief/${encodeURIComponent(projectId)}/shares`
-  const shares = useQuery<{ shares: ShareRow[] }>({ queryKey: ['devex-shares', projectId], queryFn: () => api(base) })
+  const shares = useQuery<{ shares: ShareRow[]; people?: Record<string, { name: string; organisation?: string }> }>({ queryKey: ['devex-shares', projectId], queryFn: () => api(base) })
   const [userId, setUserId] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const [expires, setExpires] = useState('')
@@ -124,10 +126,10 @@ function SharesPanel({ projectId, labels }: { projectId: string; labels: Record<
           <tbody>
             {rows.map(r => (
               <tr key={r.entitlement_id} className="border-t border-[var(--border)]">
-                <td className={`${td} font-mono text-xs`}>{r.user_id}</td>
+                <td className={`${td} text-xs`}>{personLabel(shares.data?.people, r.user_id)}</td>
                 <td className={td}>{label(r.section)}</td>
-                <td className={`${td} text-xs`}>{r.granted_by} · {new Date(r.granted_at).toLocaleDateString('en-GB')}</td>
-                <td className={`${td} text-xs`}>{r.expires_at ? new Date(r.expires_at).toLocaleDateString('en-GB') : 'no expiry'}</td>
+                <td className={`${td} text-xs`}>{personLabel(shares.data?.people, r.granted_by)} · {formatTime(r.granted_at)}</td>
+                <td className={`${td} text-xs`}>{r.expires_at ? String(r.expires_at).slice(0, 10) : 'no expiry'}</td>
                 <td className={`${td} text-xs`}>{r.status}</td>
                 <td className={`${td} text-right`}>
                   {r.status === 'active' && (
@@ -180,36 +182,44 @@ function SharesPanel({ projectId, labels }: { projectId: string; labels: Record<
 
 // ── The return case (producer side only) ─────────────────────────────────────
 
-function ReturnCase({ brief, fci, passed }: { brief: DevexBriefData; fci: number; passed: ReturnsInputs | null }) {
-  const preFid = preFidByYear(brief)
-  const spendKey = preFid.eur.join(',')
-  const [answer, setAnswer] = useState<ReturnsAnswer | null>(null)
-  const [error, setError] = useState<string | null>(null)
+/** The project's latest live returns version published FROM THE CHAIN (JML, 24 Nov 2026). The brief
+ *  computes nothing: it shows the stored figures of that version, or says none exists. */
+async function getJson<T>(path: string): Promise<T> {
+  const res = await fetch(path, { headers: getAuthHeader() })
+  if (!res.ok) throw new Error(`The server answered ${res.status}.`)
+  return res.json()
+}
 
-  useEffect(() => {
-    let cancelled = false
-    setAnswer(null)
-    setError(null)
-    if (fci <= 0) return
-    fetchReturns(passed ?? illustrativeInputs(fci, preFid.eur))
-      .then(a => { if (!cancelled) setAnswer(a) })
-      .catch(e => { if (!cancelled) setError((e as Error).message) })
-    return () => { cancelled = true }
-  }, [brief.project_id, fci, spendKey]) // eslint-disable-line react-hooks/exhaustive-deps
+export function useChainReturnsVersion(projectId: string | null) {
+  const list = useQuery({
+    queryKey: ['returns-cases', projectId], enabled: !!projectId, retry: false,
+    queryFn: () => getJson<{ versions: any[] }>(`/api/v1/returns-cases/${encodeURIComponent(projectId!)}`) })   // eslint-disable-line @typescript-eslint/no-explicit-any
+  const live = (list.data?.versions ?? []).filter(v => v.chain_traced && !v.withdrawal)
+  const latest = live.length ? live[live.length - 1] : null
+  const detail = useQuery({
+    queryKey: ['returns-version', projectId, latest?.version_id], enabled: !!latest, retry: false,
+    queryFn: () => getJson<any>(`/api/v1/returns-cases/${encodeURIComponent(projectId!)}/versions/${latest!.version_id}`) })   // eslint-disable-line @typescript-eslint/no-explicit-any
+  return { latest, version: detail.data, loading: list.isLoading || detail.isLoading, error: list.error ?? detail.error }
+}
 
-  const r = answer?.returns
+function ReturnCase({ projectId }: { projectId: string }) {
+  const { latest, version, loading, error } = useChainReturnsVersion(projectId)
+  const r = version?.results
   return (
     <Section title="The return this spend is risked for">
       <p className="mb-3 text-sm text-[var(--text-secondary)]">
         Pre-FID spend is equity at first loss. If the project does not reach FID it is not recovered.
       </p>
-      {!r ? (
-        <p className="text-sm text-[var(--text-secondary)]">
-          {error ?? (fci > 0 ? 'Computing…' : 'No CAPEX is recorded for this project, so no return case can be computed. Enter the FCI on the Returns screen.')}
-        </p>
-      ) : (
+      {loading ? <p className="text-sm text-[var(--text-secondary)]">Reading the published returns version…</p>
+        : error ? <p className="text-sm text-red-700">{(error as Error).message}</p>
+        : !latest || !r ? (
+          <p className="text-sm text-[var(--text-secondary)]" data-testid="no-chain-returns">
+            No returns version is published from the calculation chain for this project, so the brief shows no return.{' '}
+            <Link to="/finance/calculation-chain" className="text-[var(--brand)] hover:underline print:hidden">Calculation Chain, step 4</Link>
+          </p>
+        ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="chain-returns">
             <Tile label="FCI" value={fmtEur(r.fci_eur)}
               sub={r.first_operating_period > 1 ? 'Fixed Capital Investment, by construction year' : 'Fixed Capital Investment, in full at year 0'} />
             <Tile label="Total investment" value={fmtEur(r.total_investment_eur)} sub={`FCI + DEVEX ${fmtEur(r.devex_eur)}`} />
@@ -221,10 +231,9 @@ function ReturnCase({ brief, fci, passed }: { brief: DevexBriefData; fci: number
             <Tile label="ROI · ROE" value={`${fmtPct(r.roi_avg_annual)} · ${fmtPct(r.roe_avg_annual)}`} sub="average per year" />
           </div>
           <div className="mt-3 text-xs text-[var(--text-muted)]">
-            {r.case === 'SCHEDULED' ? 'Scheduled case. ' : 'Screening case: FCI in full at year 0, no construction period. '}
-            {passed ? 'Inputs as entered on the Returns screen.' : 'ILLUSTRATIVE inputs, not this project’s agreed terms.'}{' '}
-            {answer?.governance && <>Governance: {answer.governance.basis} · inputs {answer.governance.input_sha}. </>}
-            <Link to="/finance/returns" className="text-[var(--brand)] hover:underline print:hidden">Change the inputs</Link>
+            Published from the calculation chain: {latest.case_name} v{latest.version_number}
+            {latest.tea_case?.claim_id ? `, TEA ${latest.tea_case.claim_id}` : ''}, figures as stored (sha256 {String(latest.content_sha256).slice(0, 12)}).{' '}
+            <Link to="/finance/returns" className="text-[var(--brand)] hover:underline print:hidden">Returns</Link>
           </div>
         </>
       )}
@@ -238,8 +247,9 @@ export function DevexBrief() {
   const { selectedProjectId } = useSelectedProject()
   const { projects } = useVisibleProjects()
   const project = projects.find(p => p.id === selectedProjectId)
-  const passed = (useLocation().state as { inputs?: ReturnsInputs } | null)?.inputs ?? null
   const brief = useDevexBrief(selectedProjectId)
+  // every hook before the early returns below (rules of hooks)
+  const chainReturns = useChainReturnsVersion(selectedProjectId && selectedProjectId !== 'all' ? selectedProjectId : null)
 
   if (!selectedProjectId || selectedProjectId === 'all') {
     return <div className="p-6 text-sm text-[var(--text-muted)]">Select a single project to see its DEVEX brief.</div>
@@ -260,7 +270,11 @@ export function DevexBrief() {
   }
 
   const d = brief.data
-  const fci = passed?.fci_eur ?? project?.capex_eur ?? 0
+  // FCI: the published chain version's when there is one; else the project record's, labelled as such
+  const chainFci: number | undefined = chainReturns.version?.results?.fci_eur
+  // else the project's figure as /projects/visible states it, with ITS source (lib/projectFigures)
+  const fci = chainFci ?? project?.capex_eur ?? 0
+  const fciSource = chainFci != null ? 'published returns version (chain)' : (project?.capex_source?.label ?? 'source not stated')
   const phases = d.pre_fid_phases
   const s = d.summary
   const f = d.funding
@@ -300,7 +314,7 @@ export function DevexBrief() {
       ) : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
           <Tile label="Pre-FID spend" value={fmtEur(s.pre_fid_spend_eur)} sub={`${s.package_count} packages`} />
-          <Tile label="Share of FCI" value={fci > 0 ? fmtPct(s.pre_fid_spend_eur / fci) : '—'} sub={fci > 0 ? `FCI ${fmtEur(fci)}` : 'no CAPEX recorded'} />
+          <Tile label="Share of FCI" value={fci > 0 ? fmtPct(s.pre_fid_spend_eur / fci) : '—'} sub={fci > 0 ? `FCI ${fmtEur(fci)}, ${fciSource}` : 'no CAPEX recorded'} />
           <Tile label="Drawn" value={fmtEur(s.drawn_eur)} sub={`${fmtEur(s.to_draw_eur)} still to draw`} />
           <Tile label="Evidenced" value={fmtPct(s.evidenced_share, 0)} sub="of spend, by package state" />
           <Tile label="FID-grade estimate" value={fmtPct(s.fid_grade_share, 0)} sub="of spend at AACE Class 3 or tighter" />
@@ -418,7 +432,7 @@ export function DevexBrief() {
         </Section>
       )}
 
-      {!d.read_only && <ReturnCase brief={d} fci={fci} passed={passed} />}
+      {!d.read_only && <ReturnCase projectId={d.project_id} />}
       {d.can_manage_shares && <SharesPanel projectId={d.project_id} labels={d.section_labels} />}
     </div>
   )

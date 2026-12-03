@@ -4,7 +4,10 @@
     {
       "name": "frontend",
       "runtimeExecutable": "/usr/local/bin/node",
-      "runtimeArgs": ["node_modules/.bin/vite", "--host"],
+      "runtimeArgs": [
+        "node_modules/.bin/vite",
+        "--host"
+      ],
       "port": 3000,
       "autoPort": true,
       "cwd": "frontend"
@@ -12,8 +15,18 @@
     {
       "name": "backend",
       "runtimeExecutable": "env",
-      "_comment_canonical": "CANONICAL_DATABASE_URL must be a REAL env var, not a .env line: canonical_ledger.py reads os.getenv at import, and pydantic's env_file populates settings, never os.environ. It is the RUNTIME credential (gex_app) on purpose — migration 053 owns the schema and gex_app holds no DDL, so the ledger writes rows under FORCED RLS. Do NOT point it at gex_user. GEX_CANONICAL_DEV=1 would instead waive Decision 4 onto an unruled SQLite file; it is deliberately not set here.",
-      "runtimeArgs": ["CANONICAL_DATABASE_URL=postgresql://gex_app:gex_app_password_dev@localhost:55432/gex_platform", "venv/bin/python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"],
+      "_comment_canonical": "CANONICAL_DATABASE_URL must be a REAL env var, not a .env line: canonical_ledger.py reads os.getenv at import, and pydantic's env_file populates settings, never os.environ. It is the RUNTIME credential (gex_app) on purpose \u2014 migration 053 owns the schema and gex_app holds no DDL, so the ledger writes rows under FORCED RLS. Do NOT point it at gex_user. GEX_CANONICAL_DEV=1 would instead waive Decision 4 onto an unruled SQLite file; it is deliberately not set here.",
+      "runtimeArgs": [
+        "CANONICAL_DATABASE_URL=postgresql://gex_app:gex_app_password_dev@localhost:55432/gex_platform",
+        "venv/bin/python",
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000"
+      ],
       "port": 8000,
       "cwd": "backend"
     },
@@ -25,8 +38,14 @@
         "GEX_JWT_ISSUER=https://api.greenearthx.com",
         "GEX_JWT_AUDIENCE=gex-platform",
         "TEA_STUB=0",
-        "backend/venv/bin/python", "-m", "uvicorn", "tea_engine.main:app",
-        "--host", "0.0.0.0", "--port", "8002"
+        "backend/venv/bin/python",
+        "-m",
+        "uvicorn",
+        "tea_engine.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8002"
       ],
       "port": 8002
     },
@@ -34,7 +53,17 @@
       "name": "backend-verify",
       "_comment": "A second backend on 8010 for verifying changes while someone else's backend holds 8000. Same database and credentials as 'backend'.",
       "runtimeExecutable": "env",
-      "runtimeArgs": ["CANONICAL_DATABASE_URL=postgresql://gex_app:gex_app_password_dev@localhost:55432/gex_platform", "venv/bin/python", "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8010"],
+      "runtimeArgs": [
+        "CANONICAL_DATABASE_URL=postgresql://gex_app:gex_app_password_dev@localhost:55432/gex_platform",
+        "venv/bin/python",
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8010"
+      ],
       "port": 8010,
       "cwd": "backend"
     },
@@ -42,8 +71,31 @@
       "name": "frontend-verify",
       "_comment": "A second frontend on 3010 whose /api proxy targets backend-verify.",
       "runtimeExecutable": "env",
-      "runtimeArgs": ["VITE_API_URL=http://localhost:8010", "/usr/local/bin/node", "node_modules/.bin/vite", "--port", "3010", "--strictPort"],
+      "runtimeArgs": [
+        "VITE_API_URL=http://localhost:8010",
+        "/usr/local/bin/node",
+        "node_modules/.bin/vite",
+        "--port",
+        "3010",
+        "--strictPort"
+      ],
       "port": 3010,
+      "cwd": "frontend"
+    },
+    {
+      "name": "frontend-film",
+      "_comment": "India demo film (Phase 4): the PRODUCTION build in demo/india_h2_meoh/record/dist (no dev-only panels such as the demo-accounts list), served by vite preview, which inherits the /api proxy to :8000. Rebuild with: cd frontend && npx vite build --outDir ../demo/india_h2_meoh/record/dist --emptyOutDir",
+      "runtimeExecutable": "/usr/local/bin/node",
+      "runtimeArgs": [
+        "node_modules/.bin/vite",
+        "preview",
+        "--outDir",
+        "../demo/india_h2_meoh/record/dist",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173,
       "cwd": "frontend"
     }
   ]

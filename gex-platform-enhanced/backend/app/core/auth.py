@@ -936,7 +936,14 @@ def role_payload_from_user(user_payload: dict[str, Any]) -> dict[str, Any]:
         "transformation_license": user_payload.get("transformation_license", False),
         "aggregation_limit_mt": user_payload.get("aggregation_limit_mt"),
         "is_platform_admin": user_payload.get("is_platform_admin", False),
+        # Shown under the company name in the top bar (131): e.g. an illustrative demo organisation.
+        "company_notice": _company_notice(user_payload.get("company_id")),
     }
+
+
+def _company_notice(company_id: str | None) -> str | None:
+    from app.core.org_notice import notice_for
+    return notice_for(company_id)
 
 
 def has_platform_admin_access(user_payload: dict[str, Any]) -> bool:

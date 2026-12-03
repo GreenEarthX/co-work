@@ -14,8 +14,9 @@ import EconomicsSnapshotPage from '../EconomicsSnapshotPage'
 
 const APPROVED = {
   project_id: 'proj_x',
+  people: { 'ie@example.com': { name: 'Test Engineer', organisation: 'TEST Engineering Ltd' } },
   claim: {
-    claim_id: 'CLM-MBC-abc123', pathway_id: 'pw_1', state: 'verified',
+    claim_id: 'CLM-MBC-abc123', pathway_id: 'pw_1', state: 'verified', review_basis: 'INDEPENDENT',
     approved_by: 'ie@example.com', approval_decision_id: 'DEC-1',
     valid_from: '2026-09-18T10:00:00Z', created_at: '2026-09-18T10:00:00Z',
     supersedes_claim_id: null, run_evidence_id: 'EV-1',
@@ -71,7 +72,10 @@ describe('approved base case', () => {
     await waitFor(() => expect(screen.getByText(/4617/)).toBeInTheDocument())
     expect(screen.getByText('CLM-MBC-abc123')).toBeInTheDocument()
     expect(screen.getByText('hash_abc123')).toBeInTheDocument()
-    expect(screen.getByText('ie@example.com')).toBeInTheDocument()
+    // the reviewer by name and organisation, never by id (P3.1, 25 Nov 2026)
+    expect(screen.getByText(/Test Engineer, TEST Engineering Ltd/)).toBeInTheDocument()
+    expect(screen.getByText(/\(independent\)/)).toBeInTheDocument()
+    expect(screen.queryByText('ie@example.com')).toBeNull()
   })
 
   it('always carries the provisional disclaimer', async () => {
@@ -125,7 +129,7 @@ describe('the refusals', () => {
       },
     })
     renderPage()
-    await waitFor(() => expect(screen.getByText(/Not approved/i)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/Awaiting independent review/i)).toBeInTheDocument())
     expect(screen.getByText(/state submitted/i)).toBeInTheDocument()
     // The whole point: no numbers on a provisional run.
     expect(screen.queryByText(/4617/)).not.toBeInTheDocument()

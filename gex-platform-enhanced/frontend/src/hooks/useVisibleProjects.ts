@@ -36,6 +36,9 @@ interface ServerProject {
   lng: number | null
   capacity_mtpd: number
   capex_eur: number | null
+  capex_source?: CustomerProject['capex_source']
+  capacity_source?: CustomerProject['capacity_source']
+  declared?: CustomerProject['declared']
   status: string
   phase: string
   completion_date: string
@@ -79,6 +82,9 @@ export function serverToCustomerProject(sp: ServerProject): CustomerProject {
     lng: sp.lng ?? null,
     capacity_mtpd: sp.capacity_mtpd ?? 0,
     capex_eur: sp.capex_eur ?? null,
+    capex_source: sp.capex_source ?? null,
+    capacity_source: sp.capacity_source ?? null,
+    declared: sp.declared ?? null,
     status: (['development', 'construction', 'operating', 'commissioning'].includes(sp.status)
       ? sp.status
       : 'development') as CustomerProject['status'],

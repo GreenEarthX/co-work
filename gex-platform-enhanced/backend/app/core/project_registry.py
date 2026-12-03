@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from typing import Optional
 from dataclasses import dataclass
 
 
@@ -239,12 +240,14 @@ def create_project(
     location: str,
     country: str,
     capacity_mtpd: float,
-    capex_eur: float,
+    capex_eur: Optional[float],
     owner_company_name: str,
     power_model: str,
     financing_model: str,
     phase: str,
     created_by: str,
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
 ) -> str:
     """
     Create a runtime project and seed its physical/financing context in one
@@ -274,5 +277,7 @@ def create_project(
         financing_model=financing_model,
         phase=phase,
         created_by=created_by,
+        lat=lat,
+        lng=lng,
     )
 

@@ -116,21 +116,27 @@ def economics_snapshot(
     if row["state"] not in TERMINAL_VALID:
         # Deliberately no figures. A provisional run must never be read as the
         # approved one, and returning it with a flag invites exactly that.
+        # In the calculation chain's words (JML, 25 Nov 2026: P2.3), so both screens say the same thing.
+        from app.core.calculation_chain import _run_word
         raise HTTPException(409, {
             "error": "BASE_CASE_NOT_APPROVED",
             "claim_id": row["claim_id"],
             "state": row["state"],
-            "message": ("The live base case has not been approved. Submit it for "
-                        "IE/CFO approval; provisional figures are not served here."),
+            "message": (f"TEA run {_run_word(dict(row))}: awaiting review by an appointed independent "
+                        "engineer. This snapshot shows a reviewed run's figures only; the run itself is on "
+                        "the Calculation Chain, step 2."),
         })
 
+    from app.core import tea_display       # the reviewer by name and organisation, never by id (P3.1)
     return {
         "project_id": project_id,
+        "people": tea_display.read_people([row["approved_by"]]),
         "claim": {
             "claim_id": row["claim_id"],
             "pathway_id": row["pathway_id"],
             "state": row["state"],
             "approved_by": row["approved_by"],
+            "review_basis": dict(row).get("review_basis"),
             "approval_decision_id": row["approval_decision_id"],
             "valid_from": row["valid_from"],
             "created_at": row["created_at"],

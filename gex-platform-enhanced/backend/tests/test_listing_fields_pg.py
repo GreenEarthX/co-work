@@ -243,3 +243,47 @@ def test_the_wizard_previews_the_markets_own_summary_to_the_owner_only(client):
     flat = repr(product)
     assert not [k for k in SECRETS if f"'{k}'" in flat] and "TEST-SECRET-REF" not in flat
     assert client.get(f"/api/v1/products/tokens/{TOK}/listing-preview", headers=_auth("lf_buyer")).status_code == 404
+
+
+# ── D1 (JML, 29 Nov 2026): a price is in a stated currency and never converted ──
+
+def _usd_token(tok):
+    _q("INSERT INTO tokens (id, capacity_id, tokenised_mtpd, delivery_start, delivery_end, molecule, lifecycle_state, "
+       "correlation_id, physical_form, created_at) VALUES (%s,%s,10,'2030-01-01','2030-12-31','e-Methanol','MINTED',%s,"
+       "'liquid',now()::text) ON CONFLICT DO NOTHING", (tok, CAP, f"CAP-{tok[-4:]}"))
+
+
+def test_a_listing_takes_the_projects_evaluation_currency_and_shows_it(client):
+    _q("INSERT INTO project_dataset (project_id, kind, payload, source) VALUES (%s, 'evaluation_basis', %s, 'test') "
+       "ON CONFLICT (project_id, kind) DO UPDATE SET payload = EXCLUDED.payload",
+       (PID, '{"currency": "USD", "rate": 0.10, "rate_basis": "nominal", "source": "test"}'))
+    _usd_token("tok_TEST_fields_usd1")
+    body = {**LISTING, "token_id": "tok_TEST_fields_usd1", "volume_mtpd": 10, "delivery_start": "2030-01-01",
+            "delivery_end": "2030-12-31", "valid_until": "2029-12-31", "named_place": "Kandla"}
+    r = client.post("/api/v1/marketplace/offers", headers=_auth("lf_seller"), json=body)
+    assert r.status_code == 201, r.text
+    offers = client.get("/api/v1/market/listings/offers", headers=_auth("lf_buyer")).json()["offers"]
+    assert next(x for x in offers if x["named_place"] == "Kandla")["currency"] == "USD"
+    from currency_guard import amounts_without_currency
+    assert amounts_without_currency(offers) == []
+    assert _code(client.post("/api/v1/marketplace/offers", headers=_auth("lf_seller"),
+                             json={**body, "currency": "US$"})) == "CURRENCY"
+
+
+def test_an_rfq_in_another_currency_excludes_the_listing_and_no_one_can_trade_across(client):
+    r = client.post("/api/v1/market/rfqs", headers=_auth("lf_buyer"),
+                    json={**RFQ, "delivery_start": "2030-01-01", "delivery_end": "2030-12-31", "currency": "EUR"})
+    assert r.status_code == 201, r.text
+    rfq = r.json()
+    assert rfq["currency"] == "EUR"
+    cands = client.get(f"/api/v1/market/rfqs/{rfq['id']}/compatibility", headers=_auth("lf_buyer")).json()["candidates"]
+    usd = next(c for c in cands if c["listing"].get("named_place") == "Kandla")
+    a = usd["assessment"]
+    assert a["status"] == "incompatible" and usd["listing"]["currency"] == "USD"
+    assert any(o["requirement"] == "currency" and o["mandatory"] and "GEX converts nothing" in o["reason"] for o in a["outcomes"])
+    assert not any(o["requirement"] == "price" for o in a["outcomes"])                # never compared across currencies
+    offer_id = usd["listing"]["id"]
+    s = client.post("/api/v1/market/matches", headers=_auth("lf_seller"), json={"offer_id": offer_id, "rfq_id": rfq["id"]})
+    assert s.status_code == 409 and s.json()["detail"]["code"] == "REQUIREMENT_NOT_MET"
+    b = client.post("/api/v1/market/matches", headers=_auth("lf_buyer"), json={"offer_id": offer_id, "rfq_id": rfq["id"]})
+    assert b.status_code == 409 and b.json()["detail"]["code"] == "CURRENCY_MISMATCH"   # a buyer's waiver cannot

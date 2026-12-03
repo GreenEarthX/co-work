@@ -215,6 +215,31 @@ def payback_years(flows: Sequence[float], first_period: int = 0) -> Optional[flo
     return None
 
 
+def cash_profile(flows: Sequence[float], first_period: int, rate: float) -> dict:
+    """The project's cash position year by year, at the rate the NPV uses (GEX results screen, 29 Nov 2026).
+
+    Computed here so no screen recomputes it: discounted flows, cumulative undiscounted and discounted cash,
+    the peak cumulative requirement (the lowest cumulative cash and its year) and the years until cumulative
+    cash, undiscounted and discounted, turns positive (None: not within the life). The flows include any
+    residual value in the last year.
+    """
+    periods = [first_period + i for i in range(len(flows))]
+    disc = [cf / (1.0 + rate) ** p for p, cf in zip(periods, flows)]
+    cum, cum_d, a, b = [], [], 0.0, 0.0
+    for cf, d in zip(flows, disc):
+        a += cf
+        b += d
+        cum.append(a)
+        cum_d.append(b)
+    low = min(range(len(cum)), key=lambda i: cum[i]) if cum else None
+    return {
+        "rate": rate, "periods": periods, "discounted": disc, "cumulative": cum, "cumulative_discounted": cum_d,
+        "peak_requirement": ({"value": -cum[low], "period": periods[low]} if low is not None and cum[low] < 0 else None),
+        "payback_undiscounted_years": payback_years(flows, first_period),
+        "payback_discounted_years": payback_years(disc, first_period),
+    }
+
+
 def annuity_schedule(principal: float, rate: float, years: int) -> list[tuple[float, float]]:
     """(interest, principal repaid) per year for a level annual payment."""
     if principal <= 0 or years <= 0:
@@ -290,8 +315,15 @@ def compute_returns(*, fci_eur: float, operating_years: int,
                     valuation_boundary: str = BOUNDARY_FULL, scenario: str = "BASE",
                     provenance_inputs: Optional[dict] = None,
                     _compare: bool = True, _downside: bool = True,
+                    currency: Optional[str] = None, discount_rate: Optional[float] = None,
                     _fixed_hurdle: Optional[dict] = None, **hurdle_inputs) -> dict:
     """Return metrics for one project. See the module docstring for the two cases.
+
+    currency                   The ISO code of every amount (GEX D1, 29 Nov 2026). Echoed, never converted: the
+                               `*_eur` field names are historical. Not stated: the result says so.
+    discount_rate              The owner's stated evaluation rate (GEX D2). When given, the unlevered NPV is
+                               discounted at it and the unlevered IRR is compared with it; the after-tax WACC
+                               is still derived and reported. Not given: both use the derived project hurdle.
 
     construction_schedule_eur  CAPEX by year, year 0 (FID) first. It must total
                                the FCI and hold no pre-FID spend. Empty gives
@@ -320,6 +352,11 @@ def compute_returns(*, fci_eur: float, operating_years: int,
     if equity_at_fid < 0:
         raise ValueError("debt plus grants exceed the FCI")
 
+    if currency is not None and not (isinstance(currency, str) and len(currency) == 3 and currency.isalpha()
+                                     and currency.isupper()):
+        raise ValueError("currency must be a three-letter ISO code (e.g. USD)")
+    if discount_rate is not None and not 0 <= discount_rate < 1:
+        raise ValueError("discount_rate must be a fraction in [0, 1)")
     if valuation_boundary not in BOUNDARIES:
         raise ValueError(f"valuation_boundary must be one of {sorted(BOUNDARIES)}")
     if not scenario or not str(scenario).strip():
@@ -334,7 +371,8 @@ def compute_returns(*, fci_eur: float, operating_years: int,
         "cod_months_after_fid": cod_months_after_fid, "ramp_up": [float(x) for x in ramp_up],
         "opex_variable_share": opex_variable_share, "debt_eur": debt_eur,
         "interest_rate": interest_rate, "debt_tenor_years": debt_tenor_years, "grant_eur": grant_eur,
-        "valuation_boundary": valuation_boundary, "scenario": scenario, **hurdle_inputs})
+        "valuation_boundary": valuation_boundary, "scenario": scenario,
+        "currency": currency, "discount_rate": discount_rate, **hurdle_inputs})
     pre_stated = [float(s) for s in pre_fid_spend_eur]
     # FROM_FID: pre-FID spend is sunk and excluded; the result says how much.
     pre = [] if valuation_boundary == BOUNDARY_FROM_FID else pre_stated
@@ -475,6 +513,13 @@ def compute_returns(*, fci_eur: float, operating_years: int,
     debt = debt_metrics(operating, debt_eur=debt_eur, interest_rate=interest_rate, tax_rate=tax_rate)
     unlevered_irr = irr(unlevered, first)
     levered_irr = irr(levered, first) if equity_invested > 0 else None
+    evaluation_rate = ({"rate": discount_rate, "basis": "STATED",
+                        "detail": "The owner's evaluation rate, stated by the caller. The after-tax WACC below is "
+                                  "derived and reported, not used for the unlevered NPV or the IRR comparison."}
+                       if discount_rate is not None else
+                       {"rate": hurdle["project_hurdle"], "basis": "DERIVED",
+                        "detail": "No rate stated: the project hurdle (after-tax WACC + project risk premium)."})
+    rate_u = evaluation_rate["rate"]
 
     def phase(period: int) -> str:
         if period < 0:
@@ -512,6 +557,10 @@ def compute_returns(*, fci_eur: float, operating_years: int,
 
     result = {
         "model_version": RETURNS_MODEL_VERSION,
+        "currency": currency,
+        "currency_note": (f"Every amount is in {currency}; fields named *_eur carry historical names. Nothing "
+                          "is converted." if currency else "The caller stated no currency."),
+        "evaluation_rate": evaluation_rate,
         "valuation_boundary": valuation_boundary,
         "valuation_boundary_label": BOUNDARIES[valuation_boundary],
         "scenario": scenario,
@@ -529,7 +578,8 @@ def compute_returns(*, fci_eur: float, operating_years: int,
         "equity_invested_eur": equity_invested,
         "unlevered_irr": unlevered_irr,
         "levered_irr": levered_irr,
-        "npv_unlevered_eur": npv(hurdle["project_hurdle"], unlevered, first),
+        "npv_unlevered_eur": npv(rate_u, unlevered, first),
+        "cash_profile": cash_profile(unlevered, first, rate_u),
         "npv_levered_eur": (npv(hurdle["equity_hurdle"], levered, first)
                             if equity_invested > 0 else None),
         "roi_avg_annual": sum(nopat) / operating_years / total_investment,
@@ -541,7 +591,7 @@ def compute_returns(*, fci_eur: float, operating_years: int,
         "debt_metrics": debt,
         "hurdle": hurdle,
         "hurdle_test": {
-            "unlevered": _test(unlevered_irr, hurdle["project_hurdle"]),
+            "unlevered": _test(unlevered_irr, rate_u),
             "levered": _test(levered_irr, hurdle["equity_hurdle"]),
         },
         "reconciliation": {
@@ -557,7 +607,9 @@ def compute_returns(*, fci_eur: float, operating_years: int,
         "flows": {"first_period": first, "unlevered": unlevered, "levered": levered},
         "timeline": timeline,
         "schedule": schedule,
-        "definitions": DEFINITIONS,
+        "definitions": ({**DEFINITIONS, "npv_unlevered": "Project flows discounted at the evaluation rate the "
+                         "caller stated (the owner's), valued at year 0 (FID)."} if discount_rate is not None
+                        else DEFINITIONS),
         "limitations": LIMITATIONS,
     }
 
@@ -572,8 +624,8 @@ def compute_returns(*, fci_eur: float, operating_years: int,
             maintenance_capex_eur=maintenance_capex_eur, residual_value_eur=residual_value_eur,
             pre_fid_spend_eur=pre_stated, debt_eur=debt_eur, interest_rate=interest_rate,
             debt_tenor_years=debt_tenor_years, grant_eur=grant_eur,
-            valuation_boundary=valuation_boundary, scenario=scenario,
-            _compare=False, _downside=False, **hurdle_inputs)
+            valuation_boundary=valuation_boundary, scenario=scenario, currency=currency,
+            discount_rate=discount_rate, _compare=False, _downside=False, **hurdle_inputs)
         result["screening_case"] = {k: screening[k] for k in _SUMMARY_KEYS}
         result["difference"] = {
             "first_operating_period": {"screening": 1, "scheduled": first_op},

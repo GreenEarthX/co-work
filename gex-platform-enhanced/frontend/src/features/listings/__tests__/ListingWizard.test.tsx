@@ -106,8 +106,8 @@ describe('the wizard', () => {
     expect(mint).not.toHaveProperty('verification_state')                 // never declared by the minter
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
-    fireEvent.change(await screen.findByLabelText(/^Price \(€\/kg\)/), { target: { value: '1.1' } })
-    expect(screen.getByText('= € 1,100 per tonne')).toBeInTheDocument()
+    fireEvent.change(await screen.findByLabelText(/^Price \(EUR\/kg\)/), { target: { value: '1.1' } })
+    expect(screen.getByText('= EUR 1,100 per tonne')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(/^Incoterm/), { target: { value: 'FOB' } })
     expect(screen.getByText('Name the place for FOB.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
@@ -130,7 +130,7 @@ describe('the wizard', () => {
     const calls = serve(SELLER, [{ id: 'ord_draft', token_id: 'tok_old', capacity_project_id: 'proj_TEST_a', listing_state: 'DRAFT',
       volume_mtpd: 10, price_eur_kg: 1.2, delivery_start: '2028-01-01', delivery_end: '2028-03-31' }])
     page()
-    expect(await screen.findByText('10 MTPD · €1.2/kg · 2028-01-01 to 2028-03-31')).toBeInTheDocument()
+    expect(await screen.findByText('10 MTPD · EUR 1.20/kg · 2028-01-01 to 2028-03-31')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }))
     expect(await screen.findByText('Listing published')).toBeInTheDocument()
     expect(JSON.parse(sent(calls, '/offers/ord_draft/transition')!.init!.body as string)).toEqual({ new_state: 'OPEN' })

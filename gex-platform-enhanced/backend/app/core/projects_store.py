@@ -27,6 +27,7 @@ should go through app/db/session.py's per-request tenant context instead.
 """
 from __future__ import annotations
 
+import json
 import logging
 from typing import Any, Optional
 
@@ -271,15 +272,23 @@ def create_project(
     location: str,
     country: str,
     capacity_mtpd: float,
-    capex_eur: float,
+    capex_eur: Optional[float],
     owner_tenant_id: str,
     power_model: str,
     financing_model: str,
     phase: str,
     created_by: str,
+    lat: Optional[float] = None,
+    lng: Optional[float] = None,
 ) -> str:
     """
     Create a project and seed its context — ONE transaction, ONE store.
+
+    `jurisdiction` is the country (27 Nov 2026). It used to be the literal 'EU' for every
+    created project, so a project in India or the US was stored as EU.
+    Coordinates, when the creator states them, go to `project_profile` as UNVERIFIED with the
+    creator named as source (that table admits any other state only with a verifier, by check
+    constraint); with none, no profile row is written.
 
     power_model / financing_model / phase are written to project_context only.
     The old SQLite `projects` table also stored them; that duplication was not
@@ -291,7 +300,7 @@ def create_project(
             INSERT INTO projects (project_id, project_name, owner_tenant_id, molecule,
                 status, jurisdiction, capex_eur, capacity_mtpd, location, country,
                 created_by, is_active)
-            VALUES (:pid, :name, :tenant, :mol, :status, 'EU', :capex, :cap,
+            VALUES (:pid, :name, :tenant, :mol, :status, :country, :capex, :cap,
                     :loc, :country, :by, true)
         """), {"pid": project_id, "name": name, "tenant": owner_tenant_id,
                "mol": molecule, "status": phase or "development", "capex": capex_eur,
@@ -313,4 +322,9 @@ def create_project(
                 new_value, actor, at)
             VALUES (:pid, 'project', NULL, 'created', :by, now()::text)
         """), {"pid": project_id, "by": created_by})
+        if lat is not None and lng is not None:
+            conn.execute(text("""
+                INSERT INTO project_profile (project_id, profile, verification_state, source, created_by)
+                VALUES (:pid, CAST(:profile AS jsonb), 'UNVERIFIED', 'stated by the creator at /projects/new', :by)
+            """), {"pid": project_id, "profile": json.dumps({"lat": lat, "lng": lng}), "by": created_by})
     return project_id

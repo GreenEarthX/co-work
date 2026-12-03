@@ -3,6 +3,7 @@
 // Compatible, Incompatible (with the reason) or Needs evidence (with what is missing); a listing
 // failing a requirement the buyer made "required" is excluded whatever its price. This screen only
 // shows those words; it never computes them.
+import { ccyOf, perKg } from '@/lib/money'
 import { useEffect, useState } from 'react'
 
 import { marketAPI, type Assessment, type Candidate, type Outcome } from '@/api'
@@ -44,7 +45,7 @@ export function CompareTable({ candidates }: { candidates: Candidate[] }) {
       <table className="w-full text-left text-xs">
         <thead className="bg-gray-50 text-gray-500"><tr>
           <th className="px-3 py-2">Requirement</th>
-          {candidates.map((c, i) => <th key={c.listing.id} className="px-3 py-2">Listing {i + 1} · €{c.listing.price_eur_kg}/kg</th>)}
+          {candidates.map((c, i) => <th key={c.listing.id} className="px-3 py-2">Listing {i + 1} · {perKg(c.listing.price_eur_kg, ccyOf(c.listing))}</th>)}
         </tr></thead>
         <tbody>
           {keys.map(k => (
@@ -120,7 +121,7 @@ export function SupplyCandidates({ rfqId, onClose }: { rfqId: string; onClose: (
                   <td className="px-2 py-2"><CarbonCell product={c.listing.product} /></td>
                   <td className="px-2 py-2"><EvidenceCell product={c.listing.product} /></td>
                   <td className="px-2 py-2">{c.listing.volume_mtpd} MTPD</td>
-                  <td className="px-2 py-2">€{c.listing.price_eur_kg}/kg</td>
+                  <td className="px-2 py-2">{perKg(c.listing.price_eur_kg, ccyOf(c.listing))}</td>
                   <td className="px-2 py-2">{c.listing.incoterm ? `${c.listing.incoterm} ${c.listing.named_place ?? ''}`.trim() : '—'}</td>
                   <td className="px-2 py-2"><CounterpartyBadge role={c.listing.seller_role} vetting={c.listing.seller_vetting} /></td>
                   <td className="px-2 py-2">
@@ -128,7 +129,7 @@ export function SupplyCandidates({ rfqId, onClose }: { rfqId: string; onClose: (
                       : !c.assessment.eligible || !can('proposal.create') ? null
                       : confirming === c.listing.id ? (
                         <span className="flex flex-col gap-1">
-                          <span className="text-gray-700">A firm offer to buy at €{c.listing.price_eur_kg}/kg. It binds when the seller accepts.</span>
+                          <span className="text-gray-700">A firm offer to buy at {perKg(c.listing.price_eur_kg, ccyOf(c.listing))}. It binds when the seller accepts.</span>
                           <span className="flex gap-1">
                             <button className="rounded bg-gray-900 px-2 py-1 font-semibold text-white" onClick={() => propose(c.listing.id)}>Confirm proposal</button>
                             <button className="rounded border px-2 py-1" onClick={() => setConfirming(null)}>Cancel</button>
@@ -143,9 +144,12 @@ export function SupplyCandidates({ rfqId, onClose }: { rfqId: string; onClose: (
           </table>
         </div>
       )}
-      {rows && rows.length > 1 && (
+      {rows && rows.length > 0 && (
+        // One listing selected shows its requirement-by-requirement assessment (27 Nov 2026: a market with a
+        // single listing could not show why it matches); two to four compare them side by side.
         <button className="rounded-md border bg-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
-                disabled={picked.length < 2} onClick={compare}>Compare selected ({picked.length}/4)</button>
+                disabled={picked.length < 1} onClick={compare}>
+          {picked.length === 1 ? 'Show each requirement' : `Compare selected (${picked.length}/4)`}</button>
       )}
       {compared && <CompareTable candidates={compared} />}
     </div>

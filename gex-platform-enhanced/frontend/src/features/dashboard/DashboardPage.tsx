@@ -154,7 +154,7 @@ export function DashboardPage() {
     });
 
     // Align to the user's visible projects — merge API flow data where available,
-    // fall back to static registry values so the list is always complete.
+    // a project with no flow recorded shows its nameplate and zero flows.
     const projectsArray = visibleProjects.map((cp) => {
       const fromMap = projectMap.get(cp.name);
       return fromMap
@@ -164,9 +164,11 @@ export function DashboardPage() {
             name: cp.name,
             molecule: cp.molecule,
             stage1_capacity: cp.capacity_mtpd,
-            stage2_tokenised: Math.round(cp.capacity_mtpd * 0.6),
-            stage3_market: Math.round(cp.capacity_mtpd * 0.35),
-            stage3_matched: Math.round(cp.capacity_mtpd * 0.2),
+            // No capacity, token or offer recorded for this project: nothing is tokenised, listed or
+            // matched. Never a share of capacity (24 Nov 2026: these were 60/35/20% of nameplate).
+            stage2_tokenised: 0,
+            stage3_market: 0,
+            stage3_matched: 0,
             capacityIds: [cp.id],
           };
     });

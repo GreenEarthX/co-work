@@ -8,7 +8,7 @@ review changes who relies on the run, not what it computed.
 
 "Inputs unchanged" compares the run with today, three ways, each stated:
   · the cost basis: is the version it priced still the project's latest?
-  · the reference rows it cited (CEPCI forward, FX benchmark, LCOP band): still approved?
+  · the reference rows it cited (GEX index forward, FX benchmark, LCOP band): still approved?
   · the engine: is the running OpenPyTEA the version that priced it?
 A part that could not be checked says so; it is never reported as unchanged.
 """
@@ -42,11 +42,16 @@ def cited_refs(base: dict) -> dict[str, str]:
     out: dict[str, str] = {}
     for year, f in (req.get("cepci_forward") or {}).items():
         if isinstance(f, dict) and f.get("ref_id"):
-            out[f["ref_id"]] = f"CEPCI forward {year}"
+            out[f["ref_id"]] = f"GEX index forward {year}"
     if req.get("fx_benchmark_ref_id"):
         out[req["fx_benchmark_ref_id"]] = "FX benchmark"
     if req.get("lcop_band_ref_id"):
         out[req["lcop_band_ref_id"]] = "LCOP plausibility band"
+    # A purchased stream's price that cites a registry row carries the row's id (F3, 26 Nov 2026).
+    import re
+    for stream, v in (((req.get("quote_plant") or {}).get("variable_opex")) or {}).items():
+        for m in re.finditer(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", str((v or {}).get("source") or ""), re.I):
+            out[m.group(0)] = f"price of {stream}"
     return out
 
 

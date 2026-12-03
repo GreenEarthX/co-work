@@ -27,8 +27,35 @@ def levelise(prices: list[float], production: list[float], discount: list[float]
     return sum(p * q * d for p, q, d in zip(prices, production, discount)) / den
 
 
+FLOOR_SOURCE = ("The PF engine's seeded parameter (SEED_PARAMS), not this project's cost. Since 26 Nov 2026 "
+                "no request can replace it: POST /calibrate answers its caller only (F4).")
+
+
+def _anchor(floor: Optional[float], lcop: Optional[float]) -> dict[str, Any]:
+    """Is the curve's floor this project's own required price? Then it is not independent evidence."""
+    same = floor is not None and lcop is not None and abs(floor - lcop) < 0.0005
+    return {"floor_source": FLOOR_SOURCE, "circular": same,
+            "circular_reason": ("The curve's floor equals this run's required price: the curve is anchored on "
+                                "this project's own cost and is not independent evidence of price.") if same else
+                               "The floor is the engine's seeded prior, not this run's required price."}
+
+
+def _entered(entered: Optional[dict]) -> Optional[dict]:
+    """The run's stated selling price (EUR/kg) with its source, or None when none was stated."""
+    if not entered or entered.get("eur_t") in (None, ""):
+        return None
+    return {"price": float(entered["eur_t"]) / 1000.0, "unit": "EUR/kg", "source": entered.get("source")}
+
+
+def _by_products(breakdown: dict) -> dict[str, Any]:
+    side = sum(float(y.get("by_product_revenue") or 0) for y in breakdown.get("years") or [])
+    return {"by_products": [], "by_products_note": (
+        "This run records by-product revenue but names no by-product, so no Gabillon curve is drawn for it."
+        if side else "This run records no by-product.")}
+
+
 def build(breakdown: dict, lcop: Optional[float], molecule: str, params: dict, deck: dict,
-          unit: str) -> dict[str, Any]:
+          unit: str, entered: Optional[dict] = None) -> dict[str, Any]:
     """Pure: the reference from the run's breakdown and the engine's answers."""
     years = [y for y in breakdown.get("years") or [] if (y.get("production_kg") or 0) > 0]
     status = params.get("calibration_status") or "UNKNOWN"
@@ -51,6 +78,8 @@ def build(breakdown: dict, lcop: Optional[float], molecule: str, params: dict, d
             "spot": deck.get("spot_eur_t", 0) / 1000.0,
             "long_term_equilibrium": (deck.get("long_term_equilibrium_eur_t") or 0) / 1000.0,
             "capex_floor": (deck.get("capex_floor_eur_t") or 0) / 1000.0,
+            **_anchor((deck.get("capex_floor_eur_t") or 0) / 1000.0, lcop),
+            "entered_price": _entered(entered), **_by_products(breakdown),
             "half_life_months": deck.get("mean_reversion_half_life_months"),
             "years": [{"year": y["year"], "operating_year": i + 1, "price_real": real[i],
                        "price_nominal": annual[i]["price_eur_t"] / 1000.0} for i, y in enumerate(years)],
@@ -64,7 +93,8 @@ def build(breakdown: dict, lcop: Optional[float], molecule: str, params: dict, d
                         f"{status}: fitted to {p.get('n_observations')} market observations."}
 
 
-async def fetch(fuel_id: Optional[str], breakdown: Optional[dict], lcop: Optional[float]) -> dict[str, Any]:
+async def fetch(fuel_id: Optional[str], breakdown: Optional[dict], lcop: Optional[float],
+                entered: Optional[dict] = None) -> dict[str, Any]:
     """Ask the PF engine for the molecule's parameters and deck; a failure is recorded, never zero."""
     from fastapi import HTTPException
 
@@ -81,4 +111,4 @@ async def fetch(fuel_id: Optional[str], breakdown: Optional[dict], lcop: Optiona
     except HTTPException as e:
         return {"model": MODEL, "applies": False,
                 "reason": f"The PF engine gave no Gabillon price for {fuel_id}: {str(e.detail)[:300]}"}
-    return build(breakdown, lcop, molecule, params, deck, units.get(molecule, "€/t"))
+    return build(breakdown, lcop, molecule, params, deck, units.get(molecule, "€/t"), entered)

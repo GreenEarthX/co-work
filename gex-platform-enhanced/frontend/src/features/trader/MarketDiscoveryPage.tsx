@@ -5,6 +5,7 @@
 // one of its own RFQs to a listing, or one of its own listings to an RFQ; the
 // match binds only when both accept, on the RFQ Management desk. GEX pairs no
 // one automatically. Replaces a placeholder (gap register G-04).
+import { ccyOf, perKg } from '@/lib/money'
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
@@ -15,7 +16,8 @@ import { EnquiryForm } from '@/features/deals/EnquiryForm';
 
 // The section a Purchase or Sales button named. An outline, because .gex-card's shadow overrides a ring.
 const LANDED = { outline: '2px solid var(--brand, #059669)', outlineOffset: '2px' };
-const eur = (v: number | null | undefined) => (v == null ? '—' : `€${v.toFixed(2)}/kg`);
+// D1: each listing and RFQ states its currency; it is shown, never converted.
+const eur = (v: number | null | undefined, rec?: { currency?: string | null }) => perKg(v, ccyOf(rec));
 
 export function MarketDiscoveryPage() {
   // D-B: binding proposals are made by Commercial (backend core/market_policy).
@@ -203,7 +205,7 @@ export function MarketDiscoveryPage() {
                     <td className="py-2 font-semibold">{o.molecule}</td>
                     <td><ProductCell product={o.product} /></td>
                     <td>{o.volume_mtpd} MTPD</td>
-                    <td>{eur(o.price_eur_kg)}
+                    <td>{eur(o.price_eur_kg, o)}
                       <div className="text-xs text-gray-500">{o.offer_type === 'indicative' ? 'Indicative' : 'Firm'}
                         {o.valid_until ? ` · valid to ${o.valid_until.slice(0, 10)}` : ''}</div></td>
                     <td>{o.delivery_start} → {o.delivery_end}
@@ -217,7 +219,7 @@ export function MarketDiscoveryPage() {
                     <td>{o.mine
                       ? <span className="rounded bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">yours</span>
                       : <span className="inline-flex flex-wrap items-center gap-1">
-                          <Ask kind="listing" id={o.id} molecule={o.molecule} label={`${o.molecule} ${o.volume_mtpd} MTPD at ${eur(o.price_eur_kg)}`} />
+                          <Ask kind="listing" id={o.id} molecule={o.molecule} label={`${o.molecule} ${o.volume_mtpd} MTPD at ${eur(o.price_eur_kg, o)}`} />
                           <Propose rowId={o.id} pair={(mine) => [o.id, mine]}
                             options={myRfqsFor(o.molecule).map((r) => ({ id: r.id, label: `your RFQ ${r.volume_mtpd} MTPD` }))} /></span>}</td>
                   </tr>
@@ -247,7 +249,7 @@ export function MarketDiscoveryPage() {
                   <tr key={r.id}>
                     <td className="py-2 font-semibold">{r.molecule}</td>
                     <td>{r.volume_mtpd} MTPD</td>
-                    <td>{eur(r.max_price_eur_kg)}</td>
+                    <td>{eur(r.max_price_eur_kg, r)}</td>
                     <td>{r.delivery_start} → {r.delivery_end}
                       {r.valid_until ? <div className="text-xs text-gray-500">valid to {r.valid_until.slice(0, 10)}</div> : null}</td>
                     <td><RequirementsCell req={r.requirements} /></td>

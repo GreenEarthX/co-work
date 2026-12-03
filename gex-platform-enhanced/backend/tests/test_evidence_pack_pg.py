@@ -247,8 +247,14 @@ def _market_flow(seeded, token_id, monkeypatch, rfq_mtpd: float = 40) -> dict:
             req = _ok(mk.post(f"/api/v1/market/contracts/{cid}/confirm", headers=h(first)))["request_id"]
             done = _ok(mk.post(f"/api/v1/market/contracts/{cid}/confirm/{req}/approve", headers=h(second)), 200)
         assert done["trade_status"] == "confirmed"
-        stl = _ok(mk.post("/api/v1/market/settlements", headers=h("g_buyer"), json={
-            "contract_id": cid, "settlement_type": "SPOT", "volume_kg": 1000}))["settlement_id"]
+        # D1: a settlement is in its contract's currency; another one is refused, never converted
+        wrong = mk.post("/api/v1/market/settlements", headers=h("g_buyer"), json={
+            "contract_id": cid, "settlement_type": "SPOT", "volume_kg": 1000, "currency": "USD"})
+        assert wrong.status_code == 422 and wrong.json()["detail"]["code"] == "CURRENCY_MISMATCH", wrong.text
+        stl_body = _ok(mk.post("/api/v1/market/settlements", headers=h("g_buyer"), json={
+            "contract_id": cid, "settlement_type": "SPOT", "volume_kg": 1000}))
+        assert stl_body["currency"] == "EUR"                           # taken from the contract
+        stl = stl_body["settlement_id"]
         out = _ok(mk.post(f"/api/v1/market/settlements/{stl}/confirm", headers=h("g_seller"),
                           json={"payment_reference": "TEST-GATE-001"}), 200)
         assert out["settlement_status"] == "CONFIRMED"

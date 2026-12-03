@@ -130,7 +130,7 @@ def offtake_sheet(wb, lists: dict, filled: Optional[dict]):
         ws.cell(r, 1, fld.key).font = s["key"]
         ws.cell(r, 2, fld.label)
         ws.cell(r, 3, v.get("value")).fill = s["input"]
-        ws.cell(r, 4, fld.unit)
+        ws.cell(r, 4, cw.ccy_label(fld.unit))
         ws.cell(r, 5, v.get("source")).fill = s["input"]
         ws.cell(r, 6, v.get("as_of")).fill = s["input"]
         name = _list_for(fld.kind, fld.key.split(".", 1)[1])
@@ -324,7 +324,7 @@ def _read_capital(rows, rep) -> list:
             rep.add("MISSING", where, name, "State its document or source.", blocking=True)
             continue
         out.append(e)
-        rep.add("ACCEPTED", where, name, f"{typ} EUR {e['amount_eur']:,.0f}, {obligation or 'obligation unclassified'}"
+        rep.add("ACCEPTED", where, name, f"{typ} {cw.DISPLAY_CCY.get()} {e['amount_eur']:,.0f}, {obligation or 'obligation unclassified'}"
                                          f"{'' if e['in_plan'] else ', pipeline'}")
     return out
 
@@ -367,7 +367,7 @@ def _read_uses(rows, rep) -> list:
             continue
         out.append({"use_id": uid, "kind": kind, "component": component, "amount_eur": amount, "standing": standing,
                     "reason": cw._text(u["reason"]), "source": cw._text(u["source"]), "as_of": cw._text(u["as_of"])})
-        rep.add("ACCEPTED", where, kind, f"EUR {amount:,.0f}" + (f" ({standing})" if standing else ""))
+        rep.add("ACCEPTED", where, kind, f"{cw.DISPLAY_CCY.get()} {amount:,.0f}" + (f" ({standing})" if standing else ""))
     return out
 
 

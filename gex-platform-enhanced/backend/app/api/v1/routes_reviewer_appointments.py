@@ -159,9 +159,13 @@ async def list_reviewers(project_id: str, request: Request):
     actor = _actor(request)
     pid, profile = _project(project_id)
     stakeholders = {profile.owner_company_id, *(company_slug(n) for n in profile.associated_company_names)}
-    conn, _ = _store()
+    conn, on_pg = _store()
     try:
         reviewers = ra.list_appointments(conn, pid)
+        instructions = ra.latest_instructions(pid)
+        for r in reviewers:      # who the reviewer is, and who hired it (JML, 24 Nov 2026)
+            r["firm"] = ra.read_firm(conn, r["company_id"]) if on_pg else None
+            r["instruction"] = instructions.get(f"{r['user_id']}:{r['role']}")
     finally:
         conn.close()
     allowed = (bool(actor.get("is_platform_admin")) or actor.get("company_id") in stakeholders

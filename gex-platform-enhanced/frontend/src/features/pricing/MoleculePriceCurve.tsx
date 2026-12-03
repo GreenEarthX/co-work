@@ -3,8 +3,11 @@
  * MoleculePriceCurve — Project-facing forward curve widget
  *
  * Reads the published Gabillon curve for a given molecule from localStorage
- * (set by GabillonAdminPage when CISO webmaster publishes) or falls back
- * to the platform pricing proxy.
+ * (set by GabillonAdminPage when CISO webmaster publishes), else the PF engine
+ * through the platform pricing proxy. When neither answers, NO curve is drawn and
+ * the card says why (26 Nov 2026, F6): it used to draw a synthetic curve from a
+ * per-fuel spot table typed into this file, a 5% convenience yield and a floor of
+ * spot x 0.7, shown like an engine curve. No figure here is ever invented.
  *
  * Usage:
  *   <MoleculePriceCurve molecule="H2" compact />
@@ -132,61 +135,35 @@ function hasCurrentLabels(curve: CurveData): boolean {
   return curve.term_curve.every(pt => pt.tenor_label === tenorLabel(pt.tenor_months));
 }
 
-async function loadCurve(molecule: string): Promise<CurveData | null> {
+/** A curve, or the reason there is none. Never a made-up curve. */
+type Loaded = { curve: CurveData; reason?: undefined } | { curve: null; reason: string }
+
+async function loadCurve(molecule: string): Promise<Loaded> {
   // 1. Check localStorage for CISO-published curve
   const stored = localStorage.getItem(`gex_forward_curve_${molecule}`);
   if (stored) {
     try {
       const parsed = normalizeCurve(JSON.parse(stored), molecule);
-      if (parsed && isCurveSane(parsed) && hasCurrentLabels(parsed)) return parsed;
+      if (parsed && isCurveSane(parsed) && hasCurrentLabels(parsed)) return { curve: parsed };
       // Corrupted curve (parameter explosion) or stale tenor labels — purge and fall through
       console.warn(`[MoleculePriceCurve] Purging corrupted or stale localStorage curve for ${molecule}`);
       localStorage.removeItem(`gex_forward_curve_${molecule}`);
     } catch { /* fall through */ }
   }
 
-  // 2. Live fetch from finance engine
+  // 2. Live fetch from the PF engine (platform pricing proxy). Nothing after this.
   try {
     const res = await fetch(`/api/v1/pricing/term-curve/${molecule}`);
-    if (res.ok) {
-      const data = normalizeCurve(await res.json(), molecule);
-      if (data && isCurveSane(data)) return data;
-      console.warn(`[MoleculePriceCurve] Engine returned an unusable curve for ${molecule} — using fallback`);
+    if (!res.ok) {
+      return { curve: null, reason: res.status === 401 || res.status === 403
+        ? 'Sign in to read the pricing engine.' : `The pricing engine answered ${res.status}.` };
     }
-  } catch { /* engine not running */ }
-
-  // 3. Fallback: synthetic seed curve (no server needed)
-  return buildFallbackCurve(molecule);
-}
-
-function buildFallbackCurve(molecule: string): CurveData {
-  const spotMap: Record<string, number> = {
-    E_METHANE: 120, E_METHANOL: 800, E_NH3: 700, HVO: 1800,
-    SAF: 1500, E_GASOLINE: 1250, E_LG: 145, E_NAPHTHA: 980,
-    H2: 5500, NH3: 700, E_NG: 120,
-  };
-  const spot = spotMap[molecule] ?? 1000;
-  const tenors = [1, 3, 6, 12, 24, 36, 60];
-  const curve: TermPoint[] = tenors.map((t) => {
-    const tau = t / 12;
-    return {
-      tenor_months: t,
-      tenor_label: tenorLabel(t),
-      price_eur: Math.round(spot * Math.exp(0.05 * tau) * 100) / 100,
-    };
-  });
-  return {
-    molecule,
-    spot_price_eur: spot,
-    convenience_yield: 0.05,
-    mean_reversion_half_life_months: 8.3,
-    seasonal_amplitude_pct: 9.4,
-    capex_floor_eur: spot * 0.7,
-    calibration_error_pct: 0,
-    last_calibrated: '—',
-    n_observations: 0,
-    term_curve: curve,
-  };
+    const data = normalizeCurve(await res.json(), molecule);
+    if (data && isCurveSane(data)) return { curve: data };
+    return { curve: null, reason: 'The pricing engine returned a curve that fails the sanity check (a forward over 20× spot).' };
+  } catch {
+    return { curve: null, reason: 'The pricing engine could not be reached.' };
+  }
 }
 
 // ─── Market structure label ───────────────────────────────────────────────────
@@ -241,15 +218,16 @@ class CurveErrorBoundary extends React.Component<
 function MoleculePriceCurveCard({ molecule, compact = false, showTable = false, projectName }: Props) {
   const [curve, setCurve]     = useState<CurveData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState(false);
+  const [error, setError]     = useState<string | null>(null);
 
   const meta = MOLECULE_META[molecule] ?? { label: molecule, unit: '€/t', color: '#6b7280' };
 
   const fetchCurve = async () => {
     setLoading(true);
-    setError(false);
-    const data = await loadCurve(molecule);
-    if (data) { setCurve(data); } else { setError(true); }
+    setError(null);
+    const got = await loadCurve(molecule);
+    setCurve(got.curve);
+    if (!got.curve) setError(got.reason);
     setLoading(false);
   };
 
@@ -267,12 +245,12 @@ function MoleculePriceCurveCard({ molecule, compact = false, showTable = false, 
 
   if (error || !curve) {
     return (
-      <div className="rounded-2xl border border-amber-800/40 bg-amber-900/10 p-5 flex items-center gap-3">
+      <div className="rounded-2xl border border-amber-800/40 bg-amber-900/10 p-5 flex items-center gap-3" data-testid="curve-unavailable">
         <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0" />
         <div>
-          <p className="text-sm font-semibold text-amber-200">Curve not available</p>
+          <p className="text-sm font-semibold text-amber-200">{meta.label}: no curve</p>
           <p className="text-xs text-amber-300/60 mt-0.5">
-            Finance engine offline. CISO webmaster can publish a static curve via Pricing Admin.
+            {error ?? 'No curve was returned.'} No curve is drawn rather than an invented one.
           </p>
         </div>
         <button onClick={fetchCurve} className="ml-auto p-1.5 text-amber-400 hover:text-amber-200">
@@ -377,9 +355,9 @@ function MoleculePriceCurveCard({ molecule, compact = false, showTable = false, 
         {/* Last calibrated */}
         <div className="flex items-center justify-between mt-3 pt-3 border-t border-[var(--border)]">
           <span className="text-xs text-[var(--text-muted)]">
-            Calibrated: {curve.last_calibrated}
-            {isSeed && ' · using seed parameters (no market data)'}
-            {!isSeed && curve.n_observations !== null && ` · ${curve.n_observations} observations`}
+            {isSeed
+              ? <span data-testid="curve-dated">Seed parameters dated {curve.last_calibrated} · never calibrated to market data</span>
+              : <span data-testid="curve-dated">Calibrated {curve.last_calibrated}{curve.n_observations !== null ? ` · ${curve.n_observations} observations` : ''}</span>}
           </span>
           <button onClick={fetchCurve}
                   className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">

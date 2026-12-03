@@ -345,6 +345,172 @@ def test_every_chain_read_route_uses_the_one_check():
         isinstance(d, ast.Call) and getattr(d.func, "attr", "") == "get"
         and getattr(d.func.value, "id", "") == "chain_router" for d in f.decorator_list)]
     assert gets, "no GET routes found on chain_router"
+    # The one route that is NOT a chain read: the TEA run a returns version cites, for that
+    # version's readers (JML, 26 Nov 2026, Q7 a). It has its own, narrower check.
+    cited = {"returns_tea_report": "tea_report_allowed"}
+    # The TEA results screen (Phase 2, 29 Nov 2026): the chain's check first, and for a reader it refuses, the cited
+    # rule — never its own decision.
+    both = {"tea_results"}
     for f in gets:
         calls = {n.func.id for n in ast.walk(f) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
-        assert "_chain_reader" in calls, f"{f.name} reads the chain without _chain_reader"
+        if f.name in both:
+            assert {"_chain_reader", "tea_report_allowed"} <= calls, f"{f.name} must use both checks"
+            continue
+        need = cited.get(f.name, "_chain_reader")
+        assert need in calls, f"{f.name} reads the chain without {need}"
+        if f.name in cited:
+            assert "_chain_reader" not in calls
+
+
+@pytest.mark.parametrize("chain_reader,readable,cites,allowed", [
+    (True, False, False, True),      # owner: any run
+    (False, True, True, True),       # active RETURNS share (or appointed engineer) on a version that cites a run
+    (False, True, False, False),     # the version cites no run
+    (False, False, True, False),     # no share on that version, or it is withdrawn
+])
+def test_who_reads_the_tea_run_a_returns_version_cites(chain_reader, readable, cites, allowed):
+    from app.api.v1.routes_calculation_chain import tea_report_allowed
+    assert tea_report_allowed(chain_reader, readable, cites) is allowed
+
+
+# ── E3 (India demo, 27 Nov 2026): stated D&E factor and fixed-OPEX components ──────────────
+
+def test_a_stated_de_factor_and_fixed_opex_reach_the_engine_with_their_bases():
+    stated = {**STATED_TEA, "de_factor": {"value": 0, "basis": "engineering is line 9"},
+              "fixed_opex": {"rent_of_land_costs": {"value": 0, "basis": "owned site"},
+                             "RnD_costs": {"value": 0, "basis": "no R&D charge"}}}
+    q = cc.tea_request(_cb(), fuel_id="E_METHANOL", pathway_id="p", stated=stated)["quote_plant"]
+    assert (q["de_factor"], q["de_factor_basis"]) == (0.0, "engineering is line 9")
+    assert q["fixed_opex_basis"] == {"rent_of_land_costs": "owned site", "RnD_costs": "no R&D charge"}
+    assert q["fixed_opex_components"]["RnD_costs"] == 0.0
+    _repo_on_path()
+    from tea_engine.models import TEAComputeRequest          # the engine accepts every field sent
+    TEAComputeRequest(**{"project_id": "p", **cc.tea_request(_cb(), fuel_id="E_METHANOL", pathway_id="p",
+                                                             stated=stated)})
+
+
+@pytest.mark.parametrize("extra, code", [
+    ({"de_factor": {"value": 0}}, "TEA_INPUT_REQUIRED"),
+    ({"de_factor": {"value": 3, "basis": "x"}}, "TEA_INPUT_INVALID"),
+    ({"fixed_opex": {"maintenance_costs": {"value": 0, "basis": "x"}}}, "TEA_INPUT_INVALID"),
+    ({"fixed_opex": {"rent_of_land_costs": {"value": 0}}}, "TEA_INPUT_REQUIRED"),
+    ({"fixed_opex": {"rent_of_land_costs": {"value": -1, "basis": "x"}}}, "TEA_INPUT_INVALID"),
+])
+def test_a_stated_e3_input_needs_a_basis_a_valid_value_and_a_stateable_name(extra, code):
+    with pytest.raises(cc.ChainError) as e:
+        cc.tea_request(_cb(), fuel_id="E_METHANOL", pathway_id="p", stated={**STATED_TEA, **extra})
+    assert e.value.code == code
+
+
+def test_nothing_stated_sends_none_of_the_e3_fields():
+    q = cc.tea_request(_cb(), fuel_id="E_METHANOL", pathway_id="p", stated=STATED_TEA)["quote_plant"]
+    assert not {"de_factor", "de_factor_basis", "fixed_opex_basis"} & set(q)
+
+
+def _repo_on_path():
+    import sys
+    from pathlib import Path
+    root = str(Path(__file__).resolve().parents[2])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+
+
+def test_the_stateable_components_are_openpyteas_own_names():
+    _repo_on_path()
+    from tea_engine.models.tea import FIXED_OPEX_COMPONENT_KEYS
+    assert set(cc.FIXED_OPEX_STATEABLE) <= set(FIXED_OPEX_COMPONENT_KEYS)
+    assert not {"maintenance_costs", "taxes_insurance_costs"} & set(cc.FIXED_OPEX_STATEABLE)
+
+
+def test_a_value_the_engine_lists_as_stated_is_labelled_stated_not_a_default():
+    base = {"tea_inputs": {"request": {"quote_plant": {"loc_factor": 1.0}}, "defaults_used": [
+        {"name": "quote.de_factor", "value": 0.0, "basis": "STATED: engineering is line 9"},
+        {"name": "openpytea.supervision", "value": 0.25, "basis": "x operating labour"}]}}
+    rows = {r["name"]: r["verification_status"] for r in cc.tea_stated_assumptions(base)}
+    assert rows["tea.quote.de_factor"] == "STATED"
+    assert rows["tea.openpytea.supervision"] == "OPENPYTEA_DEFAULT"
+
+
+# ── India demo, JML 27 Nov 2026: a TEST review counts only in a TEST world; "not checked" is reported ──
+
+def test_a_test_review_publishes_only_on_a_test_project_and_says_so():
+    cb = _cb()
+    base = _base(cb, review_basis="TEST")
+    fin = cc.financing_record(project_id="p", owner_tenant=OWNER, base_case=base, terms=TERMS, previous=None,
+                              saved_by="cfo")
+    with pytest.raises(cc.ChainError) as e:                     # a real project: unchanged, refused
+        cc.returns_inputs(cost_basis=cb, base_case=base, financing=fin, stated=STATED, project_capex_eur=None,
+                          approved_gearing=None)
+    assert e.value.code == "REVIEW_NOT_INDEPENDENT"
+    out = cc.returns_inputs(cost_basis=cb, base_case=base, financing=fin, stated=STATED, project_capex_eur=None,
+                            approved_gearing=None, test_world=True)
+    first = out["checks"][0]
+    assert first["check"] == "Review basis" and first["result"] == "REPORTED" and first["test_fixture"]
+    assert "Not an independent review" in first["detail"]
+    owner_review = _base(cb, review_basis="OWNER_INTERNAL")      # a TEST world opens nothing else
+    with pytest.raises(cc.ChainError):
+        cc.returns_inputs(cost_basis=cb, base_case=owner_review, financing=fin, stated=STATED,
+                          project_capex_eur=None, approved_gearing=None, test_world=True)
+
+
+def test_financing_standing_and_seed_follow_the_same_rule():
+    cb = _cb()
+    base = _base(cb, review_basis="TEST")
+    fin = {**cc.financing_record(project_id="p", owner_tenant=OWNER, base_case=base, terms=TERMS, previous=None,
+                                 saved_by="cfo"), "saved_at": "2026-11-27"}
+    assert cc.financing_standing(fin, [base], [fin])["standing"] == "NOT_ELIGIBLE"
+    st = cc.financing_standing(fin, [base], [fin], test_world=True)
+    assert st["standing"] == "ELIGIBLE" and st["test_fixture"] and "TEST" in st["reasons"][0]
+    assert not cc.returns_seed([base], [fin], [cb])["publishable"]
+    assert cc.returns_seed([base], [fin], [cb], test_world=True)["publishable"]
+    assert [l["code"] for l in cc.draft_limitations(base, TERMS)] == ["TEA_NOT_INDEPENDENTLY_REVIEWED"]
+    assert cc.draft_limitations(base, TERMS, test_world=True) == []
+
+
+def test_a_test_world_needs_every_account_of_the_owner_to_be_a_fixture(monkeypatch):
+    from app.core import reviewer_authority as ra
+    rows = {"demo_co": [{"activated_by": "TEST_FIXTURE_INDIA_DEMO"}, {"activated_by": "TEST_FIXTURE_INDIA_DEMO"}],
+            "mixed_co": [{"activated_by": "TEST_FIXTURE_INDIA_DEMO"}, {"activated_by": "SEED_GRANDFATHERED"}],
+            "real_co": [{"activated_by": None}], "empty_co": []}
+    monkeypatch.setattr(ra, "_rows", lambda sql, params: rows[params["c"]])
+    assert ra.is_test_company("demo_co")
+    assert not ra.is_test_company("mixed_co") and not ra.is_test_company("real_co")
+    assert not ra.is_test_company("empty_co") and not ra.is_test_company(None)
+
+
+def test_a_product_with_no_process_function_is_reported_not_checked():
+    cb = _cb()
+    ti = _tea_inputs(cb, [{"detail": "No process function for H2: the feedstock balance is not checked.",
+                           "status": "UNKNOWN_MOLECULE", "feedstock": None}])
+    checks = {c["check"]: c for c in cc.cost_basis_vs_tea(cb, _base(cb, tea_inputs=ti))}
+    fb = checks["Feedstock balance"]
+    assert fb["result"] == "REPORTED" and fb["not_checked"] and "Not checked" in fb["detail"]
+    assert "Feedstock balance" not in cc.failed(list(checks.values()))
+    worse = _tea_inputs(cb, [{"feedstock": "co2", "status": "SOMETHING_ELSE"}])     # any other status still fails
+    assert "Feedstock balance: co2" in cc.failed(cc.cost_basis_vs_tea(cb, _base(cb, tea_inputs=worse)))
+
+
+# ── the record-CAPEX check in words and currency-safe (found recording the India film, 30 Nov 2026) ──
+
+def test_a_missing_project_capex_reads_in_words_not_raw_keys():
+    cb = _cb()
+    out = cc.returns_inputs(cost_basis=cb, base_case=_base(cb), financing=_fin(cb), stated=STATED,
+                            project_capex_eur=None, approved_gearing={"value": 0.65, "ref_id": "R", "source": "OIES"})
+    c = next(c for c in out["checks"] if c["check"] == "Project record CAPEX vs reviewed TEA CAPEX")
+    assert c["result"] == "MISSING"
+    assert c["detail"] == "project record: not stated; reviewed TEA: EUR 300,000,000"
+    assert "_eur" not in c["detail"]
+
+
+def test_a_eur_project_capex_is_not_compared_with_a_usd_chain():
+    import copy
+    cb = copy.deepcopy(_cb())
+    cb["configuration"]["currency"] = "USD"
+    base = copy.deepcopy(_base(cb))
+    base.setdefault("tea_inputs", {}).setdefault("request", {})["base_currency"] = "USD"
+    fin = {**_fin(cb), "currency": "USD"}
+    out = cc.returns_inputs(cost_basis=cb, base_case=base, financing=fin, stated=STATED,
+                            project_capex_eur=250e6, approved_gearing={"value": 0.65, "ref_id": "R", "source": "OIES"})
+    c = next(c for c in out["checks"] if c["check"] == "Project record CAPEX vs reviewed TEA CAPEX")
+    assert c["result"] == "REPORTED" and "difference" not in c
+    assert c["detail"] == "Not compared: the project record states CapEx in EUR, this chain is in USD."

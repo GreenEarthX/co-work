@@ -44,3 +44,14 @@ docs/FORTAVERDE_CLIENT_ONBOARDING.md
 .DS_Store
 ~$*
 .idea/
+
+# India demo research pack (~19 MB of input JSON, kept locally; the audit and fixes docs are tracked)
+demo/india_h2_meoh/inputs/
+
+# India demo: TEST credentials, never committed
+demo/india_h2_meoh/.env.demo
+demo/india_h2_meoh/documents/
+demo/india_h2_meoh/record/dist/
+demo/india_h2_meoh/record/out/
+demo/india_h2_meoh/record/.auth/
+demo/india_h2_meoh/record/.venv/

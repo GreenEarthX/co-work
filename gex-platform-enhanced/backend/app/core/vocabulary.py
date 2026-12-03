@@ -467,6 +467,14 @@ ORTHOGONAL_AXES: dict[str, tuple[str, ...]] = {
 
 # ── Lookup API ────────────────────────────────────────────────────────────────
 
+# Reviewer roles as a reader sees them in a project listing ("Appointed: Independent engineer"; 27 Nov 2026).
+REVIEWER_ROLE_LABELS: dict[str, str] = {
+    "INDEPENDENT_ENGINEER": "Independent engineer", "CERTIFIER": "Certifier", "LENDERS_ADVISER": "Lenders' adviser",
+    "INSURER": "Insurer", "GRANT_ASSESSOR": "Grant assessor", "SEED_INVESTOR_ADVISER": "Seed investor's adviser",
+    "STRATEGIC_INVESTOR_ADVISER": "Strategic investor's adviser",
+}
+
+
 def display_label(concept: str, canonical: str) -> str:
     """User-facing label for a canonical value. Falls back to the raw value."""
     c = CONCEPTS.get(concept)

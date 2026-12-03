@@ -13,20 +13,27 @@
  *    the effect of the construction period is visible.
  *  - Project returns (before financing) and equity returns (after financing)
  *    are shown apart.
- *  - Starting values are ILLUSTRATIVE (see returnsModel.ts). Nothing is shown
- *    as a result until the user asks for a calculation.
+ *  - A SANDBOX (JML, 24 Nov 2026): returns are published from the Calculation Chain only (step 4).
+ *    For the owner, the calculator is seeded from the chain (GET /calculation-chain/{p}/returns-seed):
+ *    FCI and OPEX from the TEA run, project life from the cost basis, financing from the eligible
+ *    financing case, each field labelled with its source; a field changed or with no chain source is
+ *    labelled what-if. Nothing here publishes. A reader without the chain enters its own inputs.
  */
+import { ccyOf } from '@/lib/money'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Calculator, Loader2 } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { getAuthHeader } from '@/lib/authToken'
+import { Calculator, Loader2 } from 'lucide-react'
 import { useSelectedProject } from '@/contexts/ProjectContext'
 import { useVisibleProjects } from '@/hooks/useVisibleProjects'
 import {
-  BOUNDARY_LABEL, fetchReturns, fmtEur, fmtPct, hurdleLine, illustrativeInputs, preFidByYear, useDevexBrief,
+  BOUNDARY_LABEL, fetchReturns, fmtMoney, fmtPct, hurdleLine, illustrativeInputs, preFidByYear, sandboxCurrency, useDevexBrief,
   type Boundary, type ReturnsAnswer, type ReturnsInputs, type ReturnsResult,
 } from './returnsModel'
 import { useProjectDataset } from './useProjectDataset'
 import { PublishedCases } from './PublishedCases'
+import { formatTime } from './teaDisplay'
 import { DebtMetricsPanel, DownsideTable, ProvenancePanel } from './ReturnsDetail'
 
 type Unit = 'eur_m' | 'pct' | 'years' | 'x'
@@ -61,7 +68,8 @@ const GROUPS: { title: string; fields: [ScalarKey, string, Unit][] }[] = [
     ['project_risk_premium', 'Project premium over WACC', 'pct'],
   ] },
 ]
-const UNIT_LABEL: Record<Unit, string> = { eur_m: '€M', pct: '%', years: 'yr', x: '×' }
+// D1: money in the chain's currency (the returns seed states it; a project from before D1 is EUR)
+const unitLabelOf = (u: Unit, ccy: string) => ({ eur_m: `${ccy} M`, pct: '%', years: 'yr', x: '×' } as Record<Unit, string>)[u]
 const toDisplay = (v: number, u: Unit) => +(u === 'eur_m' ? v / 1e6 : u === 'pct' ? v * 100 : v).toFixed(4)
 const fromDisplay = (v: number, u: Unit) => (u === 'eur_m' ? v * 1e6 : u === 'pct' ? v / 100 : v)
 
@@ -84,7 +92,7 @@ function parseList(text: string): number[] {
   return text.split(',').map(s => s.trim()).filter(s => s !== '').map(Number).filter(n => isFinite(n) && n >= 0)
 }
 
-// The recorded drawdown timeline: funding draws per tranche and quarter ("Q1-2029"), in €M.
+// The recorded drawdown timeline: funding draws per tranche and quarter ("Q1-2029"), in millions.
 interface DrawdownTranche { cells?: Record<string, { amount?: number }> }
 
 function drawdownsByYear(tranches: DrawdownTranche[]): number[] {
@@ -105,7 +113,8 @@ const change = (a: number | null, b: number | null, show: (d: number) => string)
 const signed = (text: string, d: number) => (d > 0 ? `+${text}` : text)
 
 /** The screening case beside the scheduled case: figures, both timelines, and what differs. */
-function CaseComparison({ r }: { r: ReturnsResult }) {
+function CaseComparison({ r, ccy }: { r: ReturnsResult; ccy: string }) {
+  const fmtEur = (n: number | null | undefined) => fmtMoney(n, ccy)
   const s = r.screening_case
   const d = r.difference
   if (!s || !d) return null
@@ -209,6 +218,15 @@ function CaseComparison({ r }: { r: ReturnsResult }) {
   )
 }
 
+interface Seed { publishable: boolean; reasons: string[]; fields: Record<string, { value: number; source: string }>;
+  tea_claim_id: string | null; financing_version_id: string | null }
+
+async function fetchSeed(projectId: string): Promise<Seed> {
+  const res = await fetch(`/api/v1/calculation-chain/${encodeURIComponent(projectId)}/returns-seed`, { headers: getAuthHeader() })
+  if (!res.ok) throw new Error(`The calculation chain answered ${res.status}.`)
+  return res.json()
+}
+
 export function ReturnsPage() {
   const { selectedProjectId } = useSelectedProject()
   const { projects } = useVisibleProjects()
@@ -218,11 +236,24 @@ export function ReturnsPage() {
   // open to (a bank without a share) gets no DEVEX here either.
   const brief = useDevexBrief(validProject ? selectedProjectId : null)
   const preFid = preFidByYear(brief.data)
-  const fci = project?.capex_eur ?? 0
+  // No project-record fallback (24 Nov 2026): the sandbox starts from the chain's figures or from blank.
   const spendKey = preFid.eur.join(',')
   const drawdownDs = useProjectDataset<DrawdownTranche[]>('drawdown_tranches', validProject ? selectedProjectId : null)
   const drawdowns = drawdownDs.data ? drawdownsByYear(drawdownDs.data) : []
 
+  const isOwner = !!brief.data?.can_manage_shares
+  const seedQ = useQuery({ queryKey: ['returns-seed', selectedProjectId], queryFn: () => fetchSeed(selectedProjectId!),
+    enabled: validProject && isOwner, retry: false })
+  const seed = seedQ.data
+  // a reader without the seed works in the currency of the published case it reads (D1)
+  const casesQ = useQuery({ queryKey: ['returns-cases', selectedProjectId, 'currency'], enabled: validProject && !isOwner,
+    retry: false, queryFn: async () => {
+      const res = await fetch(`/api/v1/returns-cases/${encodeURIComponent(selectedProjectId!)}`, { headers: getAuthHeader() })
+      return res.ok ? res.json() as Promise<{ versions?: { currency?: string | null }[] }> : { versions: [] }
+    } })
+  const ccy = ccyOf(sandboxCurrency(seed as { currency?: string } | undefined, casesQ.data?.versions))
+  const fmtEur = (n: number | null | undefined) => fmtMoney(n, ccy)
+  const seedKey = seed ? JSON.stringify(seed.fields) : ''
   const [inputs, setInputs] = useState<ReturnsInputs>(() => illustrativeInputs(0, []))
   const [preFidText, setPreFidText] = useState('')
   const [scheduleText, setScheduleText] = useState('')
@@ -237,14 +268,15 @@ export function ReturnsPage() {
   // A new project, or its recorded figures arriving, resets the form and clears
   // the previous answer: a result must never outlive the inputs it came from.
   useEffect(() => {
-    setInputs(illustrativeInputs(fci, preFid.eur))
+    const seeded = Object.fromEntries(Object.entries(seed?.fields ?? {}).map(([k, f]) => [k, f.value]))
+    setInputs({ ...illustrativeInputs(seed?.fields.fci_eur?.value ?? 0, preFid.eur), ...seeded })
     setPreFidText(preFid.eur.map(v => +(v / 1e6).toFixed(3)).join(', '))
     setScheduleText('')
     setRampText('')
     setCodText('')
     setAnswer(null)
     setError(null)
-  }, [selectedProjectId, fci, spendKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedProjectId, spendKey, seedKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The schedule must total the FCI and hold no pre-FID spend. The engine
   // enforces it; this says so before the user asks.
@@ -302,7 +334,7 @@ export function ReturnsPage() {
         </p>
       </div>
 
-      <PublishedCases projectId={selectedProjectId} inputs={current} isOwnerFinance={!!brief.data?.can_manage_shares} />
+      <PublishedCases projectId={selectedProjectId} isOwnerFinance={isOwner} />
 
       {!brief.loading && !brief.data?.can_manage_shares && (
         <div className="rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-secondary)]">
@@ -311,12 +343,15 @@ export function ReturnsPage() {
         </div>
       )}
 
-      <div className="flex items-start gap-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <span>
-          Starting values are ILLUSTRATIVE, not this project&apos;s agreed terms. Replace them before reading a result.
-          {fci <= 0 && ' No CAPEX is recorded for this project: enter the FCI.'}
-        </span>
+      <div className="rounded border border-slate-300 bg-[var(--surface)] px-3 py-2 text-xs text-slate-700" data-testid="sandbox-status">
+        <div className="font-semibold">Sandbox: nothing here is published. Returns are published from the{' '}
+          <Link className="text-[var(--brand)] underline" to="/finance/calculation-chain">Calculation Chain</Link>, step 4.</div>
+        {isOwner && seed && (seed.publishable
+          ? <div>The chain can publish now: {seed.tea_claim_id}, independently reviewed, with an eligible financing case.</div>
+          : <div data-testid="seed-reasons">Step 4 cannot publish yet: {seed.reasons.join(' ')}</div>)}
+        {isOwner && seedQ.isError && <div className="text-red-800">{(seedQ.error as Error).message} Fields below are what-if.</div>}
+        {!isOwner && <div>Your own inputs: the owner's chain is not open to you, so every field is what-if.</div>}
+        <div className="text-slate-500">Each field says where its value comes from: <span className="font-mono">chain</span> (with its source) or <span className="font-mono">what-if</span>.</div>
       </div>
 
       <div className={`${card} space-y-4 p-4`}>
@@ -326,7 +361,13 @@ export function ReturnsPage() {
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
               {g.fields.map(([key, label, unit]) => (
                 <label key={key} className="block text-xs text-[var(--text-secondary)]">
-                  {label} <span className="text-[var(--text-muted)]">({UNIT_LABEL[unit]})</span>
+                  {label} <span className="text-[var(--text-muted)]">({unitLabelOf(unit, ccy)})</span>
+                  {(() => {
+                    const f = seed?.fields[key]
+                    const fromChain = !!f && Math.abs(inputs[key] - f.value) <= 1e-9 * Math.max(1, Math.abs(f.value))
+                    return <span data-testid={`origin-${key}`} title={fromChain ? f!.source : 'Not from the chain: a what-if value'}
+                      className={`ml-1 font-mono text-[10px] ${fromChain ? 'text-teal-800' : 'text-amber-800'}`}>{fromChain ? 'chain' : 'what-if'}</span>
+                  })()}
                   <input
                     type="number" step="any" className={`${inputClass} mt-1`}
                     value={toDisplay(inputs[key], unit)}
@@ -338,13 +379,13 @@ export function ReturnsPage() {
           </div>
         ))}
         <label className="block text-xs text-[var(--text-secondary)]">
-          DEVEX — pre-FID spend by year, oldest first (€M, comma separated) ·{' '}
+          DEVEX — pre-FID spend by year, oldest first ({ccy} M, comma separated) ·{' '}
           <span className="text-[var(--text-muted)]">{basisText}</span>
           <input type="text" className={`${inputClass} mt-1 text-left`} value={preFidText}
             onChange={e => setPreFidText(e.target.value)} placeholder="e.g. 4.5, 9, 5" />
         </label>
         <label className="block text-xs text-[var(--text-secondary)]">
-          Construction schedule: CAPEX by year from FID, year 0 first (€M, comma separated). Leave empty for the
+          Construction schedule: CAPEX by year from FID, year 0 first ({ccy} M, comma separated). Leave empty for the
           screening case, with the FCI in full at year 0.
           <input type="text" className={`${inputClass} mt-1 text-left`} value={scheduleText}
             onChange={e => setScheduleText(e.target.value)} placeholder="e.g. 70, 93, 122" />
@@ -395,9 +436,8 @@ export function ReturnsPage() {
             Calculate
           </button>
           {brief.data && !brief.data.read_only && (
-            <Link to="/finance/devex-brief" state={{ inputs: current() }}
-              className="text-sm text-[var(--brand)] hover:underline">
-              Open the DEVEX brief with these inputs
+            <Link to="/finance/devex-brief" className="text-sm text-[var(--brand)] hover:underline">
+              Open the DEVEX brief (it shows the published chain version, never these what-if inputs)
             </Link>
           )}
         </div>
@@ -454,10 +494,10 @@ export function ReturnsPage() {
             </div>
           </div>
 
-          <CaseComparison r={r} />
+          <CaseComparison r={r} ccy={ccy} />
 
           <DebtMetricsPanel dm={r.debt_metrics} />
-          <DownsideTable d={r.downside} />
+          <DownsideTable d={r.downside} ccy={ccy} />
           <ProvenancePanel p={r.provenance} />
 
           <div className={`${card} p-4`}>
@@ -509,7 +549,7 @@ export function ReturnsPage() {
           {answer?.governance && (
             <div className="text-xs text-[var(--text-muted)]">
               Governance: {answer.governance.basis} · {answer.governance.note} · inputs {answer.governance.input_sha} ·{' '}
-              {new Date(answer.governance.computed_at).toLocaleString('en-GB')}
+              {formatTime(answer.governance.computed_at)}
             </div>
           )}
         </>

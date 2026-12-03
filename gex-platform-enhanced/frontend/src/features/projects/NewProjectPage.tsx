@@ -94,6 +94,8 @@ export function NewProjectPage() {
   const [molecule, setMolecule] = useState(MOLECULES[0]);
   const [location, setLocation] = useState("");
   const [country, setCountry] = useState("");
+  const [lat, setLat] = useState("");
+  const [lng, setLng] = useState("");
   const [capacity, setCapacity] = useState("");
   const [capex, setCapex] = useState("");
   const [powerModel, setPowerModel] = useState<PowerModel>("OFF_GRID_BTM");
@@ -103,7 +105,16 @@ export function NewProjectPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const canSubmit = name.trim().length > 0 && sessionTier === "authenticated" && !submitting;
+  // A map position is both coordinates or neither; one alone is not a place, and a blank is never 0.
+  const latN = lat.trim() === "" ? null : Number(lat);
+  const lngN = lng.trim() === "" ? null : Number(lng);
+  const positionError =
+    (latN === null) !== (lngN === null) ? "State both latitude and longitude, or neither."
+    : latN !== null && (Number.isNaN(latN) || Number.isNaN(lngN!) || latN < -90 || latN > 90 || lngN! < -180 || lngN! > 180)
+      ? "Latitude must be within -90..90 and longitude within -180..180."
+      : null;
+
+  const canSubmit = name.trim().length > 0 && sessionTier === "authenticated" && !submitting && !positionError;
 
   const powerNote = POWER_MODELS.find((m) => m.value === powerModel)?.consequence;
   const financingNote = FINANCING_MODELS.find((m) => m.value === financingModel)?.consequence;
@@ -120,10 +131,11 @@ export function NewProjectPage() {
         location: location.trim(),
         country: country.trim().toUpperCase(),
         capacity_mtpd: capacity ? Number(capacity) : 0,
-        capex_eur: capex ? Number(capex) : 0,
+        capex_eur: capex.trim() ? Number(capex) : null,   // blank = not stated, never 0
         power_model: powerModel,
         financing_model: financingModel,
         phase,
+        ...(latN !== null && lngN !== null ? { lat: latN, lng: lngN } : {}),
       });
       await queryClient.invalidateQueries({ queryKey: ["projects", "visible"] });
       navigate(`/projects/${created.id}/edit`);
@@ -188,6 +200,17 @@ export function NewProjectPage() {
               placeholder="City / region"
             />
           </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Latitude" hint="decimal degrees, north positive (optional)">
+              <input className={inputClass} type="number" step="any" value={lat}
+                onChange={(e) => setLat(e.target.value)} placeholder="e.g. 23.03" />
+            </Field>
+            <Field label="Longitude" hint="decimal degrees, east positive (optional)">
+              <input className={inputClass} type="number" step="any" value={lng}
+                onChange={(e) => setLng(e.target.value)} placeholder="e.g. 70.22" />
+            </Field>
+          </div>
+          {positionError && <p role="alert" className="text-xs text-[var(--danger,#b91c1c)]">{positionError}</p>}
         </section>
 
         {/* ── Scale ── */}
@@ -198,20 +221,22 @@ export function NewProjectPage() {
               <input
                 className={inputClass}
                 type="number"
+                step="any"
                 min={0}
                 value={capacity}
                 onChange={(e) => setCapacity(e.target.value)}
                 placeholder="0"
               />
             </Field>
-            <Field label="CapEx" hint="EUR, total project">
+            <Field label="CapEx" hint="EUR, total project. Optional: leave blank if the project is priced in another currency or not known yet; its TEA run gives the plant figure">
               <input
                 className={inputClass}
                 type="number"
+                step="any"
                 min={0}
                 value={capex}
                 onChange={(e) => setCapex(e.target.value)}
-                placeholder="0"
+                placeholder="not stated"
               />
             </Field>
           </div>

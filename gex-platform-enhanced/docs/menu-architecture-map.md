@@ -227,11 +227,11 @@ Further reduction below ~28–30 requires the **portfolio-vs-project** split
 > which CTRM functions exist? Advisory (does not gate access), but it answers
 > the buy-side / CTRM diligence question the access audit cannot.
 
-### Commercial workspace (14 doors)
+### Commercial workspace (15 doors)
 
 ```mermaid
 flowchart TD
-  COM[Commercial · 14 doors]
+  COM[Commercial · 15 doors]
   COM --> D0["Commercial Overview → /marketplace"]:::ok
   COM --> D1["Purchase → /offtaker-supply"]:::ok
   COM --> D2["Sales → /finance-demand"]:::ok
@@ -246,6 +246,7 @@ flowchart TD
   COM --> D11["Term Sheet Tracker → /term-sheet"]:::ok
   COM --> D12["Delivery & Settlement → /settlement"]:::ok
   COM --> D13["Capacity & Logistics → /capacity"]:::ok
+  COM --> D14["GreenMesh attribute chain → /greenmesh"]:::ok
   COM -.->|Optional (post-v1)| GP0[[Deal capture / blotter — ABSENT]]:::gap
   COM -.->|Not intended — integrate external CTRM| GP1[[Position book / net exposure — ABSENT]]:::gap
   COM -.->|Not intended — integrate external CTRM| GP2[[Mark-to-market / P&L — ABSENT]]:::gap
@@ -311,18 +312,17 @@ flowchart TD
   FINUI --> V1[DSCR Sensitivity]:::ok
   FINUI --> V2[Covenants]:::ok
   FINUI --> V3[Drawdown Timeline]:::ok
-  ENG -.->|surface to UI| U0[[Cash sweep / lock-up]]:::eng
-  ENG -.->|surface to UI| U1[[Debt sculpting / repayment profile]]:::eng
-  ENG -.->|surface to UI| U2[[Sources & Uses coverage (SUC ratio)]]:::eng
-  ENG -.->|surface to UI| U3[[Sources & Uses statement (itemized)]]:::eng
-  ENG -.->|surface to UI| U4[[Hedging (rate / FX / power)]]:::eng
+  ENG -.->|surface to UI| U0[[Debt sculpting / repayment profile]]:::eng
+  ENG -.->|surface to UI| U1[[Sources & Uses coverage (SUC ratio)]]:::eng
+  ENG -.->|surface to UI| U2[[Sources & Uses statement (itemized)]]:::eng
+  ENG -.->|surface to UI| U3[[Hedging (rate / FX / power)]]:::eng
   AB[[LLCR · PLCR · Sources&Uses — not computed]]:::gap
   classDef ok stroke:#10b981,stroke-width:1.5px;
   classDef eng stroke:#f59e0b,stroke-width:2px;
   classDef gap stroke:#64748b,stroke-width:1.5px,stroke-dasharray:2 3,color:#64748b;
 ```
 
-**5 engine-only function(s)** = the highest-ROI fixes: the maths
+**4 engine-only function(s)** = the highest-ROI fixes: the maths
 already exists (`/cfads/calculate`, `/waterfall/execute` incl. DSRA + cash
 sweep, `debt/sculpting.py`), it is simply not wired into a Finance screen.
 **2 absent**: LLCR/PLCR are only consumed as lock-up *thresholds*,
@@ -343,14 +343,14 @@ stamping is the next tightening before the gate can fail the build.
 | CFADS (cash available for debt service) | ✅ UI | 🟢 governed | present + stamped |
 | Cash-flow waterfall | ✅ UI | 🟢 governed | present + stamped |
 | DSRA (debt service reserve) | ✅ UI | 🟢 governed | present + stamped |
-| Cash sweep / lock-up | 🟠 engine-only | — | v1 — surface existing engine output (UI wiring; MUST carry governance stamp) |
+| Cash sweep / lock-up | ✅ UI | 🟢 governed | present + stamped |
 | Debt sculpting / repayment profile | 🟠 engine-only | — | v1 — surface existing engine output (UI wiring; MUST carry governance stamp) |
 | DSCR (min / average) | ✅ UI | 🟢 governed | present + stamped |
 | LLCR (loan-life coverage) | ✅ UI | 🟢 governed | present + stamped |
 | PLCR (project-life coverage) | ⛔ absent | — | v1 — compute in engine (CFADS + debt service available), then surface |
 | Sources & Uses coverage (SUC ratio) | 🟠 engine-only | — | present |
 | Sources & Uses statement (itemized) | 🟠 engine-only | — | v1 — build (no engine primitive yet) |
-| Covenant package | ✅ UI | 🟢 governed | present + stamped |
+| Covenant package | ✅ UI | 🔴 NAKED | present — NEEDS STAMP |
 | Returns (unlevered / levered IRR, NPV, ROI, ROE) | ✅ UI | 🟢 governed | present + stamped |
 | Hurdle rate (WACC + premium; cost of equity) | ✅ UI | 🟢 governed | present + stamped |
 | Hedging (rate / FX / power) | 🟠 engine-only | — | Optional (post-v1) |

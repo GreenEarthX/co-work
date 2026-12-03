@@ -34,6 +34,40 @@ the year already present and does nothing.
 
 Every supplied year is recorded in GEX_SUPPLIED_CEPCI_YEARS and logged at
 import, so a cost basis that depended on one is auditable rather than invisible.
+
+WHAT MUST NOT GO IN HERE  (2026-12-03)
+--------------------------------------
+Only a PUBLISHED annual average. A year whose level was derived rather than
+published does NOT belong in this dict, however well sourced the derivation.
+
+The reason is mechanical, not stylistic. `/tea/cepci` serves everything in
+CEPCI_DF, and nothing in this dict carries a `kind`, so a derived value injected
+here is indistinguishable from a published one. That is the one thing the
+escalation path is built not to do.
+
+Concretely: CEPCI 2025 is 813.1 in `backend/data/reference/cepci_annual.csv` and
+is marked DERIVED there — the publisher reported +1.6% on 2024 without stating
+the level. It is deliberately NOT injected. A 2025-dated quote converts through
+the APPROVED `cepci_forward_2025` reference row instead, which is labelled a
+model forward and carries a person's approval. Do not "complete the series"
+with it.
+
+THIS DICT IS NO LONGER THE AUTHORITY  (R2, 2026-12-03)
+------------------------------------------------------
+GEX's history is `cost_index_observation` (migration 136), and the platform
+bridge sends it with every TEA run as `cost_index_history`. The record carries a
+`kind` per observation, so a derived level can at last be labelled — and because
+it can be labelled, it is also withheld on purpose: `routes_tea._cost_index_history`
+sends PUBLISHED levels only, so a 2025 cost base is still refused by name until
+an `index_forward_CEPCI_2025` row is approved. Nothing about the paragraph above
+has been relaxed.
+
+What remains here is the FALLBACK, for a run that carries no record: 1987 must be
+loaded or the correlations that reference it raise. The record restates it to
+323.8 for the duration of a run that sends it (see `escalation._apply_history`),
+so the two values are expected to differ and the difference is reported, never
+silent. Do not reconcile them by editing this dict: the record is the authority,
+and `backend/data/reference/cepci_annual.csv` is where a correction goes.
 """
 from __future__ import annotations
 

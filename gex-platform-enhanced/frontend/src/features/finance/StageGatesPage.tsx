@@ -1046,6 +1046,9 @@ function GateCard({
   // Documents on file for the item under review, newest first (the server's).
   const [reviewDocs, setReviewDocs] = useState<EvidenceDocument[] | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  // A rejection is a finding (27 Nov 2026, JML): the reviewer states it before it is recorded.
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [finding, setFinding] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submissionDraft, setSubmissionDraft] = useState<SubmissionDraft>({
@@ -1384,6 +1387,11 @@ function GateCard({
                       <span className="truncate text-sm font-medium text-slate-900">
                         {ev.label || formatEvidenceKey(ev.key)}
                       </span>
+                      {ev.status === "REJECTED" && ev.notes && (
+                        <span data-testid="evidence-finding" className="truncate text-[11px] text-red-700" title={ev.notes}>
+                          Finding: {ev.notes}
+                        </span>
+                      )}
                       {ev.scope === "PROJECT_FINANCE" && (
                         <span
                           className="flex-shrink-0 rounded border border-slate-300 px-1 text-[10px] font-semibold uppercase text-slate-500"
@@ -1563,12 +1571,33 @@ function GateCard({
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                onUpdateEvidence(ev.key, "REJECTED");
+                                setRejecting(ev.key);
+                                setFinding("");
                               }}
                               className="rounded bg-red-600 px-2 py-1 text-xs text-white hover:bg-red-700"
                             >
                               Reject
                             </button>
+                            {rejecting === ev.key && (
+                              <div className="flex w-full flex-wrap items-end gap-2" onClick={(e) => e.stopPropagation()}>
+                                <label className="flex min-w-[20rem] flex-1 flex-col text-[11px] text-slate-600">
+                                  Finding: what is wrong and what would resolve it
+                                  <textarea aria-label="Finding" rows={2} value={finding}
+                                    onChange={(e) => setFinding(e.target.value)}
+                                    className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-900" />
+                                </label>
+                                <button type="button" disabled={!finding.trim()}
+                                  onClick={() => {
+                                    onUpdateEvidence(ev.key, "REJECTED", { notes: finding.trim() });
+                                    setRejecting(null);
+                                  }}
+                                  className={`rounded px-2 py-1 text-xs ${finding.trim() ? "bg-red-600 text-white hover:bg-red-700" : "cursor-not-allowed bg-slate-100 text-slate-400"}`}>
+                                  Record finding
+                                </button>
+                                <button type="button" onClick={() => setRejecting(null)}
+                                  className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700">Cancel</button>
+                              </div>
+                            )}
                           </>
                         )}
                       </>
@@ -2050,7 +2079,9 @@ function GateCard({
                     <>
                       <button
                         onClick={() => {
-                          onUpdateEvidence(reviewEvidence.key, "REJECTED");
+                          // a rejection is a finding: close the document and ask for it on the item
+                          setRejecting(reviewEvidence.key);
+                          setFinding("");
                           setReviewEvidence(null);
                         }}
                         className="rounded-lg border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"

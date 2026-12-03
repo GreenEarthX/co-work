@@ -50,6 +50,15 @@ def is_test_account(user_id: str) -> bool:
                       {"u": user_id, "m": TEST_MARKER}))
 
 
+def is_test_company(company_id: Optional[str]) -> bool:
+    """A TEST fixture company: it has accounts and EVERY one of them is a TEST fixture account. Its projects
+    form a TEST world, where a TEST review may publish, labelled TEST (calculation_chain.review_counts)."""
+    if not company_id:
+        return False
+    rows = _rows("SELECT activated_by FROM auth_users WHERE company_id = :c", {"c": company_id})
+    return bool(rows) and all(str(r["activated_by"] or "").startswith("TEST_FIXTURE_") for r in rows)
+
+
 def project_owner(project_id: str) -> Optional[str]:
     rows = _rows("SELECT owner_tenant_id FROM projects WHERE project_id = :p", {"p": project_id})
     return rows[0]["owner_tenant_id"] if rows else None

@@ -24,6 +24,7 @@ import hashlib
 import io
 import json
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -35,7 +36,13 @@ DETAIL_LEVELS = ("EARLY_ESTIMATE", "ENGINEERING", "FINANCING_PREP")
 LINE_KINDS = ("CATALOGUE", "QUOTE", "AGGREGATE")
 STANDINGS = ("VENDOR_QUOTE", "ENGINEERING_ESTIMATE", "CONSULTANT_REPORT", "TERM_SHEET", "CONTRACT",
              "MANAGEMENT_ASSUMPTION")
-SUPPLY_ROUTES = ("ON_SITE", "PURCHASED", "BOTH", "NOT_USED")
+# INTERNAL_TRANSFER (India demo E1, 27 Nov 2026): supplied by the parent project this one is a management
+# subproject of (alembic 133). No CAPEX for making it here and no purchase: state the quantity in the
+# "made on site" column with the transfer as its basis. The TEA run is refused unless a recorded internal
+# transfer covers it; the consolidated view eliminates it.
+SUPPLY_ROUTES = ("ON_SITE", "PURCHASED", "BOTH", "NOT_USED", "INTERNAL_TRANSFER")
+SUPPLY_ROUTE_FEEDS = {"ON_SITE": (True, False), "PURCHASED": (False, True), "BOTH": (True, True),
+                      "NOT_USED": (False, False), "INTERNAL_TRANSFER": (True, False)}
 SCOPE_ANSWERS = ("INCLUDED", "EXCLUDED", "NOT_APPLICABLE", "UNKNOWN")
 SCOPES = ("ELECTROLYSIS", "SYNTHESIS", "POWER_INFRASTRUCTURE", "CO2_SUPPLY", "NITROGEN_SUPPLY",
           "STORAGE_LOGISTICS", "SITE_CIVIL", "UTILITIES", "WHOLE_PLANT", "OTHER")
@@ -59,6 +66,7 @@ class Field:
     unit: str = ""
     required: bool = False
     help: str = ""
+    source_if_given: bool = False   # optional, but a value given needs its source (E3)
 
 
 PROJECT_FIELDS = (
@@ -86,19 +94,51 @@ BOUNDARY_FIELDS = tuple(
            "list:supply_routes", "", True) for s in STREAMS]
     + [Field(f"scope.{s.lower()}", f"Does the CAPEX include {s.replace('_', ' ').lower()}?",
              "list:scope_answers", "", True) for s in BOUNDARY_SCOPES])
+# D1 (JML, 29 Nov 2026): the labels name the project's currency. The keys (column A, `*_eur` field names) are
+# stored names and stay; only what a person reads changes. Set for one workbook by `display_currency`.
+DISPLAY_CCY: ContextVar[str] = ContextVar("workbook_display_currency", default="EUR")
+
+
+def ccy_label(text):
+    """A header, unit or message in the workbook's currency (EUR text replaced; keys are never passed here)."""
+    c = DISPLAY_CCY.get()
+    return re.sub(r"\bEUR\b", c, text) if isinstance(text, str) and c != "EUR" else text
+
+
+# `index_code` (R1, 3 Dec 2026): WHICH cost index this line's price year is escalated by. Blank
+# means not stated, and a line that states none escalates exactly as before -- the field is then
+# omitted from the stored line, so an unchanged workbook re-imports to the same cost_basis_hash.
 LINE_COLUMNS = ("line_ref", "kind", "catalogue_id", "description", "scope", "quantity", "installed_cost_eur",
-                "price_year", "estimate_class", "annual_om_eur", "annual_power_mwh", "source", "as_of")
+                "price_year", "index_code", "estimate_class", "annual_om_eur", "annual_power_mwh",
+                "source", "as_of")
 LINE_HEADERS = ("Line ref", "Kind", "GEX catalogue id", "Description", "Scope", "Quantity",
-                "Installed cost, whole line (EUR)", "Price year", "Estimate class (AACE 1-5)",
-                "O&M per year (EUR)", "Power at the run time (MWh/yr)", "Source", "As of / document")
+                "Installed cost, whole line (EUR)", "Price year", "Escalation index (GEX code)",
+                "Estimate class (AACE 1-5)", "O&M per year (EUR)", "Power at the run time (MWh/yr)",
+                "Source", "As of / document")
 FEED_COLUMNS = ("stream", "on_site_t_per_year", "on_site_basis", "purchase_unit", "consumption_per_day",
                 "price_eur_per_unit", "price_source", "as_of")
 FEED_HEADERS = ("Stream", "Made on site (t/yr)", "Basis of on-site figure", "Purchase unit",
                 "Purchase per day", "Price (EUR per unit)", "Price source", "As of")
 EXT_COLUMNS = ("metric", "value", "unit", "author", "model_and_date", "document")
 EXT_HEADERS = ("Metric", "Value", "Unit", "Author (organisation)", "Model / report and date", "Document")
+# Fixed-OPEX components the TEA runner may state instead of OpenPyTEA's factors (India demo E3,
+# 27 Nov 2026); calculation_chain.FIXED_OPEX_STATEABLE is the authority, this is its wording.
+FIXED_OPEX_LABELS = {
+    "supervision_costs": "Supervision", "direct_salary_overhead": "Direct salary overhead",
+    "laboratory_charges": "Laboratory charges", "rent_of_land_costs": "Rent of land",
+    "environmental_charges": "Environmental charges", "operating_supplies": "Operating supplies",
+    "general_plant_overhead": "General plant overhead", "patents_royalties": "Patents and royalties",
+    "distribution_selling_costs": "Distribution and selling", "RnD_costs": "Research and development",
+}
 TEA_FIELDS = (Field("tea.process_type", "Process type (OpenPyTEA factors)", "list:process_types", "", True),
-              Field("tea.loc_factor", "Location factor", "number", "1.0 = prices already local", True))
+              Field("tea.loc_factor", "Location factor", "number", "1.0 = prices already local", True),
+              Field("tea.de_factor", "Design & engineering factor", "fraction",
+                    "share of ISBL+OSBL; blank = OpenPyTEA default", False,
+                    "State 0 when the lines already carry engineering, with the line that does.", True),
+              *(Field(f"tea.fixed_opex.{k}", f"Fixed OPEX: {label}", "number",
+                      "EUR/yr; blank = OpenPyTEA factor", False, "", True)
+                for k, label in FIXED_OPEX_LABELS.items()))
+TEA_OPTIONAL_KEYS = ("de_factor",) + tuple(f"fixed_opex.{k}" for k in FIXED_OPEX_LABELS)
 
 
 class WorkbookError(ValueError):
@@ -148,9 +188,21 @@ def _finance_lists() -> dict:
 
 def template(catalogue: dict, *, project_id: str, project_name: str = "", cost_basis: Optional[dict] = None,
              base_case: Optional[dict] = None, financing: Optional[dict] = None,
-             offtake: Optional[dict] = None) -> bytes:
+             offtake: Optional[dict] = None, currency: Optional[str] = None) -> bytes:
     """The empty template, or the template filled from the project's saved records.
-    `financing` / `offtake` are already filled values (finance_workbook.fill_*)."""
+    `financing` / `offtake` are already filled values (finance_workbook.fill_*). `currency`: the labels' currency
+    (the project's evaluation basis, else the cost basis's, else EUR)."""
+    token = DISPLAY_CCY.set(str(currency or (cost_basis and (cost_basis.get("configuration") or {}).get("currency"))
+                                or "EUR").upper())
+    try:
+        return _template(catalogue, project_id=project_id, project_name=project_name, cost_basis=cost_basis,
+                         base_case=base_case, financing=financing, offtake=offtake)
+    finally:
+        DISPLAY_CCY.reset(token)
+
+
+def _template(catalogue: dict, *, project_id: str, project_name: str, cost_basis: Optional[dict],
+              base_case: Optional[dict], financing: Optional[dict], offtake: Optional[dict]) -> bytes:
     from app.core import finance_workbook as fw
     wb = _new_workbook()
     _read_me(wb, project_id, project_name, filled=cost_basis is not None)
@@ -237,7 +289,7 @@ def _field_rows(ws, start: int, fields, values: dict, lists: dict, dv_cache: dic
         cell = ws.cell(r, 3, v.get("value"))
         cell.fill = s["input"]
         if with_source:
-            ws.cell(r, 4, f.unit)
+            ws.cell(r, 4, ccy_label(f.unit))
             for col, k in ((5, "source"), (6, "as_of"), (7, "standing")):
                 ws.cell(r, col, v.get(k)).fill = s["input"]
             _validate(ws, dv_cache, "standings", lists, f"G{r}")
@@ -269,7 +321,7 @@ def _table(ws, start: int, key: str, headers, columns, rows: list, n_blank: int,
     s = _styles()
     ws.cell(start, 1, key).font = s["key"]
     for col, h in enumerate(headers, 2):
-        c = ws.cell(start, col, h)
+        c = ws.cell(start, col, ccy_label(h))
         c.font, c.fill, c.alignment = s["head"], s["headfill"], s["wrap"]
     r = start + 1
     from openpyxl.utils import get_column_letter
@@ -387,12 +439,23 @@ def fill_values(cost_basis: dict, base_case: Optional[dict] = None) -> dict:
                                                           price_eur_per_unit=v["price"], source=v["source"])
         old = (wbk.get("tea_stated") or {})
         stated["process_type"]["basis"] = (old.get("process_type") or {}).get("basis") or "stated with the TEA run"
+        if q.get("de_factor") is not None:
+            stated["de_factor"] = {"value": q["de_factor"], "basis": q.get("de_factor_basis")}
+        if q.get("fixed_opex_basis"):
+            stated["fixed_opex"] = {k: {"value": (q.get("fixed_opex_components") or {}).get(k), "basis": b}
+                                    for k, b in q["fixed_opex_basis"].items()}
     if stated:
-        for key in ("process_type", "loc_factor"):
+        for key in ("process_type", "loc_factor", "de_factor"):
             t = stated.get(key) or {}
+            if key == "de_factor" and not t:
+                continue
             p = (wbk.get("tea_provenance") or {}).get(key) or {}
             out["tea_fields"][f"tea.{key}"] = {"value": t.get("value"), "source": t.get("basis"),
                                                "as_of": p.get("as_of"), "standing": p.get("standing")}
+        for k, t in (stated.get("fixed_opex") or {}).items():
+            p = (wbk.get("tea_provenance") or {}).get(f"fixed_opex.{k}") or {}
+            out["tea_fields"][f"tea.fixed_opex.{k}"] = {"value": t.get("value"), "source": t.get("basis"),
+                                                        "as_of": p.get("as_of"), "standing": p.get("standing")}
         for k, v in (stated.get("feedstocks") or {}).items():
             out["feedstocks"].append({"stream": k, "on_site_t_per_year": v.get("on_site_t_per_year"),
                                       "on_site_basis": v.get("basis"), "purchase_unit": v.get("unit"),
@@ -412,7 +475,8 @@ class _Report:
             issue: bool = False):
         """`blocking`: nothing can be saved. `issue`: saved as a DRAFT, stated, and the next step
         (a TEA run, a promotion) refuses until a version without it is saved."""
-        self.rows.append({"status": status, "where": where, "field": field, "detail": detail,
+        # The preview speaks the workbook's currency (D1 step 7): a message's "EUR" is relabelled; the field key never is.
+        self.rows.append({"status": status, "where": where, "field": field, "detail": ccy_label(detail),
                           "blocking": blocking, "value": value, "issue": issue})
 
     def summary(self) -> dict:
@@ -536,7 +600,7 @@ def parse(data: bytes, *, catalogue: dict, project_id: str) -> dict:
         except (ValueError, TypeError) as e:
             rep.add("UNSUPPORTED", where, f.key, f"'{_col(row, 2)}' is not a valid {f.kind} ({e}).", blocking=True)
             return
-        if with_source and f.required and _blank(src):
+        if with_source and (f.required or f.source_if_given) and _blank(src):
             rep.add("MISSING", f"{sheet}!E{rnum + 1}", f.key, "State the source of this value.", blocking=True,
                     value=v)
         fields[f.key] = v
@@ -569,13 +633,15 @@ def parse(data: bytes, *, catalogue: dict, project_id: str) -> dict:
             rep.add("UNSUPPORTED", f"Cost Basis!A{rnum + 1}", k, "GEX does not read this row; it was not imported.")
 
     lines = _rows_between(cost, "lines.header", "lines.end", LINE_COLUMNS)
-    catalogue_lines, own_lines = _read_lines(lines, catalogue, fields, rep)
+    catalogue_lines, own_lines = _read_lines(lines, catalogue, fields, rep, _known_index_codes())
 
     tkeyed = {str(_col(r, 0)).strip(): (i, r) for i, r in enumerate(tea) if not _blank(_col(r, 0))}
     tea_fields = {}
     for f in TEA_FIELDS:
         if f.key not in tkeyed:
-            rep.add("MISSING", "TEA inputs", f.key, "Row removed from the template.", blocking=True)
+            # An optional row absent is a workbook made before it existed: nothing stated, nothing blocked.
+            if f.required:
+                rep.add("MISSING", "TEA inputs", f.key, "Row removed from the template.", blocking=True)
             continue
         rnum, row = tkeyed[f.key]
         read_field(f, row, "TEA inputs", rnum, with_source=True)
@@ -605,7 +671,16 @@ def parse(data: bytes, *, catalogue: dict, project_id: str) -> dict:
                        "basis": (prov.get("tea.loc_factor") or {}).get("source")},
         "feedstocks": {k: {kk: vv for kk, vv in v.items() if kk != "as_of"} for k, v in feeds.items()},
     }
-    tea_prov = {k: prov.pop(f"tea.{k}") for k in ("process_type", "loc_factor") if f"tea.{k}" in prov}
+    if tea_fields.get("tea.de_factor") is not None:
+        tea_stated["de_factor"] = {"value": tea_fields["tea.de_factor"],
+                                   "basis": (prov.get("tea.de_factor") or {}).get("source")}
+    fixed = {k: {"value": tea_fields[f"tea.fixed_opex.{k}"],
+                 "basis": (prov.get(f"tea.fixed_opex.{k}") or {}).get("source")}
+             for k in FIXED_OPEX_LABELS if tea_fields.get(f"tea.fixed_opex.{k}") is not None}
+    if fixed:
+        tea_stated["fixed_opex"] = fixed
+    tea_prov = {k: prov.pop(f"tea.{k}") for k in ("process_type", "loc_factor") + TEA_OPTIONAL_KEYS
+                if f"tea.{k}" in prov}
     configuration = {
         **{k: v for k, v in fields.items()},
         "equipment": catalogue_lines,
@@ -669,7 +744,30 @@ def _rows_between(rows, start_key: str, end_key: str, columns) -> list[tuple[int
     return out
 
 
-def _read_lines(lines, catalogue, fields, rep) -> tuple[list, list]:
+_INDEX_CODE_RE = re.compile(r"^[A-Z][A-Z0-9_]{1,39}$")
+
+
+def _known_index_codes() -> set | None:
+    """The cost index codes GEX holds, or None if the registry cannot be read.
+
+    None means "do not check", not "nothing is registered": an unreadable registry must not turn
+    every line that names an index into a blocking error on a cost basis that was fine yesterday.
+    The shape of the code is still checked, and an unknown code is caught the next time the
+    workbook is previewed.
+    """
+    try:
+        from app.core import cost_index as ci
+        from app.core.db_backend import fuelref_connection
+        conn = fuelref_connection()
+        try:
+            return ci.known_codes(conn)
+        finally:
+            conn.close()
+    except Exception:
+        return None
+
+
+def _read_lines(lines, catalogue, fields, rep, known_index_codes=None) -> tuple[list, list]:
     from openpyxl.utils import get_column_letter
     cat_lines, own, refs = [], [], set()
 
@@ -764,6 +862,23 @@ def _read_lines(lines, catalogue, fields, rep) -> tuple[list, list]:
         for name, what in (("annual_om_eur", "O&M"), ("annual_power_mwh", "power"), ("price_year", "price year")):
             if out[name] is None:
                 rep.add("MISSING", at(rnum, name), ref, f"{what} not stated: unknown, not zero.")
+        # Which index escalates this line. Set ONLY when stated: a line that names none is stored
+        # exactly as before, so an untouched workbook keeps its cost_basis_hash.
+        code = _text(l.get("index_code"))
+        if code:
+            code = code.strip().upper()
+            if not _INDEX_CODE_RE.match(code):
+                rep.add("UNSUPPORTED", at(rnum, "index_code"), ref,
+                        f"'{code}' is not an index code (A-Z, digits and underscore, starting with a letter).",
+                        blocking=True)
+                continue
+            if known_index_codes is not None and code not in known_index_codes:
+                rep.add("UNSUPPORTED", at(rnum, "index_code"), ref,
+                        f"'{code}' is not a cost index GEX holds. Registered: "
+                        f"{sorted(known_index_codes) or 'none'}.", blocking=True)
+                continue
+            out["index_code"] = code
+            rep.add("ACCEPTED", at(rnum, "index_code"), ref, f"escalated by {code}")
         own.append(out)
         rep.add("ACCEPTED", at(rnum, "installed_cost_eur"), ref,
                 f"{kind} EUR {out['installed_cost_eur']:,.0f} ({out['scope']})", value=out["installed_cost_eur"])
@@ -877,14 +992,17 @@ def _boundary_checks(boundary, catalogue_lines, own_lines, feeds, catalogue, rep
         if route in ("ON_SITE", "BOTH") and scope_answer in ("EXCLUDED", "NOT_APPLICABLE"):
             rep.add("CONFLICTING", "Cost Basis", f"boundary.{stream}",
                     f"{stream} is made on site, yet the CAPEX excludes {STREAM_SCOPE[stream].lower()}.", issue=True)
+        if route == "INTERNAL_TRANSFER" and (scope_answer == "INCLUDED" or STREAM_SCOPE[stream] in present):
+            rep.add("CONFLICTING", "Cost Basis", f"boundary.{stream}",
+                    f"{stream} comes from the parent project, yet this CAPEX includes "
+                    f"{STREAM_SCOPE[stream].lower()}: it would be counted twice.", issue=True)
         if route in ("PURCHASED", "NOT_USED") and STREAM_SCOPE[stream] in present:
             rep.add("CONFLICTING", "Cost Basis", f"boundary.{stream}",
                     f"{stream} is {route.lower().replace('_', ' ')}, yet a line makes it "
                     f"({STREAM_SCOPE[stream]}).", issue=True)
         f = feeds.get(stream) or {}
         on, buy = "on_site_t_per_year" in f, "unit" in f
-        expected = {"ON_SITE": (True, False), "PURCHASED": (False, True), "BOTH": (True, True),
-                    "NOT_USED": (False, False)}[route]
+        expected = SUPPLY_ROUTE_FEEDS[route]
         if (on, buy) != expected:
             rep.add("CONFLICTING", "TEA inputs", stream,
                     f"The boundary says {stream} is {route}; the TEA feedstocks give "
@@ -997,6 +1115,19 @@ def versus_current(current: Optional[dict], configuration: dict) -> dict:
     for k in ("plant_boundary", ):
         if (old.get(k) or {}) != (configuration.get(k) or {}):
             changes.append({"field": k, "from": old.get(k), "to": configuration.get(k)})
+    # The TEA inputs tab is part of the saved version (configuration.workbook.tea_stated). It was not
+    # compared, so correcting only a TEA input - what a PURCHASE_NOT_NEEDED refusal asks for - read
+    # "changes nothing" and could not be saved (26 Nov 2026). An empty tab changes nothing.
+    ta = (old.get("workbook") or {}).get("tea_stated")
+    tb = (configuration.get("workbook") or {}).get("tea_stated")
+    if tb is not None and ta != tb:
+        for stream in sorted(set((ta or {}).get("feedstocks") or {}) | set((tb or {}).get("feedstocks") or {})):
+            fa, fb = ((ta or {}).get("feedstocks") or {}).get(stream), (tb.get("feedstocks") or {}).get(stream)
+            if fa != fb:
+                changes.append({"field": f"TEA inputs: {stream}", "from": fa, "to": fb})
+        for k in sorted((set(ta or {}) | set(tb)) - {"feedstocks"}):
+            if (ta or {}).get(k) != tb.get(k):
+                changes.append({"field": f"TEA inputs: {k}", "from": (ta or {}).get(k), "to": tb.get(k)})
 
     def keyed(cfg):
         out = {f"{e['equipment_id']} x{e.get('quantity', 1)}": e for e in cfg.get("equipment") or []}
@@ -1012,6 +1143,17 @@ def versus_current(current: Optional[dict], configuration: dict) -> dict:
             changes.append({"field": f"line {k}", "from": a[k], "to": b[k]})
     return {"current_version": current["version_number"], "current_sha256": current["content_sha256"],
             "changes": changes, "unchanged": not changes}
+
+
+def _default_row(d: dict, engine_version) -> tuple:
+    """One 'Defaults used' row, shown under the display rules (core/tea_display): a forward index
+    year is the GEX index, a version note is keyed to the run's stored version. Stored text unchanged."""
+    from app.core import tea_display as td
+    name, basis = str(d.get("name") or ""), str(d.get("basis") or "")
+    if name.startswith("cepci_forward."):
+        name, basis = td.forward_default_name(name), td.forward_basis_text(basis)
+    basis = td.default_basis_for(name, basis, engine_version)
+    return (name, d.get("value"), basis, _default_standing(d))
 
 
 def _default_standing(d: dict) -> str:
@@ -1053,7 +1195,7 @@ def export_tea(catalogue: dict, *, project_id: str, project_name: str, cost_basi
          "save the next cost basis version; GEX then runs a new TEA.", None),
         ("'OpenPyTEA config' is the exact config the engine received: give it to OpenPyTEA "
          "(Equipment(**item) for each equipment, then Plant(config).calculate_all()) to reproduce the run. "
-         "Money is in the cost basis currency (EUR).", None),
+         f"Money is in the cost basis currency ({str((cost_basis.get('configuration') or {}).get('currency') or 'EUR').upper()}).", None),
         ("The first sheets are the TEA report, in the order of the screen: Report (headline, cost per kg, "
          "Gabillon market reference), Capital, Operating costs, Cost by year, Sensitivity, Index band (Gabillon) "
          "and Gabillon price. Every figure carries its unit, standing (CALCULATED, STATED, DEFAULT, MODEL) and "
@@ -1097,7 +1239,7 @@ def export_tea(catalogue: dict, *, project_id: str, project_name: str, cost_basi
             l.get("estimate_class"), l.get("source") or "GEX catalogue")
            for l in res.get("equipment_lines", [])])
     sheet("Defaults used", ("Name", "Value", "Basis", "Standing"),
-          [(d["name"], d.get("value"), d.get("basis"), _default_standing(d)) for d in ti.get("defaults_used") or []])
+          [_default_row(d, base_case.get("engine_version")) for d in ti.get("defaults_used") or []])
     sheet("Feedstock balance", ("Feedstock", "Status", "Required (t/yr)", "On site (t/yr)", "Bought (t/yr)",
                                 "Shortfall (t/yr)", "Detail"),
           [(f.get("feedstock"), f.get("status"), f.get("required_t_per_year"), f.get("on_site_t_per_year"),

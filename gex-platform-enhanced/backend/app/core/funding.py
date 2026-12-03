@@ -50,6 +50,8 @@ def reconcile(plan: dict, *, base_case: Optional[dict], terms: dict,
     """The selected case's sources and uses, its remaining need, and what stops promotion."""
     sources = plan.get("sources") or []
     uses_in = plan.get("uses") or []
+    from app.core.calculation_chain import run_currency      # amounts are in the TEA run's currency (D1)
+    ccy = run_currency(base_case)
     limitations: list[dict] = []
     notes: list[str] = []
 
@@ -97,19 +99,19 @@ def reconcile(plan: dict, *, base_case: Optional[dict], terms: dict,
     plan_grant = sum(_num(s["amount_eur"]) for s in in_plan if s["type"] == "GRANT")
     if in_plan and case_debt is not None and abs(plan_debt - case_debt) > 0.5:
         limitations.append({"code": "STACK_DEBT_UNRECONCILED",
-                            "detail": f"The plan's debt sources total EUR {plan_debt:,.0f}; the case's debt is "
-                                      f"EUR {case_debt:,.0f}."})
+                            "detail": f"The plan's debt sources total {ccy} {plan_debt:,.0f}; the case's debt is "
+                                      f"{ccy} {case_debt:,.0f}."})
     if in_plan and abs(plan_grant - case_grant) > 0.5:
         limitations.append({"code": "GRANTS_UNRECONCILED",
-                            "detail": f"The plan's grants total EUR {plan_grant:,.0f}; the case's grants are "
-                                      f"EUR {case_grant:,.0f}."})
+                            "detail": f"The plan's grants total {ccy} {plan_grant:,.0f}; the case's grants are "
+                                      f"{ccy} {case_grant:,.0f}."})
     if uses and case_debt is not None and case_debt + case_grant > total_uses + 0.5:
         limitations.append({"code": "DEBT_EXCEEDS_USES",
-                            "detail": f"Debt plus grants (EUR {case_debt + case_grant:,.0f}) exceed the case's defined "
-                                      f"uses (EUR {total_uses:,.0f})."})
+                            "detail": f"Debt plus grants ({ccy} {case_debt + case_grant:,.0f}) exceed the case's defined "
+                                      f"uses ({ccy} {total_uses:,.0f})."})
     if uses and in_plan and abs(allocated - total_uses) > 0.5:
-        notes.append(f"The plan allocates EUR {allocated:,.0f} against EUR {total_uses:,.0f} of defined uses "
-                     f"({'over' if allocated > total_uses else 'under'} by EUR {abs(allocated - total_uses):,.0f}).")
+        notes.append(f"The plan allocates {ccy} {allocated:,.0f} against {ccy} {total_uses:,.0f} of defined uses "
+                     f"({'over' if allocated > total_uses else 'under'} by {ccy} {abs(allocated - total_uses):,.0f}).")
 
     gearing = []
     if case_debt is not None and total_uses > 0:
@@ -128,6 +130,7 @@ def reconcile(plan: dict, *, base_case: Optional[dict], terms: dict,
                                 "basis": "debt / total defined uses of this case",
                                 "standing": "this lender's own limit, as declared"})
     return {
+        "currency": ccy,                     # D1: every amount below is in the TEA run's currency
         "uses": uses, "unknown_uses": unknown, "total_uses_eur": round(total_uses, 2),
         "total_is_floor": bool(unknown), "openpytea_working_capital_eur": tea_wc,
         "sources_in_plan": len(in_plan), "allocated_eur": round(allocated, 2),

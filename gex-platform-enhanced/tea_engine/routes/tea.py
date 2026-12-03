@@ -93,7 +93,12 @@ def cepci_series() -> dict:
     return {"index": "CEPCI", "series": [{"year": y, "value": v} for y, v in sorted(series.items())],
             "last_year": max(series), "target_year": escalation.target_year(),
             "gex_supplied_years": list(ce.GEX_SUPPLIED_CEPCI_YEARS),
-            "source": "openpytea data/cepci_values.csv (Manchester GCED CEPCI table) + GEX-supplied years"}
+            "source": "openpytea data/cepci_values.csv (Manchester GCED CEPCI table) + GEX-supplied years",
+            "authority": ("This is the series held in THIS process, outside any run -- openpytea's "
+                          "shipped table. It is not the authority: GEX's governed history is the "
+                          "platform's cost_index_observation (migration 136), which the bridge sends "
+                          "with each run as cost_index_history. A run states which it priced with in "
+                          "escalation.history.basis (RECORD or ENGINE_SERIES).")}
 
 
 @router.get("/correlations")

@@ -9,6 +9,7 @@
  *          POST /api/v1/approvals/{id}/decide
  */
 import { useState, useEffect } from 'react'
+import { formatTime } from './teaDisplay'
 import { CheckCircle, XCircle, Clock, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react'
 import { approvalsAPI } from '@/api'
 
@@ -161,7 +162,7 @@ export function ApprovalQueuePage() {
                     </div>
                     <div className="text-xs text-gray-500 mt-0.5">
                       Initiated by {req.initiator_user_id} ·{' '}
-                      {new Date(req.created_at).toLocaleString()}
+                      {formatTime(req.created_at)}
                     </div>
                   </div>
                   <div className="text-xs text-gray-500 text-right shrink-0">

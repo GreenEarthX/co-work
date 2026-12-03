@@ -1,5 +1,5 @@
 // Screen: Login screen (/login)
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ArrowRight, ChevronRight } from 'lucide-react';
 import { useUserRole } from '@/contexts/UserRoleContext';
@@ -7,244 +7,18 @@ import type { UserRole } from '@/contexts/UserRoleContext';
 
 const AUTH_API_BASE_URL = '/api/v1';
 
+// P3.3 (25 Nov 2026): the demo list shows in a development build (localhost) and nowhere else,
+// unless a hosted TEST copy is built with VITE_SHOW_DEMO_ACCOUNTS=true. Written inline so the
+// production build folds it to `false` and drops DemoAccountsPanel (names and password) entirely.
+// The accounts stay in the database; see docs/DEMO_ACCOUNTS.md.
+export const SHOW_DEMO_ACCOUNTS =
+  import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_ACCOUNTS === 'true';
+const DemoAccountsPanel = SHOW_DEMO_ACCOUNTS ? lazy(() => import('./DemoAccountsPanel')) : null;
+
 // One list renders both the sentence and the count, so they cannot disagree
 // (the page once said "4 Fuel Molecules" beside a sentence naming five).
 export const FUEL_MOLECULES = ['H₂', 'NH₃', 'e-NG', 'HVO', 'e-MeOH'] as const;
 
-// ─── Demo credentials ────────────────────────────────────────────────────────
-// Full GEX Ecosystem — sourced from gex_complete_ecosystem.json
-// All accounts share password: demo1234
-// Each email maps to a real persona, company, and role set.
-
-interface DemoUser {
-  role: UserRole;
-  token: string;
-  title: string;       // job title for display
-  group: DemoGroup;
-}
-
-type DemoGroup = 'Producers' | 'Offtakers' | 'Bankers' | 'Engineers' | 'Insurers';
-
-const DEMO_USERS: Record<string, DemoUser> = {
-  // ── PRODUCERS — HamburgOne.com ─────────────────────────────────────────────
-  'lisa.friedrich@hamburgone.com': {
-    token: 'demo-token-lisa-friedrich',
-    title: 'CEO / CFO · HamburgOne.com',
-    group: 'Producers',
-    role: {
-      company_type: 'PRODUCER',
-      service_type: null,
-      business_function: 'EXECUTIVE',
-      company_name: 'HamburgOne.com',
-      user_name: 'Lisa Friedrich',
-    },
-  },
-  'mark.puntz@hamburgone.com': {
-    token: 'demo-token-mark-puntz',
-    title: 'Chief Engineer · HamburgOne.com',
-    group: 'Producers',
-    role: {
-      company_type: 'PRODUCER',
-      service_type: null,
-      business_function: 'ENGINEERING',
-      company_name: 'HamburgOne.com',
-      user_name: 'Mark Puntz',
-    },
-  },
-  'lucie.mertz@hamburgone.com': {
-    token: 'demo-token-lucie-mertz',
-    title: 'CCO · HamburgOne.com',
-    group: 'Producers',
-    role: {
-      company_type: 'PRODUCER',
-      service_type: null,
-      business_function: 'COMMERCIAL',
-      company_name: 'HamburgOne.com',
-      user_name: 'Lucie Mertz',
-    },
-  },
-  // ── PRODUCERS — Madrid2.com ────────────────────────────────────────────────
-  'diego.martinez@madrid2.com': {
-    token: 'demo-token-diego-martinez',
-    title: 'CEO · Madrid2.com',
-    group: 'Producers',
-    role: {
-      company_type: 'PRODUCER',
-      service_type: null,
-      business_function: 'EXECUTIVE',
-      company_name: 'Madrid2.com',
-      user_name: 'Diego Martinez',
-    },
-  },
-  'claudia.nunez@madrid2.com': {
-    token: 'demo-token-claudia-nunez',
-    title: 'CCO · Madrid2.com',
-    group: 'Producers',
-    role: {
-      company_type: 'PRODUCER',
-      service_type: null,
-      business_function: 'COMMERCIAL',
-      company_name: 'Madrid2.com',
-      user_name: 'Claudia Nunez',
-    },
-  },
-  // ── PRODUCERS — ETFuels ─────────────────────────────────────────────────────
-  'thierry.groell@etfuels.com': {
-    token: 'demo-token-thierry-groell',
-    title: 'SVP Trading & Capital Strategy · ETFuels',
-    group: 'Producers',
-    role: {
-      company_type: 'PRODUCER',
-      service_type: null,
-      business_function: 'FINANCE_TREASURY',
-      company_name: 'ETFuels SA',
-      user_name: 'Thierry Groell',
-      capabilities: ['PRODUCE', 'SELL', 'TRADE'],
-    },
-  },
-  'felix.leworthy@etfuels.com': {
-    token: 'demo-token-felix-leworthy',
-    title: 'Co-Founder & CCO · ETFuels',
-    group: 'Producers',
-    role: {
-      company_type: 'PRODUCER',
-      service_type: null,
-      business_function: 'COMMERCIAL',
-      company_name: 'ETFuels SA',
-      user_name: 'Felix Leworthy',
-      capabilities: ['PRODUCE', 'SELL', 'TRADE'],
-    },
-  },
-  // ── OFFTAKERS ──────────────────────────────────────────────────────────────
-  'karl.tish@brementhree.com': {
-    token: 'demo-token-karl-tish',
-    title: 'CEO · BremenThree AG (Prosumer)',
-    group: 'Offtakers',
-    role: {
-      company_type: 'OFFTAKER',
-      service_type: null,
-      business_function: 'EXECUTIVE',
-      company_name: 'BremenThree AG',
-      user_name: 'Karl Tish',
-      capabilities: ['OFFTAKE', 'PRODUCE', 'SELL'],
-      credit_rating: 'A-',
-      credit_rating_source: 'S&P',
-      export_licenses: ['DE'],
-      token_ready: true,
-      transformation_license: true,
-    },
-  },
-  'frank.sabak@brementhree.com': {
-    token: 'demo-token-frank-sabak',
-    title: 'Purchasing · BremenThree AG (Prosumer)',
-    group: 'Offtakers',
-    role: {
-      company_type: 'OFFTAKER',
-      service_type: null,
-      business_function: 'COMMERCIAL',
-      company_name: 'BremenThree AG',
-      user_name: 'Frank Sabak',
-      capabilities: ['OFFTAKE', 'PRODUCE', 'SELL'],
-      credit_rating: 'A-',
-      credit_rating_source: 'S&P',
-      export_licenses: ['DE'],
-      token_ready: true,
-      transformation_license: true,
-    },
-  },
-  'luc.marchand@rotterdamofftake4.com': {
-    token: 'demo-token-luc-marchand',
-    title: 'CFO · RotterdamOfftake4 AG (End-buyer)',
-    group: 'Offtakers',
-    role: {
-      company_type: 'OFFTAKER',
-      service_type: null,
-      business_function: 'FINANCE_TREASURY',
-      company_name: 'RotterdamOfftake4 AG',
-      user_name: 'Luc Marchand',
-      capabilities: ['OFFTAKE'],
-      credit_rating: 'BBB+',
-      credit_rating_source: 'HOUSE_BANK',
-      export_licenses: ['NL', 'DE', 'BE'],
-      token_ready: true,
-      aggregation_limit_mt: 10000,
-    },
-  },
-  // ── BANKERS ────────────────────────────────────────────────────────────────
-  'henrik.vost@nordlb.com': {
-    token: 'demo-token-henrik-vost',
-    title: 'Project Finance · NordLB',
-    group: 'Bankers',
-    role: {
-      company_type: 'THIRD_PARTY',
-      service_type: 'BANK',
-      business_function: 'FINANCE_TREASURY',
-      company_name: 'NordLB',
-      user_name: 'Henrik Vost',
-    },
-  },
-  'sander.devries@abnamro.com': {
-    token: 'demo-token-sander-devries',
-    title: 'Structured Lending · ABN-AMRO',
-    group: 'Bankers',
-    role: {
-      company_type: 'THIRD_PARTY',
-      service_type: 'BANK',
-      business_function: 'FINANCE_TREASURY',
-      company_name: 'ABN-AMRO',
-      user_name: 'Sander de Vries',
-    },
-  },
-  // ── ENGINEERS ──────────────────────────────────────────────────────────────
-  'olaf.jacques@siemens-energy.com': {
-    token: 'demo-token-olaf-jacques',
-    title: 'Process Engineer · Siemens Energy',
-    group: 'Engineers',
-    role: {
-      company_type: 'THIRD_PARTY',
-      service_type: 'ENGINEER',
-      business_function: 'ENGINEERING',
-      company_name: 'Siemens Energy',
-      user_name: 'Olaf Jacques',
-    },
-  },
-  // ── INSURERS ───────────────────────────────────────────────────────────────
-  'florian.schmidt@allianz.com': {
-    token: 'demo-token-florian-schmidt',
-    title: 'Risk Engineer · Allianz',
-    group: 'Insurers',
-    role: {
-      company_type: 'THIRD_PARTY',
-      service_type: 'INSURER',
-      business_function: 'FINANCE_TREASURY',
-      company_name: 'Allianz',
-      user_name: 'Florian Schmidt',
-    },
-  },
-  'phillipe.blanker@zurich.com': {
-    token: 'demo-token-phillipe-blanker',
-    title: 'Underwriter · Zürich Versicherung AG',
-    group: 'Insurers',
-    role: {
-      company_type: 'THIRD_PARTY',
-      service_type: 'INSURER',
-      business_function: 'FINANCE_TREASURY',
-      company_name: 'Zürich Versicherung AG',
-      user_name: 'Phillipe Blanker',
-    },
-  },
-};
-
-const DEMO_PASSWORD = 'demo1234';
-
-// ─── Group metadata ───────────────────────────────────────────────────────────
-const GROUP_META: Record<DemoGroup, { label: string }> = {
-  Producers: { label: 'Producers' },
-  Offtakers: { label: 'Offtakers' },
-  Bankers: { label: 'Banks' },
-  Engineers: { label: 'Engineering' },
-  Insurers: { label: 'Insurance' },
-};
 
 interface LoginResponse {
   access_token: string;
@@ -301,7 +75,7 @@ export function LoginPage() {
       if (!response.ok || !payload || !('access_token' in payload)) {
         setError(
           loginErrorText(payload)
-            ?? 'Invalid credentials. Use one of the demo accounts below with password demo1234.',
+            ?? 'Invalid credentials.',
         );
         return;
       }
@@ -514,47 +288,12 @@ export function LoginPage() {
             Guest access shows public content only. No project data or scores visible.
           </p>
 
-          {/* Demo accounts — grouped by role */}
-          <div className="mt-8 rounded-2xl border overflow-hidden" style={{ borderColor: 'var(--border)', background: 'var(--surface-muted)' }}>
-            <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
-              <p className="text-xs font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--text-secondary)' }}>Demo Accounts</p>
-              <code className="text-xs" style={{ color: 'var(--text-muted)' }}>pw: demo1234</code>
-            </div>
-            <div>
-              {(Object.keys(GROUP_META) as DemoGroup[]).map((group) => {
-                const { label } = GROUP_META[group];
-                const members = Object.entries(DEMO_USERS).filter(([, u]) => u.group === group);
-                return (
-                  <div key={group} className="px-4 py-3" style={{ borderTop: '1px solid var(--border)' }}>
-                    <p className="text-[11px] font-semibold mb-2 uppercase tracking-[0.14em]" style={{ color: 'var(--text-muted)' }}>
-                      {label}
-                    </p>
-                    <div className="space-y-1">
-                      {members.map(([emailAddr, user]) => (
-                        <button
-                          key={emailAddr}
-                          type="button"
-                          onClick={() => { setEmail(emailAddr); setPassword(DEMO_PASSWORD); }}
-                          className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left group transition-colors"
-                          style={{ background: 'var(--surface)' }}
-                        >
-                          <div className="min-w-0">
-                            <div className="text-xs font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
-                              {user.role.user_name}
-                            </div>
-                            <div className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>{user.title}</div>
-                          </div>
-                          <span className="text-xs font-mono shrink-0 transition-colors" style={{ color: 'var(--brand)' }}>
-                            fill →
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          {DemoAccountsPanel && (
+            <Suspense fallback={null}>
+              <DemoAccountsPanel onPick={(addr, pwd) => { setEmail(addr); setPassword(pwd); }} />
+            </Suspense>
+          )}
+
         </div>
       </div>
     </div>

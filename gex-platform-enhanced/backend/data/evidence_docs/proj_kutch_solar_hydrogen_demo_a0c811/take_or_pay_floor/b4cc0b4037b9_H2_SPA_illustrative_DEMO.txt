@@ -1,0 +1,22 @@
+DEMO — SYNTHETIC DOCUMENT FOR THE GEX INDIA DEMONSTRATION. NOT A REAL AGREEMENT, INSTRUCTION OR FINDING. ALL PARTIES ARE FICTIONAL.
+
+HYDROGEN SALE AND PURCHASE AGREEMENT (ILLUSTRATIVE) — TEST
+
+Seller: TEST — Kutch Coastal Renewables Demo Private Limited (fictional SPV), Kandla area, Gujarat.
+Buyer:  TEST — Western India Industrial Hydrogen Demo (fictional).
+Status: illustrative draft for a demonstration. NOT EXECUTED. NOT EVIDENCE OF ANY REAL CONTRACT.
+
+1. Term: 15 years from the commercial operation date (target 1 January 2029).
+2. Annual contract quantity: based on a reference 134.01 t/yr, on the ramped schedule (70 % in year 1,
+   90 % in year 2), under an agreed monthly nomination schedule that follows the solar profile.
+   No promise of flat daily output.
+3. Price: INR 550 per kg, provisional; escalation not agreed.
+4. Take-or-pay: 90 % of the seller-available nominated quantity. Seller non-delivery is not billable.
+5. Delivery: ex-plant tube-trailer loading at the seller's site; the buyer provides the trailers.
+6. Quality: 99.999 % vol hydrogen target; ISO 14687 impurity evidence to be attached if the end use needs it.
+
+Binding clauses identified in this draft: 1 (term), 4 (take-or-pay), 5 (delivery point and risk).
+Not yet specified (needed before a real financing review): escalation, make-up rights, credit support,
+availability relief, termination compensation.
+
+DEMO — END OF DOCUMENT

@@ -137,3 +137,20 @@ def test_an_unreadable_store_answers_503_not_zero(client, monkeypatch):
     monkeypatch.setattr(session, "get_sync_engine", broken)
     r = _get(client, "/summary")
     assert r.status_code == 503 and r.json()["detail"]["code"] == "STORE_UNREADABLE"
+
+
+def test_the_gabillon_screen_lists_the_cost_indices_and_states_the_approval_gap(client):
+    """R1/R2 (3 Dec 2026): a forward's key names its index, so the screen must name the indices.
+
+    It must also not imply an approval action that does not exist: approving a cost_index row is
+    not on this screen, and nothing gates on an index's state.
+    """
+    body = _get(client, "/gabillon").json()
+    codes = {i["index_code"]: i for i in body["cost_indices"]}
+    assert "CEPCI" in codes, "migration 136 registers the CEPCI"
+    cepci = codes["CEPCI"]
+    assert cepci["frequency"] == "ANNUAL"
+    assert cepci["licence"].strip(), "an index without stated licence terms must not be listed"
+    notes = " ".join(body["notes"]).lower()
+    assert "index_forward_" in notes and "deprecated" in notes
+    assert "not yet an action" in notes, "the screen must state the approval gap"

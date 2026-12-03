@@ -101,6 +101,17 @@ def client(monkeypatch):
         return await call_next(request)
 
     app.include_router(rr.router)
+
+    # Returns are published from the calculation chain only (24 Nov 2026). These tests are about what a
+    # version IS once stored (identity, review, shares, withdrawal), so they store one through the same
+    # function the chain's step 4 calls, with a chain record, never through the retired public route.
+    @app.post("/test/publish/{project_id}", status_code=201)
+    async def test_publish(project_id: str, request: Request):
+        access, payload = rr._require_owner_finance(request, project_id)
+        body = rr.PublishRequest(**(await request.json()))
+        return await rr.publish_version(access, payload, request, body,
+                                        chain={"source_versions": {"tea": "CLM-TEST"}, "checks": []})
+
     tc = TestClient(app)
     tc.store, tc.cases, tc.state = store, cases, state
     tc.as_ = lambda who: {"x-test-payload": json.dumps(who)}
@@ -108,7 +119,7 @@ def client(monkeypatch):
 
 
 def publish(client, name="Base case", scenario="BASE", boundary="FULL_PROJECT", who=OWNER_CFO):
-    return client.post("/api/v1/returns-cases/P1", headers=client.as_(who), json={
+    return client.post("/test/publish/P1", headers=client.as_(who), json={
         "case_name": name, "scenario": scenario, "valuation_boundary": boundary, "inputs": INPUTS})
 
 
@@ -343,3 +354,19 @@ def test_withdrawal_is_the_owners_finance_only_once_and_a_withdrawn_version_cann
     assert _withdraw(client, vid).status_code == 201
     assert _withdraw(client, vid).status_code == 409
     assert share(client, version_id=vid).status_code == 409
+
+
+def test_the_public_route_publishes_nothing_it_sends_the_owner_to_the_chain(client):
+    """JML, 24 Nov 2026: one source for every returns figure. Typed inputs are refused (409 CHAIN_REQUIRED,
+    naming the chain's route); a non-owner still gets 403 first and learns nothing."""
+    body = {"case_name": "Typed", "scenario": "BASE", "valuation_boundary": "FULL_PROJECT", "inputs": INPUTS}
+    r = client.post("/api/v1/returns-cases/P1", headers=client.as_(OWNER_CFO), json=body)
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "CHAIN_REQUIRED"
+    assert r.json()["detail"]["publish_at"] == "/api/v1/calculation-chain/P1/returns"
+    assert client.post("/api/v1/returns-cases/P1", headers=client.as_(BANKER), json=body).status_code == 403
+    assert client.cases == [] or all(c["case_name"] != "Typed" for c in client.cases)
+
+
+def test_a_stored_version_records_that_it_came_from_the_chain(client):
+    v = publish(client).json()
+    assert v["identity"]["input_versions"]["chain"]["source_versions"] == {"tea": "CLM-TEST"}

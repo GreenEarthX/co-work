@@ -86,9 +86,13 @@ def test_values_only_with_a_unit_and_standing_on_each_headline_figure():
 def test_defaults_and_capital_driven_costs_are_named():
     wb = _book(BASE)
     cap = {r[0]: r for r in wb["Capital"].iter_rows(values_only=True) if r[0]}
-    assert cap["OSBL"][4] == "DEFAULT" and "OpenPyTEA default 0.3" in cap["OSBL"][5]
+    assert cap["OSBL"][4] == "DEFAULT" and "OpenPyTEA default" not in cap["OSBL"][5]   # said once, in the note
+    assert any(str(r[0]).startswith("DEFAULT = OpenPyTEA's value") for r in wb["Capital"].iter_rows(values_only=True))
     op = [r[0] for r in wb["Operating costs"].iter_rows(values_only=True) if r[0]]
     assert "Maintenance †" in op
+    ops = {r[0]: r for r in wb["Operating costs"].iter_rows(values_only=True) if r[0]}
+    assert ops["Maintenance †"][2] == "DEFAULT" and ops["Maintenance †"][5] == "0.05 x ISBL"
+    assert trw.default_basis("OpenPyTEA default for Fluids plants") == "Factor for Fluids plants"
 
 
 def test_a_run_before_recorded_results_gets_one_sheet_and_nothing_invented():
@@ -104,3 +108,35 @@ def test_the_three_graphs_are_excel_charts_on_their_own_cells():
     assert kinds == {"Report": ["BarChart"], "Cost by year": ["BarChart"], "Gabillon price": ["LineChart"]}
     g = {r[0]: r for r in wb["Gabillon price"].iter_rows(values_only=True) if isinstance(r[0], int)}
     assert all(row[5] == 12.5 for row in g.values())        # the required price drawn beside the deck
+
+
+def test_capital_lines_one_fact_per_column():
+    """The line in words, the quantity once, the source as the kind of price; the cost basis
+    version once, in the block heading (JML, 24 Nov 2026)."""
+    cb_lines = [{"equipment_id": "PEM_ELEC_120MW", "name": "PEM Electrolyser Stack — 120 MW", "quantity": 1,
+                 "oem": "Plug Power"}]
+    ln = trw.capital_line("PEM_ELEC_120MW x1", {"source": "cost basis v1: catalogue PEM_ELEC_120MW x1"}, cb_lines)
+    assert ln == {"code": "PEM_ELEC_120MW", "name": "PEM Electrolyser Stack — 120 MW", "qty": 1, "kind": "CATALOGUE",
+                  "source": "Catalogue PEM_ELEC_120MW (Plug Power)"}
+    assert trw.capital_line("A01 x2", {"source": "cost basis v3: quote A01, Q-17"}, [])["source"] == "Vendor quote: Q-17"
+    odd = trw.capital_line("Electrolyser", {"source": "Vendor quote Q-17"}, [])
+    assert odd["kind"] == "STATED" and odd["source"] == "Vendor quote Q-17"     # never re-labelled
+    assert trw.cepci_label("CEPCI 2026 (Gabillon forward, row 317b8568-9a55)") == \
+        "GEX index 2026 (forward, Gabillon P-forward, approved)"
+    wb = _book(BASE)
+    cells = [str(c.value) for c in _cells(wb["Capital"])]
+    assert "Lines priced from cost basis v1".upper() in cells
+    assert not any(c.startswith("cost basis v") for c in cells)
+    assert "Price as stated, M EUR" in cells and "Quote, M EUR" not in cells
+
+
+def test_a_basis_never_repeats_its_standing():
+    """Standing says DEFAULT or STATED; the basis says only what the figure is (JML, 24 Nov 2026)."""
+    wb = _book(BASE)
+    for name in ("Capital", "Operating costs"):
+        for r in wb[name].iter_rows(values_only=True):
+            if r[0] and str(r[0]).startswith("DEFAULT ="):
+                continue                                   # the one footnote that says what DEFAULT means
+            for v in r:
+                assert not (isinstance(v, str) and ("OpenPyTEA default" in v or v.startswith("STATED:")
+                                                    or "Stated on the cost basis" in v)), (name, v)

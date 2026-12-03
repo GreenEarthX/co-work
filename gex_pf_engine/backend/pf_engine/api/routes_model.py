@@ -13,7 +13,7 @@ from datetime import date
 from pf_engine.core.engine import ProjectFinanceEngine
 from pf_engine.core.cfads import CFADSCalculator
 from pf_engine.core.waterfall import CashFlowWaterfall
-from pf_engine.core.returns import compute_returns
+from pf_engine.core.returns import _sign_changes, compute_returns, irr, npv, payback_years
 
 router = APIRouter()
 
@@ -126,6 +126,10 @@ class ReturnsRequest(FiniteModel):
     # Sources the caller states: {"tea_case": {...}, "assumptions": [{name, value,
     # source, verification_status}]}. Echoed in the result's provenance.
     provenance_inputs: Optional[Dict] = None
+    # GEX D1/D2 (29 Nov 2026): the currency of every amount (echoed, never converted) and the owner's evaluation
+    # rate (the unlevered NPV and the IRR comparison use it; without it, the derived project hurdle).
+    currency: Optional[str] = None
+    discount_rate: Optional[float] = None
 
 
 class CovenantCheckRequest(FiniteModel):
@@ -326,6 +330,32 @@ async def calculate_returns(request: ReturnsRequest, project_id: str = "default"
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     return {"success": True, "project_id": project_id, "returns": result}
+
+
+class FlowMetricsRequest(FiniteModel):
+    """A flow series the caller already holds (e.g. two published cases added year by year)."""
+    flows: List[float]
+    first_period: int = 0
+    rate: float
+    currency: Optional[str] = None       # echoed, never converted (GEX D1)
+
+
+@router.post("/returns/flow-metrics")
+async def flow_metrics(request: FlowMetricsRequest):
+    """NPV at the stated rate, IRR and payback of a given annual flow series, with the engine's own
+    functions (India demo E1, 27 Nov 2026: the platform's consolidated view of a project and its
+    management subprojects). It computes nothing else and assumes nothing about the flows."""
+    if not request.flows:
+        raise HTTPException(status_code=422, detail="flows must not be empty")
+    # A published case's flows start BEFORE FID (pre-FID spend: first_period < 0), and npv() values them at
+    # period 0 like compute_returns does. Refusing a negative start (27 Nov) refused every real case.
+    if not -50 <= request.first_period <= 50 or not -0.99 < request.rate < 10:
+        raise HTTPException(status_code=422, detail="first_period must be within -50..50 and rate within (-0.99, 10)")
+    flows = list(request.flows)
+    return {"npv": npv(request.rate, flows, request.first_period), "rate": request.rate, "currency": request.currency,
+            "irr": irr(flows, request.first_period), "payback_years": payback_years(flows, request.first_period),
+            "sign_changes": _sign_changes(flows),
+            "note": "IRR is one root found by bisection; with more than one sign change other roots may exist."}
 
 
 @router.post("/covenants/check")

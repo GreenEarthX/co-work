@@ -31,6 +31,43 @@ _COMPONENT_STATED = {"supervision": "supervision_costs", "maintenance": "mainten
                      "distribution_selling": "distribution_selling_costs", "rnd": "RnD_costs"}
 
 
+_KIND = {"catalogue": "CATALOGUE", "quote": "QUOTE", "aggregate": "AGGREGATE"}
+
+
+def capital_line(equipment_name: str, quote: Optional[dict], cb_lines: list) -> dict:
+    """One fact per column (JML, 24 Nov 2026), the same rule as the screen (capitalLines.ts):
+    the line in words, the quantity once, the source as the KIND of price and its reference.
+    The cost basis version is stated once above the table, never on each row."""
+    import re
+    m = re.match(r"^(.*?)\s+x(\d+(?:\.\d+)?)$", str(equipment_name or "").strip())
+    code, qty = (m.group(1), float(m.group(2))) if m else (str(equipment_name or ""), None)
+    if qty is not None and qty == int(qty):
+        qty = int(qty)
+    cb = next((l for l in cb_lines if l.get("equipment_id") == code), None)
+    src = re.sub(r"^cost basis v\d+:\s*", "", str((quote or {}).get("source") or ""))
+    sm = re.match(r"^(catalogue|quote|aggregate)\s+(.*)$", src, re.I)
+    if not cb and not sm:
+        return {"code": code, "name": code, "qty": qty, "kind": "STATED", "source": (quote or {}).get("source") or ""}
+    kind = str((cb or {}).get("kind") or (_KIND[sm.group(1).lower()] if sm else "CATALOGUE")).upper()
+    rest = sm.group(2) if sm else src
+    own = (cb or {}).get("source") or (rest.split(", ", 1)[1] if ", " in rest else None)
+    if kind == "CATALOGUE":
+        source = f"Catalogue {code}" + (f" ({cb['oem']})" if cb and cb.get("oem") else "")
+    elif kind == "QUOTE":
+        source = f"Vendor quote: {own or code}"
+    else:
+        cls = (cb or {}).get("estimate_class")
+        source = f"Aggregate{f', class {cls}' if cls else ''}: {own or code}"
+    return {"code": code, "name": (cb or {}).get("name") or code,
+            "qty": (cb or {}).get("quantity", qty), "kind": kind, "source": source}
+
+
+def cepci_label(basis: Optional[str]) -> str:
+    """Kept for callers: the index label under the display rules (core/tea_display.index_label)."""
+    from app.core.tea_display import index_label
+    return index_label(basis)
+
+
 class _Sheet:
     """A sheet written top to bottom: title, status line, blocks of tables, footnotes."""
 
@@ -102,21 +139,48 @@ def _default(defaults: list, name: str) -> Optional[dict]:
     return next((d for d in defaults if d.get("name") == name), None)
 
 
+DEFAULT_NOTE = ("DEFAULT = OpenPyTEA's value, applied because the cost basis states none. "
+                "State it on the cost basis to replace it.")
+
+
+def default_basis(basis: Optional[str]) -> str:
+    """What a default applies to, without restating that it is a default (the Standing column
+    says DEFAULT; DEFAULT_NOTE says once what that means). Same rule as the screen."""
+    import re
+    s = re.sub(r"^OpenPyTEA default\s*", "", str(basis or ""), flags=re.I).strip()
+    if not s:
+        return "—"
+    if s.startswith("for "):
+        return f"Factor {s}"
+    return s[1:-1] if s.startswith("(") and s.endswith(")") else s
+
+
 def _factor_basis(defaults: list, name: str, stated: Optional[str] = None) -> tuple[str, str]:
     d = _default(defaults, name)
     if d:
-        return "DEFAULT", f"{d.get('basis')} (OpenPyTEA default {d.get('value')})"
-    return "STATED", stated or "Stated on the cost basis"
+        return "DEFAULT", default_basis(d.get("basis"))
+    return "STATED", stated or "On the cost basis"
 
 
 def _state_word(base: dict) -> str:
     if base.get("state") == "verified" and base.get("review_basis") == "INDEPENDENT":
         return "CONFIRMED (independent review)"
+    if base.get("state") == "verified" and base.get("review_basis") == "TEST":
+        return "SUBMITTED (TEST review by a test account; not independent)"
     if base.get("state") == "verified":
         return "SUBMITTED (owner's internal review; not independent)"
     if base.get("state") == "superseded":
         return "SUPERSEDED"
     return "SUBMITTED (not independently reviewed)"
+
+
+def _review_word(base: dict, people: dict, tz: Optional[str]) -> str:
+    """Who reviewed the run and when, by name (four-eye entry); '' when not reviewed."""
+    from app.core import tea_display as td
+    if not base.get("approved_by"):
+        return ""
+    return (f"Reviewed by {td.person_label(people, base.get('approved_by'))}, "
+            f"{td.format_time(base.get('reviewed_at'), tz)}")
 
 
 def write(wb, base: dict, cost_basis: dict, project_id: str, project_name: str) -> None:
@@ -130,20 +194,25 @@ def write(wb, base: dict, cost_basis: dict, project_id: str, project_name: str) 
     defaults = ti.get("defaults_used") or []
     req = ti.get("request") or {}
     q = req.get("quote_plant") or {}
+    from app.core import tea_display as td
+    people, refs, tz = base.get("people") or {}, base.get("registry_refs") or {}, base.get("viewer_tz")
+    ev = base.get("engine_version")
     s = _Sheet(wb, "Report", (34, 16, 12, 16, 70), 0)
     cb = a.get("cost_basis") or {}
     s.title(f"TEA report  {report.get('ref', base.get('claim_id'))}",
-            "  ·  ".join(x for x in (f"{project_name or project_id}", f"{base.get('engine')} {base.get('engine_version') or ''}".strip(),
-                                     cb.get("cepci_basis") or (f"cost year {cb.get('cost_year')}" if cb.get("cost_year") else ""),
+            "  ·  ".join(x for x in (f"{project_name or project_id}", td.version_label(ev),
+                                     td.index_label(cb.get("cepci_basis")) or (f"cost year {cb.get('cost_year')}" if cb.get("cost_year") else ""),
                                      (bd or {}).get("currency", ""), _state_word(base)) if x))
     s.block("Record")
     s.table(("Item", "Value", "", "", "Basis"), [
         ("Report reference", report.get("ref"), None, None, report.get("basis")),
         ("Report sha256", report.get("sha256"), None, None, "Over the stored run and its inputs; the review is not part of it"),
-        ("TEA run", base.get("claim_id"), None, None, f"Run {str(base.get('created_at'))[:16]} by {base.get('run_by')}"),
-        ("Standing", _state_word(base), None, None, base.get("review_conditions") or ""),
+        ("TEA run", base.get("claim_id"), None, None,
+         f"Run {td.format_time(base.get('created_at'), tz)} by {td.person_label(people, base.get('run_by'))}"),
+        ("Standing", _state_word(base), None, None,
+         "; ".join(x for x in (_review_word(base, people, tz), "; ".join(base.get("review_conditions") or [])) if x)),
         ("Cost basis", f"v{cost_basis.get('version_number')}", None, None, f"sha256 {cost_basis.get('content_sha256')}"),
-        ("Engine", f"{base.get('engine')} {base.get('engine_version') or ''}", None, None, "OpenPyTEA, the open-source TEA engine GEX runs"),
+        ("Engine", td.version_label(ev), None, None, "Read from the installed library when the run was made"),
     ])
     if inputs.get("checks"):
         word = {True: "Inputs unchanged since this run", False: "Inputs changed since this run"}.get(
@@ -179,14 +248,14 @@ def write(wb, base: dict, cost_basis: dict, project_id: str, project_name: str) 
     rows += [("Variable, total", vt, vt / lcop if lcop else None),
              ("Fixed operating", ft, ft / lcop if lcop else None)]
     if pk.get("by_product_credit"):
-        rows.append(("By-product credit", pk["by_product_credit"], pk["by_product_credit"] / lcop if lcop else None))
+        rows.append(("By-product revenue", pk["by_product_credit"], pk["by_product_credit"] / lcop if lcop else None))
     rows.append(("LCOP", pk["levelized_cost"], 1.0))
     s.block("Cost per kg")
     kg_head = s.r
     s.table((f"Part", f"{ccy}/kg", "Share", "", ""), rows, ("", KG_FMT, PCT_FMT), total_last=True)
     parts = [("Capital", pk["capital"])] + list(var.items()) + [("Fixed operating", ft)]
     if pk.get("by_product_credit"):
-        parts.append(("By-product credit", pk["by_product_credit"]))
+        parts.append(("By-product revenue", pk["by_product_credit"]))
     _chart_cost_per_kg(s.ws, kg_head, parts, ccy)
     s.foot(f"{bd.get('note') or ''} The parts add back to the LCOP (difference "
            f"{0 if abs(pk.get('check') or 0) < 5e-7 else pk['check']:.6f}).")
@@ -213,15 +282,19 @@ def write(wb, base: dict, cost_basis: dict, project_id: str, project_name: str) 
     c = _Sheet(wb, "Capital", (34, 30, 10, 16, 18, 60), 1)
     c.title(f"Capital  {report.get('ref', '')}", f"M {ccy}; cost base {bd['equipment'][0].get('target_year') if bd['equipment'] else ''}")
     quotes = {e.get("name"): e for e in q.get("equipment") or []}
-    lines = [(e["name"], (quotes.get(e["name"]) or {}).get("source") or e.get("category"), e.get("cost_year"),
-              _mn((quotes.get(e["name"]) or {}).get("installed_cost")), _mn(e["direct_cost"]), "")
-             for e in bd["equipment"]]
-    lines.append(("Lines, total", None, None, None, _mn(sum(e["direct_cost"] for e in bd["equipment"])), ""))
-    c.block("Lines")
-    c.table(("Line", "Source", "Price year", f"Quote, M {ccy}", f"At cost base, M {ccy}", ""), lines,
-            ("", "", "0", M_FMT, M_FMT), total_last=True)
+    cb_lines = (cost_basis.get("result") or {}).get("equipment_lines") or []
+    lines = []
+    for e in bd["equipment"]:
+        qq = quotes.get(e["name"])
+        ln = capital_line(e["name"], qq, cb_lines)
+        lines.append((ln["name"], ln["qty"], ln["source"] if qq else e.get("category"), e.get("cost_year"),
+                      _mn((qq or {}).get("installed_cost")), _mn(e["direct_cost"])))
+    lines.append(("Lines, total", None, None, None, None, _mn(sum(e["direct_cost"] for e in bd["equipment"]))))
+    c.block(f"Lines priced from cost basis v{cost_basis.get('version_number')}")
+    c.table(("Line", "Qty", "Source", "Price year", f"Price as stated, M {ccy}", f"At cost base, M {ccy}"), lines,
+            ("", "0", "", "0", M_FMT, M_FMT), total_last=True)
     isbl_osbl = cap["isbl"] + cap["osbl"]
-    ob = _factor_basis(defaults, "openpytea.osbl_factor", f"STATED: {q['osbl_factor_basis']}" if q.get("osbl_factor_basis") else None)
+    ob = _factor_basis(defaults, "openpytea.osbl_factor", str(q["osbl_factor_basis"]).removeprefix("STATED: ") if q.get("osbl_factor_basis") else None)
     de = _factor_basis(defaults, "openpytea.de_factor")
     co = _factor_basis(defaults, "openpytea.contingency_factor")
     wc = _factor_basis(defaults, "openpytea.working_capital")
@@ -241,20 +314,31 @@ def write(wb, base: dict, cost_basis: dict, project_id: str, project_name: str) 
         ("Working capital", _mn(cap["working_capital"]),
          cap["working_capital"] / cap["fixed_capital"] if cap["fixed_capital"] else None, "fixed capital", wc[0],
          wc[1] + "; not in fixed capital")], ("", M_FMT, '0.00'))
-    c.foot("Fixed capital is the plant, not the funding requirement: interest during construction, financing fees, "
+    c.foot(DEFAULT_NOTE, "Fixed capital is the plant, not the funding requirement: interest during construction, financing fees, "
            "development and owner's costs and reserves are sized in the financing case.")
 
     # ── Operating costs ──
     o = _Sheet(wb, "Operating costs", (34, 14, 12, 12, 16, 60), 2)
-    o.title(f"Operating costs  {report.get('ref', '')}", f"M {ccy}/yr at full output")
+    util = bd.get("plant_utilization")
+    o.title(f"Operating costs  {report.get('ref', '')}", f"M {ccy}/yr; utilisation {util:.3f}")
     streams = q.get("variable_opex") or {}
+    balance = (base.get("tea_inputs") or {}).get("feedstock_balance") or []
+    o.block("Utilisation")
+    o.table(("Factor", "Value", "", "", "", "Source"), [
+        ("Plant utilisation", util, None, None, None,
+         "TEA assumption capacity_factor, stated with the run (share of the year at nameplate)")], ("", "0.000"))
     vrows = [(k, (streams.get(k) or {}).get("consumption"), (streams.get(k) or {}).get("unit"),
-              (streams.get(k) or {}).get("price"), _mn(v), (streams.get(k) or {}).get("source") or "")
+              (streams.get(k) or {}).get("price"), _mn(v),
+              td.feed_line(k, balance, (streams.get(k) or {}).get("source"), refs, people))
              for k, v in bd["variable_opex"]["streams"].items()]
-    vrows.append(("Variable, at full output", None, None, None, _mn(bd["variable_opex"]["total"]), ""))
+    vrows.append((f"Variable, at {util * 100:.1f}% utilisation", None, None, None,
+                  _mn(bd["variable_opex"]["total"]), ""))
     o.block("Variable inputs")
     o.table(("Input", "Per day", "Unit", f"Price, {ccy}", f"M {ccy}/yr", "Source"), vrows,
-            ("", '#,##0.0', "", '#,##0.00', M_FMT), total_last=True)
+            ("", '#,##0.0', "", '#,##0.000', M_FMT), total_last=True)
+    o.foot(f"Each row: per day × price × 365 × utilisation {util:.3f}, from the unrounded stored values.",
+           "Patents and royalties, distribution and selling, and R&D are shares of the cash cost of production, "
+           "which includes the variable cost at this utilisation.")
     stated = q.get("fixed_opex_components") or {}
     frows, on_cap = [], 0.0
     for k, v in bd["fixed_opex"]["components"].items():
@@ -262,9 +346,9 @@ def write(wb, base: dict, cost_basis: dict, project_id: str, project_name: str) 
         if k == "operating_labor" and q.get("operators_hired"):
             standing, basis = "STATED", f"{q['operators_hired']} operators × {q.get('operator_hourly_rate', 0):.2f} {ccy}/h"
         elif stated.get(_COMPONENT_STATED.get(k, k)) is not None:
-            standing, basis = "STATED", "Stated on the cost basis"
+            standing, basis = "STATED", "On the cost basis"
         elif d:
-            standing, basis = "DEFAULT", f"{d.get('value')} {d.get('basis')} (OpenPyTEA default)"
+            standing, basis = "DEFAULT", f"{d.get('value')} {td.default_basis_for(d.get('name', ''), default_basis(d.get('basis')), ev)}"
         else:
             standing, basis = "", ""
         capital_driven = bool(d) and any(w in str(d.get("basis")) for w in ("ISBL", "OSBL"))
@@ -274,7 +358,7 @@ def write(wb, base: dict, cost_basis: dict, project_id: str, project_name: str) 
     o.block("Fixed costs")
     o.table(("Cost", f"M {ccy}/yr", "Standing", "", "", "Basis"), frows, ("", M_FMT), total_last=True)
     total_fixed = bd["fixed_opex"]["total"] or 1.0
-    o.foot(f"† Set as a percentage of capital: {on_cap / 1e6:,.2f} M {ccy}/yr, {on_cap / total_fixed:.0%} of fixed cost. "
+    o.foot(DEFAULT_NOTE, f"† Set as a percentage of capital: {on_cap / 1e6:,.2f} M {ccy}/yr, {on_cap / total_fixed:.0%} of fixed cost. "
            "These move with the capital estimate; state the real figure on the cost basis to replace a default.")
 
     # ── Cost by year ──
@@ -315,10 +399,12 @@ def write(wb, base: dict, cost_basis: dict, project_id: str, project_name: str) 
     # ── Index band (Gabillon) ──
     ib = a.get("index_band") or {}
     g = _Sheet(wb, "Index band", (26, 14, 14, 14, 40), 5)
-    g.title(f"Index band (Gabillon)  {report.get('ref', '')}", ib.get("method") or "")
+    g.title(f"Index band (Gabillon)  {report.get('ref', '')}",
+            "GEX index forward: Gabillon two-factor P-forward calibrated on the published cost index history "
+            "(PF engine); 90% band, every forward year at 5%, then at 95%" if ib.get("applies") else "")
     if ib.get("applies"):
-        g.block("CEPCI forward, approved rows")
-        g.table(("Year", "CEPCI 5%", "Expected", "CEPCI 95%", "Approved row"),
+        g.block("GEX index forward, approved rows")
+        g.table(("Year", "GEX index 5%", "Expected", "GEX index 95%", "Approved row"),
                 [(int(k), v.get("low"), v.get("value"), v.get("high"), str(v.get("ref_id"))[:8])
                  for k, v in (ib.get("years") or {}).items()], ("0", '#,##0.0', '#,##0.0', '#,##0.0'))
         g.block("Plant at the band")

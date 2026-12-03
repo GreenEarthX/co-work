@@ -30,7 +30,8 @@ FIXED_OPEX_FACTORS = {
     "operating_supplies": (0.009, "x ISBL"),
     "general_plant_overhead": (0.65, "x (labour + supervision + direct salary overhead)"),
     "working_capital": (0.15, "x fixed capital"),
-    "working_capital_interest": (0.0, "x working capital (OpenPyTEA 3.1: none by default; 3.0 charged the discount rate)"),
+    # the version note is added by the renderer from the run's STORED engine version (tea_display)
+    "working_capital_interest": (0.0, "x working capital"),
     "patents_royalties": (0.02, "x cash cost of production"),
     "distribution_selling": (0.02, "x cash cost of production"),
     "rnd": (0.03, "x cash cost of production"),
@@ -57,6 +58,14 @@ def quote_config(req: TEAComputeRequest, target_year: int) -> tuple[dict, list]:
     unknown = sorted(set(q.fixed_opex_components) - set(_component_keys()))
     if unknown:
         raise ValueError(f"unknown fixed_opex_components: {unknown}")
+    if q.de_factor is not None and not (q.de_factor_basis or "").strip():
+        raise ValueError("de_factor needs its basis (de_factor_basis).")
+    orphan = sorted(set(q.fixed_opex_basis) - set(q.fixed_opex_components))
+    if orphan:
+        raise ValueError(f"fixed_opex_basis names components with no value: {orphan}")
+    blank = sorted(k for k, v in q.fixed_opex_basis.items() if not str(v or "").strip())
+    if blank:
+        raise ValueError(f"fixed_opex_basis is blank for: {blank}")
     # Each quote escalates from its own price year to the cost base through the series in force
     # for this run (published CEPCI plus the approved forward years, escalation.request_scope).
     eq_data = [{"name": e.name, "param": 0.0, "process_type": req.plant_process_type,
@@ -77,7 +86,8 @@ def quote_config(req: TEAComputeRequest, target_year: int) -> tuple[dict, list]:
         "plant_utilization": a.capacity_factor,
         "project_lifetime": a.project_life_years,
         "fixed_capital_factors": {"contingency": q.contingency,
-                                  **({"osbl": q.osbl_factor} if q.osbl_factor is not None else {})},
+                                  **({"osbl": q.osbl_factor} if q.osbl_factor is not None else {}),
+                                  **({"de": q.de_factor} if q.de_factor is not None else {})},
         "operators_hired": q.operators_hired,
         "operator_hourly_rate": q.operator_hourly_rate,
         "fixed_opex_components": dict(q.fixed_opex_components),
@@ -86,7 +96,29 @@ def quote_config(req: TEAComputeRequest, target_year: int) -> tuple[dict, list]:
         "plant_products": {req.fuel_id.lower(): {"production": _kg_per_day(req)}},
         "equipment": eq_data,
     }
+    check_config_keys(config)
     return config, [Equipment(**d) for d in eq_data]
+
+
+# The config dicts OpenPyTEA merges key by key: an unknown key is IGNORED by the library and the
+# component falls back to its default (a misspelt "osbl_factor" would quietly add 30% of ISBL).
+_TYPED_SECTIONS = {"fixed_capital_factors": "FixedCapitalFactors",
+                   "fixed_capital_components": "FixedCapitalComponents",
+                   "fixed_opex_factors": "FixedOpexFactors",
+                   "fixed_opex_components": "FixedOpexComponents"}
+
+
+def check_config_keys(config: dict) -> None:
+    """Every key we send in a typed section must be one the INSTALLED OpenPyTEA declares
+    (read from its own TypedDicts, not from documentation). Refused, never ignored (24 Nov 2026)."""
+    from openpytea import plant as op_plant
+    for section, type_name in _TYPED_SECTIONS.items():
+        given = config.get(section) or {}
+        allowed = set(getattr(op_plant, type_name).__annotations__)
+        unknown = sorted(set(given) - allowed)
+        if unknown:
+            raise ValueError(f"OpenPyTEA {section} has no key {unknown}; the installed library accepts "
+                             f"{sorted(allowed)}. Refused rather than ignored: the default would apply silently.")
 
 
 def _kg_per_day(req: TEAComputeRequest) -> float:
@@ -199,7 +231,13 @@ def feedstock_balance(req: TEAComputeRequest) -> list[dict]:
             bought_t = bought.consumption * per_t * 365.0 * req.assumptions.capacity_factor
             row["purchased_t_per_year"] = round(bought_t, 1)
         total = supplied + (bought_t or 0.0)
-        if bought is not None and total + 1e-6 >= required:
+        if bought is not None and on_site is not None and supplied + 1e-6 >= required:
+            # On-site supply alone covers the need, yet a purchase is stated (JML, 26 Nov 2026): a
+            # typing mistake, refused by refuse_purchases_covered_on_site before any pricing.
+            row["status"] = "PURCHASE_NOT_NEEDED"
+            row["surplus_t_per_year"] = round(supplied - required, 1)
+            row["detail"] = "Made on site in full at this run time, yet also bought."
+        elif bought is not None and total + 1e-6 >= required:
             row["status"] = "COVERED_WITH_PURCHASE" if on_site else "PURCHASED"
             row["surplus_t_per_year"] = round(total - required, 1)
         elif bought is not None:
@@ -219,3 +257,26 @@ def feedstock_balance(req: TEAComputeRequest) -> list[dict]:
             row["surplus_t_per_year"] = round(supplied - required, 1)
         out.append(row)
     return out
+
+
+def refuse_purchases_covered_on_site(req: TEAComputeRequest) -> None:
+    """Refuse a run that buys a feedstock its on-site supply covers in full (JML, 26 Nov 2026).
+
+    It can only be a typing mistake - an on-site figure at full rating rather than at the run time,
+    or a purchase left from an earlier plan - and pricing it would add a cost the plant does not
+    have. The message names the stream and the three figures so the person can correct the input.
+    """
+    if req.quote_plant is None:
+        return
+    wrong = [r for r in feedstock_balance(req) if r.get("status") == "PURCHASE_NOT_NEEDED"]
+    if not wrong:
+        return
+    parts = []
+    for r in wrong:
+        b = req.quote_plant.variable_opex[r["feedstock"]]
+        parts.append(
+            f"{r['feedstock']}: made on site {r['on_site_t_per_year']:,.0f} t/yr ({r['on_site_basis']}) covers the "
+            f"{r['required_t_per_year']:,.0f} t/yr required at {req.assumptions.capacity_factor:.0%} run time, yet "
+            f"{r['purchased_t_per_year']:,.0f} t/yr is also bought ({b.consumption:g} {b.unit})")
+    raise ValueError("PURCHASE_NOT_NEEDED: " + "; ".join(parts) + ". This looks like a typing mistake: check that "
+                     "the on-site figure is stated at the plant's run time, or remove the purchase. Nothing was priced.")

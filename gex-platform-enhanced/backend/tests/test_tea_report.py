@@ -39,12 +39,12 @@ def test_the_reference_is_fixed_by_the_stored_figures_not_by_the_review():
 def test_inputs_unchanged_only_when_every_check_is_the_same():
     s = tr.inputs_status(BASE, CBS, {"fwd2026": "approved", "fx1": "approved"}, "3.1.0")
     assert s["unchanged"] is True and {c["result"] for c in s["checks"]} == {"SAME"}
-    assert [c["check"] for c in s["checks"]] == ["cost basis", "CEPCI forward 2026", "FX benchmark", "engine"]
+    assert [c["check"] for c in s["checks"]] == ["cost basis", "FX benchmark", "GEX index forward 2026", "engine"]
 
 
 @pytest.mark.parametrize("cbs, states, engine, check", [
     (CBS + [{"version_id": "cb3", "version_number": 3}], {"fwd2026": "approved", "fx1": "approved"}, "3.1.0", "cost basis"),
-    (CBS, {"fwd2026": "superseded", "fx1": "approved"}, "3.1.0", "CEPCI forward 2026"),
+    (CBS, {"fwd2026": "superseded", "fx1": "approved"}, "3.1.0", "GEX index forward 2026"),
     (CBS, {"fwd2026": "approved", "fx1": "approved"}, "3.2.3", "engine"),
 ])
 def test_each_change_is_named(cbs, states, engine, check):

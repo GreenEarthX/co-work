@@ -2,14 +2,15 @@
 /**
  * What the Gabillon two-factor model runs on (JML, 20 Nov 2026), read only:
  *   · the parameters per molecule, as the PF engine holds them (GET /api/v1/pricing/params/{m});
- *   · the CEPCI forward rows (the Gabillon P-forward of the cost index) with their state.
- * Nothing is edited here. A CEPCI forward row is approved on the GEX console's
+ *   · the GEX index forward rows (the Gabillon P-forward of the cost index) with their state.
+ * Nothing is edited here. A GEX index forward row is approved on the GEX console's
  * "Reference values awaiting approval"; a calibration is made on Pricing Curves (Gabillon).
  * Reads GET /api/v1/gex-console/gabillon (GEX staff only, 403 otherwise).
  */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { cisoCall } from '@/features/ciso/cisoApi'
+import { CepciHistoryPanel } from './CepciHistoryPanel'
 import { foot, label, nf, statusLine, td, tdr, th, thr } from '@/lib/houseStyle'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -36,9 +37,9 @@ export function GabillonParametersPage() {
         <div className={statusLine}>
           <span>PF engine</span><span>·</span><span>{mols.length} molecules</span><span>·</span>
           <span>{mols.filter(x => x.calibration_status === 'SEED').length} SEED</span><span>·</span>
-          <span>{(d.cepci_forward ?? []).filter((r: any) => r.state === 'approved').length} CEPCI forward rows approved</span><span>·</span>
+          <span>{(d.cepci_forward ?? []).filter((r: any) => r.state === 'approved').length} GEX index forward rows approved</span><span>·</span>
           <span>read only</span>
-          <span className="ml-auto font-sans"><Link className="underline" to="/gex-console">GEX console</Link> · <Link className="underline" to="/ciso-pricing">Calibrate (Pricing Curves)</Link></span>
+          <span className="ml-auto font-sans"><Link className="underline" to="/gex-console">GEX console</Link> · <Link className="underline" to="/ciso-pricing">Calibrate (Pricing Curves)</Link> · <a className="underline" href="#cepci-history">CEPCI history</a></span>
         </div>
       </div>
       {d.engine_error && <p className="text-xs text-red-800">The PF engine did not answer: {d.engine_error}</p>}
@@ -59,7 +60,29 @@ export function GabillonParametersPage() {
         </div>
       </section>
       <section>
-        <div className={label}>CEPCI forward · Gabillon P-forward of the cost index (reference registry)</div>
+        <div className={label}>
+          Cost indices GEX holds (migration 136) · a forward's key names its index and period
+        </div>
+        <table className="w-full text-xs" data-testid="cost-indices">
+          <thead><tr><th className={th}>Code</th><th className={th}>Index</th><th className={th}>Publisher</th>
+            <th className={th}>Basis</th><th className={th}>Region</th><th className={th}>Frequency</th>
+            <th className={thr}>Observations</th><th className={th}>Covers</th><th className={th}>State</th>
+            <th className={th}>Licence</th></tr></thead>
+          <tbody>{(d.cost_indices ?? []).map((r: any) => <tr key={r.index_code}>
+            <td className={`${td} font-mono`}>{r.index_code}</td><td className={td}>{r.label}</td>
+            <td className={td}>{r.publisher}</td><td className={td}>{r.basis}</td>
+            <td className={td}>{r.region}</td><td className={td}>{r.frequency}</td>
+            <td className={tdr}>{nf(r.observations, 0)}</td>
+            <td className={td}>{r.first_period && r.last_period ? `${r.first_period}–${r.last_period}` : '—'}</td>
+            <td className={`${td} font-mono text-[10px] uppercase`}>{r.state}</td>
+            <td className={`${td} text-[10px]`}>{r.licence}</td></tr>)}</tbody>
+        </table>
+        {(d.cost_indices ?? []).length === 0 && (
+          <p className="text-xs text-slate-500">No cost index is registered.</p>
+        )}
+      </section>
+      <section>
+        <div className={label}>GEX index forward · Gabillon P-forward of the cost index (reference registry; measured years keep the CEPCI name)</div>
         <table className="w-full text-xs" data-testid="cepci-forward-rows">
           <thead><tr><th className={th}>Key</th><th className={thr}>5%</th><th className={thr}>Expected</th><th className={thr}>95%</th>
             <th className={th}>State</th><th className={th}>Proposed</th><th className={th}>Approved</th><th className={th}>Source</th><th className={th}>Row</th></tr></thead>
@@ -71,6 +94,7 @@ export function GabillonParametersPage() {
             <td className={td}>{r.source_name}</td><td className={`${td} font-mono`}>{String(r.ref_id).slice(0, 8)}</td></tr>)}</tbody>
         </table>
       </section>
+      <div id="cepci-history"><CepciHistoryPanel /></div>
       <ul className={`${foot} list-disc pl-4`}>{(d.notes ?? []).map((n: string) => <li key={n}>{n}</li>)}</ul>
     </div>
   )

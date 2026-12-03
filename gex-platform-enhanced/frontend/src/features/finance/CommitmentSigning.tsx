@@ -13,6 +13,7 @@
  * in that name. The project is the selected one; the payload starts empty.
  */
 import { useState } from 'react'
+import { formatTime } from './teaDisplay'
 import { useSelectedProject } from '@/contexts/ProjectContext'
 import { FileSignature, CheckCircle, AlertCircle, Lock } from 'lucide-react'
 import { commitmentsAPI } from '@/api'
@@ -110,7 +111,7 @@ export function CommitmentSigning() {
               { label: 'Commitment ID', value: result.commitment_id },
               { label: 'Action Type', value: result.action_type },
               { label: 'Status', value: result.status },
-              { label: 'Signed at', value: new Date(result.initiator_timestamp).toLocaleString() },
+              { label: 'Signed at', value: formatTime(result.initiator_timestamp) },
             ].map(({ label, value }) => (
               <div key={label} className="flex gap-3">
                 <span className="text-gray-500 w-36 shrink-0">{label}:</span>

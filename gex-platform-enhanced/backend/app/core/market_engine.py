@@ -222,7 +222,7 @@ def _move_token(conn, trail: _Trail, token_id: str, expected: set[str], target: 
 
 # ── listings (anonymised) ───────────────────────────────────────────────────
 
-OFFER_LISTING_FIELDS = ("id", "molecule", "volume_mtpd", "price_eur_kg", "delivery_start",
+OFFER_LISTING_FIELDS = ("id", "molecule", "volume_mtpd", "price_eur_kg", "currency", "delivery_start",
                         "delivery_end", "delivery_type", "delivery_basis", "price_basis",
                         "certification_pathway_required", "min_order_kg", "esg_tier", "created_at",
                         # D-C (JML 2026-11-14): origin by country, the named place and Incoterm, the
@@ -230,7 +230,7 @@ OFFER_LISTING_FIELDS = ("id", "molecule", "volume_mtpd", "price_eur_kg", "delive
                         # with the evidence status of each claim. Never the company, site or contact.
                         "offer_type", "valid_until", "incoterm", "named_place", "shipment_point",
                         "production_country", "seller_role", "seller_vetting", "product")
-RFQ_LISTING_FIELDS = ("id", "molecule", "volume_mtpd", "max_price_eur_kg", "delivery_start",
+RFQ_LISTING_FIELDS = ("id", "molecule", "volume_mtpd", "max_price_eur_kg", "currency", "delivery_start",
                       "delivery_end", "compliance_requirements", "created_at",
                       "requirements", "valid_until", "buyer_role", "buyer_vetting")
 # Never in a listing: company, project, capacity, token, location, names, contacts.
@@ -391,9 +391,18 @@ def _day(v):
     return _date.fromisoformat(str(v)[:10])
 
 
+def market_currency(value: Optional[str], default: str = "EUR") -> str:
+    """A listing's, RFQ's or settlement's currency (D1, JML 29 Nov 2026): an ISO code, never converted. The
+    `price_eur_kg` field names are historical: the price is per kg in this currency."""
+    ccy = str(value or default).strip().upper()
+    if not (len(ccy) == 3 and ccy.isalpha()):
+        _refuse(422, "CURRENCY", "State the currency as a three-letter ISO code (e.g. USD).")
+    return ccy
+
+
 def market_terms(conn, *, molecule: str, volume_mtpd, price_eur_kg, delivery_start, delivery_end,
                  quality: Optional[dict] = None, clauses: Optional[list] = None,
-                 seller_cp: Optional[str] = None, buyer_cp: Optional[str] = None):
+                 seller_cp: Optional[str] = None, buyer_cp: Optional[str] = None, currency: str = "EUR"):
     """The market's terms in the terms model: a physical product leg (seller ->
     buyer) and, when there is a price, a fixed-price payment leg (buyer -> seller),
     one flow per delivery month. Volume is t/day × days; €/kg × 1000 per tonne;
@@ -425,7 +434,7 @@ def market_terms(conn, *, molecule: str, volume_mtpd, price_eur_kg, delivery_sta
     if payment:
         legs.append({"seq": 2, "leg_role": "payment", "payer": buyer_cp, "receiver": seller_cp, "flows": payment})
     return TermsIn.model_validate({"settlement": "physical", "commodity": code, "quality_spec": quality or {},
-                                   "currency": "EUR", "legs": legs,
+                                   "currency": market_currency(currency), "legs": legs,
                                    "clauses": [{"seq": n, **c} for n, c in enumerate(clauses or [], start=1)]})
 
 
@@ -452,7 +461,7 @@ def _terms_summary(conn, terms_id: str) -> dict:
     return {"molecule": (t or {}).get("market_molecule"), "volume_mtpd": float(total / days) if days else None,
             "price_eur_kg": float(priced[0].unit_price / 1000) if priced else None,
             "delivery_start": start.isoformat() if start else None, "delivery_end": end.isoformat() if end else None,
-            "quality": terms.quality_spec, "attrs": attrs}
+            "quality": terms.quality_spec, "attrs": attrs, "currency": str(terms.currency).upper()}
 
 
 def _badges(conn, company_id: Optional[str]) -> dict:
@@ -497,7 +506,7 @@ def _listing(conn, o: dict) -> dict:
         state = "SETTLED"
     a = s["attrs"]
     return {"id": str(o["id"]), "token_id": o.get("token_id"), "molecule": s["molecule"],
-            "volume_mtpd": s["volume_mtpd"], "price_eur_kg": s["price_eur_kg"],
+            "volume_mtpd": s["volume_mtpd"], "price_eur_kg": s["price_eur_kg"], "currency": s["currency"],
             "delivery_start": s["delivery_start"], "delivery_end": s["delivery_end"], "location": o.get("location"),
             "status": LISTING_STATUS.get(o["status"], "expired"), "listing_state": state,
             "offer_type": o["order_type"], "correlation_id": o.get("correlation_id"),
@@ -536,7 +545,7 @@ def _rfq(conn, r: dict) -> dict:
     s = _terms_summary(conn, str(r["terms_id"]))
     return {"id": str(r["id"]), "buyer_company_id": _company_of(conn, r["requester_id"]),
             "created_by": r.get("created_by_user"), "molecule": s["molecule"], "volume_mtpd": s["volume_mtpd"],
-            "max_price_eur_kg": s["price_eur_kg"], "delivery_start": s["delivery_start"],
+            "max_price_eur_kg": s["price_eur_kg"], "currency": s["currency"], "delivery_start": s["delivery_start"],
             "delivery_end": s["delivery_end"], "location": r.get("location"), "buyer_name": r.get("buyer_name"),
             "buyer_contact": r.get("buyer_contact"),
             "compliance_requirements": r.get("compliance_requirements") or [],
@@ -580,9 +589,11 @@ def create_listing(party: Party, token: dict, *, volume_mtpd: float, price_eur_k
                    price_basis: Optional[str] = None, certification_pathway_required: Optional[str] = None,
                    min_order_kg: Optional[float] = None, esg_tier: Optional[str] = None,
                    open_now: bool = False, incoterm: Optional[str] = None, named_place: Optional[str] = None,
-                   shipment_point: Optional[str] = None, valid_until: Optional[str] = None) -> dict:
+                   shipment_point: Optional[str] = None, valid_until: Optional[str] = None,
+                   currency: Optional[str] = None) -> dict:
     """A draft listing (a firm SELL order) of the caller's own token. The caller has
-    already been checked as the token's project owner (marketplace route)."""
+    already been checked as the token's project owner (marketplace route). Its currency is the one stated,
+    else the project's evaluation basis currency (alembic 134), else EUR."""
     from decimal import Decimal
 
     from app.trading_book import record
@@ -618,8 +629,15 @@ def create_listing(party: Party, token: dict, *, volume_mtpd: float, price_eur_k
             clauses.append({"clause_type": "delivery", "attrs": delivery})
         if price_basis:
             clauses.append({"clause_type": "price", "attrs": {"price_basis": price_basis}})
+        if currency is None:
+            from app.core import evaluation_basis as eb
+            pid = token.get("capacity_project_id") or (_row(conn, "SELECT project_id FROM capacities WHERE id = ?",
+                                                            (token.get("capacity_id"),)) or {}).get("project_id")
+            basis = eb.current(pid, party.company_id) if pid else None
+            currency = (basis or {}).get("currency")
         terms = market_terms(conn, molecule=token["molecule"], volume_mtpd=volume_mtpd, price_eur_kg=price_eur_kg,
-                             delivery_start=delivery_start, delivery_end=delivery_end, quality=quality, clauses=clauses)
+                             delivery_start=delivery_start, delivery_end=delivery_end, quality=quality, clauses=clauses,
+                             currency=market_currency(currency))
         from app.trading_book import validation
 
         failed = validation.validate(terms, "order")
@@ -866,7 +884,8 @@ def create_rfq(party: Party, *, molecule: str, volume_mtpd: float, delivery_star
                delivery_end: str, max_price_eur_kg: Optional[float] = None,
                location: Optional[str] = None, buyer_contact: Optional[str] = None,
                compliance_requirements: Optional[list] = None, status: str = "open",
-               requirements: Optional[dict] = None, valid_until: Optional[str] = None) -> dict:
+               requirements: Optional[dict] = None, valid_until: Optional[str] = None,
+               currency: Optional[str] = None) -> dict:
     from app.trading_book import record, validation
 
     _trader(party)
@@ -888,7 +907,7 @@ def create_rfq(party: Party, *, molecule: str, volume_mtpd: float, delivery_star
     conn, trail = _conn(), _Trail(party)
     try:
         terms = market_terms(conn, molecule=molecule, volume_mtpd=volume_mtpd, price_eur_kg=max_price_eur_kg,
-                             delivery_start=delivery_start, delivery_end=delivery_end)
+                             delivery_start=delivery_start, delivery_end=delivery_end, currency=market_currency(currency))
         failed = validation.validate(terms, "rfq")
         if failed:
             _refuse(422, "TERMS_INVALID", "The RFQ's terms break rules " + ", ".join(failed) + ".")
@@ -994,6 +1013,7 @@ def _match(conn, p: dict) -> dict:
         accepted["buyer" if proposer == seller else "seller"] = (closed["actor_id"], _iso(closed["at"]))
     return {"id": str(p["id"]), "offer_id": str(p["listing_order_id"]), "rfq_id": str(p["rfq_id"]),
             "match_score": p.get("match_score"), "volume_mtpd": s["volume_mtpd"], "price_eur_kg": s["price_eur_kg"],
+            "currency": s["currency"],
             "status": status, "created_at": _iso(p["created_at"]), "project_id": listing["capacity_project_id"],
             "token_id": listing["token_id"], "seller_company_id": seller, "buyer_company_id": buyer,
             "molecule": s["molecule"], "delivery_start": s["delivery_start"], "delivery_end": s["delivery_end"],
@@ -1079,11 +1099,14 @@ def create_match(party: Party, offer_id: str, rfq_id: str, *, delivery_terms: Op
                 free["attrs"].update(typed)
             else:
                 clauses.insert(0, {"clause_type": "delivery", "attrs": typed})
+        if o.get("currency") != rfq.get("currency"):
+            _refuse(409, "CURRENCY_MISMATCH", f"The listing is priced in {o.get('currency')}; the RFQ is in "
+                                              f"{rfq.get('currency')}. GEX converts nothing.")
         terms = market_terms(conn, molecule=o["molecule"], volume_mtpd=min(o["volume_mtpd"], rfq["volume_mtpd"]),
                              price_eur_kg=o["price_eur_kg"], delivery_start=max(o["delivery_start"], rfq["delivery_start"]),
                              delivery_end=min(o["delivery_end"], rfq["delivery_end"]),
                              quality=_terms_summary(conn, str(_listing_by_id(conn, offer_id)["terms_id"]))["quality"],
-                             clauses=clauses)
+                             clauses=clauses, currency=o["currency"])
         failed = validation.validate(terms, "order")
         if failed:
             _refuse(409, "TERMS_INVALID", "The proposed terms break rules " + ", ".join(failed) + ".")
@@ -1309,7 +1332,7 @@ def my_contracts(party: Party) -> list[dict]:
 # ── settlement: the cash leg, and the token's title ─────────────────────────
 
 def create_settlement(party: Party, contract_id: str, *, settlement_type: str, volume_kg: float,
-                      settlement_date: Optional[str] = None, currency: str = "EUR") -> dict:
+                      settlement_date: Optional[str] = None, currency: Optional[str] = None) -> dict:
     """Everything except the quantity comes from the contract — nothing is typed twice."""
     from app.api.v1.settlement_events import SettlementType, _hash_settlement, _log_event
 
@@ -1327,6 +1350,10 @@ def create_settlement(party: Party, contract_id: str, *, settlement_type: str, v
             _refuse(409, "CONTRACT_NOT_CONFIRMED",
                     f"The contract is {c['status']}: both parties confirm it before anything is settled.")
         settlement_id, now = str(uuid.uuid4()), _now()
+        contract_ccy = market_currency(c.get("currency"))
+        if currency is not None and market_currency(currency) != contract_ccy:
+            _refuse(422, "CURRENCY_MISMATCH", f"The contract is in {contract_ccy}; a settlement of it is too.")
+        currency = contract_ccy
         total = round(volume_kg * (c["price_eur_kg"] or 0), 2)
         audit_hash = _hash_settlement({"settlement_id": settlement_id, "contract_id": contract_id,
                                        "token_id": c["token_id"], "volume_kg": volume_kg,

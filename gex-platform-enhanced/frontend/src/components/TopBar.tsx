@@ -91,6 +91,15 @@ export function TopBar() {
           >
             {role.company_name}
           </span>
+          {role.company_notice && (
+            <span
+              data-testid="company-notice"
+              className="max-w-[16rem] text-[11px] font-semibold leading-tight px-2 py-1 rounded border flex-shrink"
+              style={{ color: "#92400e", background: "#fffbeb", borderColor: "#fcd34d" }}
+            >
+              {role.company_notice}
+            </span>
+          )}
 
           {/* Divider */}
           <span

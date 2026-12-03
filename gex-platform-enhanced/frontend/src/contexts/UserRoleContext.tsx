@@ -25,6 +25,8 @@ export interface UserRole {
   user_title?: string;
   /** Optional URL for the company logo shown in TopBar */
   company_logo_url?: string;
+  /** A notice GEX staff set on the organisation (alembic 131), shown with its name, e.g. an illustrative demo account */
+  company_notice?: string | null;
   // ── Prosumer / trade attributes (Phase 3) ──
   /** Capabilities this entity holds — prosumers have multiple (e.g. OFFTAKE + PRODUCE + SELL) */
   capabilities?: TradeCapability[];

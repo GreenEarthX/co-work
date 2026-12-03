@@ -75,8 +75,8 @@ describe('FundingSummary', () => {
       notes: [],
     }
     render(<FundingSummary f={f} />)
-    expect(screen.getByText(/Total project cost at least €315M/)).toBeInTheDocument()
-    expect(screen.getByText(/remaining funding need at least €225M/)).toBeInTheDocument()
+    expect(screen.getByText(/Total project cost at least EUR 315M/)).toBeInTheDocument()
+    expect(screen.getByText(/remaining funding need at least EUR 225M/)).toBeInTheDocument()
     expect(screen.getByText(/Conditional, not counted: DFI loan/)).toBeInTheDocument()
     expect(screen.getByText(/Pipeline, outside this plan/)).toBeInTheDocument()
     expect(screen.getByText(/set by Senior bank debt/)).toBeInTheDocument()

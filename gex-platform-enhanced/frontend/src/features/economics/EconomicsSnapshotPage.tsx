@@ -11,6 +11,7 @@
 //
 // Doctrine: slate-only, square corners, mono labels, colour = state.
 import { useEffect, useState } from 'react'
+import { personLabel } from '@/features/finance/teaDisplay'
 import { useParams } from 'react-router-dom'
 
 import {
@@ -95,8 +96,9 @@ function Approved({ data }: { data: EconomicsSnapshot }) {
         <Label>Approved claim</Label>
         <dl className="mt-2 grid grid-cols-1 gap-x-8 gap-y-1 text-sm sm:grid-cols-2">
           <div className="flex justify-between gap-4">
-            <dt className="text-slate-500">Approved by</dt>
-            <dd className="text-slate-900">{claim.approved_by ?? '—'}</dd>
+            <dt className="text-slate-500">Reviewed by</dt>
+            <dd className="text-slate-900">{personLabel(data.people, claim.approved_by)}
+              {claim.review_basis ? ` (${claim.review_basis.toLowerCase().replace('_', ' ')})` : ''}</dd>
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-slate-500">Claim</dt>
@@ -188,14 +190,14 @@ export default function EconomicsSnapshotPage() {
       {state?.kind === 'approved' && <Approved data={state.data} />}
 
       {state?.kind === 'not-approved' && (
-        <Notice title="Not approved">
+        <Notice title="Awaiting independent review">
           <p>{state.message}</p>
           <p className="mt-2 font-mono text-xs text-amber-700">
             claim {state.claimId ?? '—'} · state {state.state ?? 'unknown'}
           </p>
           <p className="mt-2 text-xs text-slate-500">
-            Figures are withheld until IE/CFO approval: a provisional run is not the
-            basis anyone should read as this project's economics.
+            Figures are withheld until an appointed independent engineer reviews the run: a provisional
+            run is not the basis anyone should read as this project's economics.
           </p>
         </Notice>
       )}
@@ -209,7 +211,7 @@ export default function EconomicsSnapshotPage() {
 
       {state?.kind === 'forbidden' && (
         <Notice title="No access">
-          You do not have a finance entitlement for this project.
+          Verify your rights and permissions status.
         </Notice>
       )}
 

@@ -97,13 +97,28 @@ def cost_basis_hash(req: TEAComputeRequest) -> str:
     if not _stub_allowed():
         from tea_engine import escalation as _e
         _esc = {"provider": _e.active_provider().name, "target_year": _e.request_target_year(req)}
-    blob = json.dumps({"request": req.model_dump(),
+    blob = json.dumps({"request": _hashed_request(req),
                        "engine": engine_name(),
                        "engine_version": _engine_version(),
                        "correlation_set": (None if _stub_allowed() else _set_hash()),
                        "escalation": _esc},
                       sort_keys=True, default=str).encode()
     return "sha256:" + hashlib.sha256(blob).hexdigest()[:24]
+
+
+# Quote-plant fields added after runs were stored (E3, 27 Nov 2026). Left out of the hash while
+# unset, so a request that states none hashes exactly as it did before they existed.
+_LATER_QUOTE_FIELDS = {"de_factor": None, "de_factor_basis": None, "fixed_opex_basis": {}}
+
+
+def _hashed_request(req: TEAComputeRequest) -> dict:
+    d = req.model_dump()
+    q = d.get("quote_plant")
+    if isinstance(q, dict):
+        for k, unset in _LATER_QUOTE_FIELDS.items():
+            if q.get(k) == unset:
+                q.pop(k, None)
+    return d
 
 
 def _ensure_runnable() -> None:
@@ -433,9 +448,19 @@ def breakdown(plant, req: TEAComputeRequest) -> dict:
         "fixed_opex": {"components": fixed, "total": fixed_total},
         "per_kg": per_kg,
         "years": years,
+        "escalation": _escalation_record(req, plant),
         "note": ("Pre-tax, unfinanced: the discount rate is the only cost of money, there is no debt and "
                  "no tax. NPV, IRR and payback are not computed here: returns come from the financing case."),
     }
+
+
+def _escalation_record(req: TEAComputeRequest, plant) -> dict:
+    """Per-line escalation as applied (escalation.line_record); a failure is recorded, never fatal."""
+    from tea_engine import escalation
+    try:
+        return escalation.line_record(req, plant)
+    except Exception as exc:                            # pragma: no cover - recorded, not raised
+        return {"error": f"{type(exc).__name__}: {exc}"[:300]}
 
 
 def _quote_stub(req: TEAComputeRequest) -> tuple[float, float, float, dict]:
@@ -496,7 +521,9 @@ def run_tea(req: TEAComputeRequest) -> TEAResult:
 
 def _run_tea(req: TEAComputeRequest) -> TEAResult:
     from tea_engine import integrity
+    from tea_engine.compute.quote_plant import refuse_purchases_covered_on_site
     _ensure_runnable()
+    refuse_purchases_covered_on_site(req)             # a purchase on-site supply covers in full is a typing mistake
     cbh = cost_basis_hash(req)
     nameplate_t = _nameplate_t_per_year(req)   # G2: validates the unit up front (→ 422 on unknown)
     integrity.usd_to_base_rate((req.base_currency or "EUR").upper(), req.fx_usd_to_eur,
@@ -541,6 +568,13 @@ def _run_tea(req: TEAComputeRequest) -> TEAResult:
     if req.quote_plant is not None and req.quote_plant.osbl_factor is not None and not is_stub:
         defaults.append({"name": "quote.osbl_factor", "value": req.quote_plant.osbl_factor,
                          "basis": f"STATED: {req.quote_plant.osbl_factor_basis}"})
+    if req.quote_plant is not None and req.quote_plant.de_factor is not None and not is_stub:
+        defaults.append({"name": "quote.de_factor", "value": req.quote_plant.de_factor,
+                         "basis": f"STATED: {req.quote_plant.de_factor_basis}"})
+    if req.quote_plant is not None and not is_stub:
+        for k, basis in sorted(req.quote_plant.fixed_opex_basis.items()):
+            defaults.append({"name": f"quote.fixed_opex.{k}", "value": req.quote_plant.fixed_opex_components[k],
+                             "basis": f"STATED: {basis}"})
 
     # Co-product revenue credit — the plant sells diesel/naphtha/etc. alongside the
     # primary product. Credit it against OPEX so the TEA treats co-products the same
@@ -566,7 +600,8 @@ def _run_tea(req: TEAComputeRequest) -> TEAResult:
         governed_lcop_band=((req.lcop_band_low, req.lcop_band_high)
                             if req.lcop_band_low is not None
                             and req.lcop_band_high is not None else None),
-        governed_lcop_band_unit=req.lcop_band_unit)
+        governed_lcop_band_unit=req.lcop_band_unit,
+        currency=currency, usd_to_eur=req.fx_benchmark_usd_to_eur)
     plausibility = plausibility + integrity.scaling_flags(pf_meta)   # G4: extreme scale extrapolation
     input_provenance = integrity.classify_inputs(req.assumptions)
     if req.quote_plant is None:

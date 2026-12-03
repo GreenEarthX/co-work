@@ -46,11 +46,20 @@ describe('Market Discovery', () => {
   it('shows the anonymised listings the server returns and flags the caller\'s own', async () => {
     serve((url) => (url.includes('/listings/offers') ? { offers: [OFFER] } : { rfqs: [RFQ] }))
     render(<MemoryRouter><MarketDiscoveryPage /></MemoryRouter>)
-    expect(await screen.findByText('€6.10/kg')).toBeTruthy()
+    expect(await screen.findByText('EUR 6.10/kg')).toBeTruthy()
     expect(screen.getByText('12.5 gCO₂e/MJ')).toBeTruthy()
     expect(screen.getByText(/Supply — open listings \(1\)/)).toBeTruthy()
     expect(screen.getByText(/Demand — open RFQs \(1\)/)).toBeTruthy()
     expect(screen.getAllByText('yours')).toHaveLength(1)
+  })
+
+  it('shows each listing and RFQ in its own currency, never converted (D1)', async () => {
+    serve((url) => (url.includes('/listings/offers') ? { offers: [{ ...OFFER, price_eur_kg: 1.2, currency: 'USD' }] }
+      : { rfqs: [{ ...RFQ, max_price_eur_kg: 1.3, currency: 'USD' }] }))
+    render(<MemoryRouter><MarketDiscoveryPage /></MemoryRouter>)
+    expect(await screen.findByText('USD 1.20/kg')).toBeTruthy()
+    expect(screen.getByText('USD 1.30/kg')).toBeTruthy()
+    expect(screen.queryByText(/€/)).toBeNull()
   })
 
   it('proposes one of the caller\'s RFQs to a listing; GEX runs no matching', async () => {
@@ -112,6 +121,11 @@ describe('RFQs & Negotiation', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Create RFQ' }))
     // The molecule list is the server's (tb_commodity), not a constant in the page.
     expect(await screen.findByRole('option', { name: 'Ammonia' })).toBeTruthy()
+    // 27 Nov 2026: a volume such as 603 t/yr (1.6521 t/day) is accepted, not rounded by the browser's step
+    const volume = document.getElementById('rfq-volume') as HTMLInputElement
+    fireEvent.change(volume, { target: { value: '1.6521' } })
+    expect(volume.getAttribute('step')).toBe('any')
+    expect(volume.checkValidity()).toBe(true)
     fireEvent.change(screen.getByLabelText('Molecule'), { target: { value: 'H2' } })
     fireEvent.change(screen.getByLabelText('Volume (MTPD)'), { target: { value: '12' } })
     fireEvent.change(screen.getByLabelText('Delivery Start'), { target: { value: '2027-01-01' } })

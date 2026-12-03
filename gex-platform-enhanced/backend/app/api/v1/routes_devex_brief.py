@@ -135,8 +135,10 @@ def _share_row(row: dict) -> dict:
 def list_shares(project_id: str, request: Request):
     access = _manager(request, project_id)
     rows = ent.list_entitlements(project_id=access.project_id)
-    return {"project_id": access.project_id, "section_labels": SECTION_LABELS,
-            "shares": [_share_row(r) for r in rows if section_of(r["capability"])]}
+    shares = [_share_row(r) for r in rows if section_of(r["capability"])]
+    from app.core import tea_display        # people by name and organisation, never by id (P3.1)
+    return {"project_id": access.project_id, "section_labels": SECTION_LABELS, "shares": shares,
+            "people": tea_display.read_people([x["user_id"] for x in shares] + [x["granted_by"] for x in shares])}
 
 
 @router.post("/{project_id}/shares", status_code=201)

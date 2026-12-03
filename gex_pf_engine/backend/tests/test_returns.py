@@ -350,3 +350,36 @@ def test_api_answers_422_when_the_hurdle_cannot_be_computed(service_client):
     body = {k: v for k, v in BASE.items() if k != "cost_of_equity"}
     r = service_client.post("/api/v1/model/returns/calculate", json=body)
     assert r.status_code == 422 and "cost_of_equity" in r.json()["detail"]
+
+
+# ── Flow metrics for a series the caller holds (India demo E1, 27 Nov 2026) ─────────────────
+
+def test_flow_metrics_uses_the_engines_own_npv_and_irr(service_client):
+    from pf_engine.core.returns import irr, npv
+    flows = [-100.0, 30.0, 40.0, 50.0]
+    r = service_client.post("/api/v1/model/returns/flow-metrics", json={"flows": flows, "first_period": 1, "rate": 0.1})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["npv"] == pytest.approx(npv(0.1, flows, 1))
+    assert body["irr"] == pytest.approx(irr(flows, 1))
+    assert body["sign_changes"] == 1
+
+
+def test_flow_metrics_refuses_an_empty_series_or_an_impossible_rate(service_client):
+    assert service_client.post("/api/v1/model/returns/flow-metrics", json={"flows": [], "rate": 0.1}).status_code == 422
+    assert service_client.post("/api/v1/model/returns/flow-metrics", json={"flows": [1.0], "rate": 12}).status_code == 422
+
+
+def test_flow_metrics_values_pre_fid_flows_like_the_returns_model(service_client):
+    """A published case's flows start before FID (first_period < 0); the consolidated view sends them as they
+    are. The answer must equal compute_returns' own NPV of the same case (27 Nov 2026, India demo)."""
+    from pf_engine.core import returns as R
+    case = R.compute_returns(fci_eur=10e6, operating_years=10, revenue_y1_eur=2.5e6, opex_y1_eur=0.8e6, tax_rate=0.25,
+                             depreciation_years=10, pre_fid_spend_eur=[0.2e6, 0.3e6], cost_of_equity=0.1)
+    flows, first = case["flows"]["unlevered"], case["flows"]["first_period"]
+    assert first < 0
+    r = service_client.post("/api/v1/model/returns/flow-metrics", json={"flows": flows, "first_period": first, "rate": 0.1})
+    assert r.status_code == 200, r.text
+    assert abs(r.json()["npv"] - R.npv(0.1, flows, first)) < 1e-6
+    assert service_client.post("/api/v1/model/returns/flow-metrics",
+                               json={"flows": [1.0], "first_period": -51, "rate": 0.1}).status_code == 422

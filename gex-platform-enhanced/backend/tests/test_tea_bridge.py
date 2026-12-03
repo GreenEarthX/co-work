@@ -336,7 +336,9 @@ def test_monte_carlo_proxy_enforces_the_cfo_fx_gate(client):
 def test_monte_carlo_is_analysis_not_a_claim(client):
     """A Monte Carlo run creates or supersedes no base case."""
     assert client.post("/api/v1/tea/monte-carlo/P-MC2", json=_fx_body()).status_code == 200
-    assert client.get("/api/v1/tea/base-case/P-MC2").status_code == 404
+    # No base case to serve. P-MC2 is not a project this caller sees, so since 25 Nov 2026 the answer is
+    # 403 "Verify your rights and permissions status." rather than a 404 that confirms nothing exists.
+    assert client.get("/api/v1/tea/base-case/P-MC2").status_code in (403, 404)
 
 
 def test_missing_result_status_does_not_block(client, monkeypatch):

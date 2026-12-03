@@ -62,10 +62,51 @@ describe('loginErrorText', () => {
   })
 })
 
+// P3.3 (25 Nov 2026): the demo list is a development convenience. A production build shows no
+// list and carries no password; the accounts themselves stay in the database (docs/DEMO_ACCOUNTS.md).
 describe('LoginPage demo sign-ins', () => {
-  it('still fills demo1234 for the seeded demo accounts', () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules() })
+
+  it('lists the demo accounts in a development build and fills the shared password', async () => {
     const { container } = render(<MemoryRouter><LoginPage /></MemoryRouter>)
-    fireEvent.click(screen.getByText('Lisa Friedrich'))
+    fireEvent.click(await screen.findByText('Lisa Friedrich'))
+    expect(container.querySelector('input[type="email"]')).toHaveValue('lisa.friedrich@hamburgone.com')
     expect(container.querySelector('input[placeholder="••••••••"]')).toHaveValue('demo1234')
+  })
+
+  it('shows no list and no password in a production build', async () => {
+    vi.stubEnv('DEV', false)
+    vi.stubEnv('PROD', true)
+    vi.resetModules()
+    const { LoginPage: ProdLoginPage, SHOW_DEMO_ACCOUNTS } = await import('../LoginPage')
+    expect(SHOW_DEMO_ACCOUNTS).toBe(false)
+    const { container } = render(<MemoryRouter><ProdLoginPage /></MemoryRouter>)
+    expect(screen.getByText('Welcome back')).toBeInTheDocument()
+    expect(screen.queryByText('Demo Accounts')).toBeNull()
+    expect(screen.queryByText('Lisa Friedrich')).toBeNull()
+    expect(container.textContent).not.toMatch(/demo1234/)
+  })
+
+  it('a hosted TEST build with the flag lists the accounts but fills the email only', async () => {
+    vi.stubEnv('DEV', false)
+    vi.stubEnv('PROD', true)
+    vi.stubEnv('VITE_SHOW_DEMO_ACCOUNTS', 'true')
+    vi.resetModules()
+    const { LoginPage: TestLoginPage } = await import('../LoginPage')
+    const { container } = render(<MemoryRouter><TestLoginPage /></MemoryRouter>)
+    fireEvent.click(await screen.findByText('Lisa Friedrich'))
+    expect(container.querySelector('input[type="email"]')).toHaveValue('lisa.friedrich@hamburgone.com')
+    expect(container.querySelector('input[placeholder="••••••••"]')).toHaveValue('')
+    expect(container.textContent).not.toMatch(/demo1234/)
+  })
+
+  it('never quotes the password in a refusal', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('null', { status: 401 })))
+    const { container } = render(<MemoryRouter><LoginPage /></MemoryRouter>)
+    fireEvent.change(container.querySelector('input[type="email"]')!, { target: { value: 'someone@example.com' } })
+    fireEvent.change(container.querySelector('input[placeholder="••••••••"]')!, { target: { value: 'wrong passphrase' } })
+    fireEvent.click(container.querySelector('button[type="submit"]')!)
+    expect(await screen.findByText('Invalid credentials.')).toBeInTheDocument()
+    vi.unstubAllGlobals()
   })
 })

@@ -287,6 +287,10 @@ export const MENU_TABS: MenuTab[] = [
       // door — its roles (TP LOGISTICS, OFT/PROD OPERATIONS) are unioned in here.
       { id: 'capacity-logistics', path: '/capacity', label: 'Capacity & Logistics', section: 'MARKET DATA',
         visible_to: [PROD('COMMERCIAL'), PROD('OPERATIONS'), OFT('OPERATIONS'), TP('LOGISTICS')] },
+      // GreenMesh, read-only (India demo v4 Phase 4, D4): the attribute chain of a project and its subprojects as
+      // the records hold it. The server reads it for the project's owner, its delegate and its appointed engineer.
+      { id: 'greenmesh-attribute-chain', path: '/greenmesh', label: 'GreenMesh attribute chain', section: 'MARKET DATA',
+        visible_to: [PROD()] },
     ],
   },
 

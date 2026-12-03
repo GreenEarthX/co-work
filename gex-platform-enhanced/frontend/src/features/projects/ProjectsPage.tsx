@@ -22,6 +22,7 @@ import {
   blockingGates, decisionsGatedBy, gateName, gateShortId, humanise, type EngineReadout,
 } from "@/lib/engineReadout";
 import { submittedNote } from "@/lib/submittedNote";
+import { capacityText, capexText, declaredDiffers, declaredLine } from "@/lib/projectFigures";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -55,22 +56,7 @@ const PHASE_COLOR: Record<string, string> = {
   operating: "text-emerald-600 dark:text-emerald-400",
 };
 
-// Reference molecule prices (€/MT) — used for volume allocation estimates.
-const MOLECULE_PRICE: Record<string, number> = {
-  H2: 4500,
-  NH3: 650,
-  "e-Methanol": 850,
-  SAF: 2200,
-  "e-NG": 1100,
-  "e-Methane": 1100,
-  "e-NH3": 700,
-  HVO: 1800,
-  "e-Gasoline": 2000,
-  "e-LG": 1600,
-  "e-Naphtha": 900,
-};
 
-const NOT_RECORDED = "not recorded";
 
 // The screen that shows a project's state and what blocks the next one.
 const STATE_AND_BLOCKERS = "State & Blockers";
@@ -80,28 +66,6 @@ type LabelFn = (canonical: string | null | undefined) => string | null;
 
 // ─── Derivation helpers ──────────────────────────────────────────────────────
 
-const isCodStarted = (status: string) =>
-  status === "operating" || status === "commissioning";
-
-function volumeBreakdown(project: CustomerProject) {
-  const price = MOLECULE_PRICE[project.molecule] ?? 1000;
-  const annualOutput = project.capacity_mtpd * 365;
-  const tokeniseShare = 0.8;
-  const volumeToTokenise = Math.round(annualOutput * tokeniseShare);
-  const plantLife = 20;
-  // No CAPEX recorded → the coverage cannot be computed: null, not 0.
-  const capex = project.capex_eur;
-  const volumeCapexCoverage =
-    capex == null ? null : Math.round(capex / (price * plantLife));
-  const volumeForDeprecAndOpex =
-    capex == null ? null : Math.round((capex / plantLife + capex * 0.04) / price);
-  return {
-    annualOutput: Math.round(annualOutput),
-    volumeToTokenise,
-    volumeCapexCoverage,
-    volumeForDeprecAndOpex,
-  };
-}
 
 function resolveProjectDetailPath(
   kind: "molecule" | "phase" | "state" | "capacity" | "targetCod",
@@ -240,12 +204,6 @@ function riskFlagAction(project: CustomerProject, category: RiskCategory): Label
 
 // ─── Tiny display helpers ────────────────────────────────────────────────────
 
-function fmtShort(n: number): string {
-  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1)}B`;
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(0)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
-  return String(n);
-}
 
 /** Target COD as declared: MMM-YY for a date, "—" when none is recorded, and
  *  anything else (e.g. "2027-Q3") exactly as entered. `new Date("")` used to
@@ -305,7 +263,7 @@ function StateCell({ readout, stateLabel }: { readout: Readout; stateLabel: Labe
 // ─── Expand-in-place panel ────────────────────────────────────────────────────
 // Opens inline below the clicked row. Contains:
 //   (1) Next action, gates blocking the next state, risk flags
-//   (2) Capacity derivation (volumeBreakdown)
+//   (2) Plant figures, each with its source (lib/projectFigures)
 //   (3) Persona deep-links
 
 function ExpandPanel({
@@ -321,8 +279,6 @@ function ExpandPanel({
 }) {
   const phaseLabel = useVocabularyLabel("project_phase");
   const stateLabel = useVocabularyLabel("readiness");
-  const vb = volumeBreakdown(project);
-  const ops = isCodStarted(project.status);
   const r = readout.data;
   const openGates = r ? blockingGates(r) : [];
   const nextStep = engineNextStep(readout, stateLabel);
@@ -333,7 +289,7 @@ function ExpandPanel({
     { label: "Molecule", value: project.molecule, kind: "molecule" },
     { label: "Phase", value: phaseLabel(r?.project_phase) ?? "not recorded", kind: "phase" },
     { label: "State", value: r ? stateLabel(r.current_state) ?? r.current_state : "—", kind: "state" },
-    { label: "Capacity", value: `${project.capacity_mtpd} MTPD`, kind: "capacity" },
+    { label: "Capacity", value: capacityText(project), kind: "capacity" },
     { label: "Target COD", value: fmtCod(project.completion_date), kind: "targetCod" },
   ];
 
@@ -454,28 +410,16 @@ function ExpandPanel({
           )}
         </div>
 
-        {/* Capacity derivation */}
-        <div className="col-span-12 lg:col-span-5 space-y-1">
-          <SectionLabel>Capacity derivation</SectionLabel>
-          <KV label="Nameplate" value={`${project.capacity_mtpd} MTPD`} />
-          <KV label="Annual output" value={`${fmtShort(vb.annualOutput)} MT/y`} />
-          <KV label="To tokenise (80%)" value={`${fmtShort(vb.volumeToTokenise)} MT/y`} />
-          {!ops && (
-            <KV
-              label="Volume to cover CAPEX"
-              value={vb.volumeCapexCoverage == null ? NOT_RECORDED : `${fmtShort(vb.volumeCapexCoverage)} MT/y`}
-            />
+        {/* Plant figures: the chain's for the owner, else the record's, each with its source (JML, 24 Nov 2026) */}
+        <div className="col-span-12 lg:col-span-5 space-y-1" data-testid="plant-figures">
+          <SectionLabel>Plant figures</SectionLabel>
+          <KV label="Nameplate" value={capacityText(project)} />
+          <div className="text-[11px] text-[var(--text-muted)]">{project.capacity_source?.label ?? "source not stated"}</div>
+          <KV label="CAPEX" value={capexText(project)} />
+          <div className="text-[11px] text-[var(--text-muted)]">{project.capex_source?.label ?? "source not stated"}</div>
+          {declaredDiffers(project) && (
+            <div className="text-[11px] text-amber-800" data-testid="declared-differs">{declaredLine(project)}</div>
           )}
-          {ops && (
-            <KV
-              label="Cover deprec + OPEX"
-              value={vb.volumeForDeprecAndOpex == null ? NOT_RECORDED : `${fmtShort(vb.volumeForDeprecAndOpex)} MT/y`}
-            />
-          )}
-          <KV
-            label="CAPEX"
-            value={project.capex_eur == null ? NOT_RECORDED : `€${fmtShort(project.capex_eur)}`}
-          />
         </div>
       </div>
 
@@ -710,8 +654,10 @@ export function ProjectsPage() {
                   </span>
                   {project.disclosure ? (
                     <span className="block truncate text-[10px] text-[var(--text-muted)]"
-                      title={`Shared with you by ${project.owner_company || "the owner"}, read-only: ${project.disclosure.shared.join(", ")}`}>
-                      Shared with you, read-only: {project.disclosure.shared.join(" · ")}
+                      title={project.disclosure.basis === "appointment"
+                        ? `${project.owner_company || "The owner"}'s project; you are appointed as its reviewer: ${project.disclosure.shared.join(", ")}`
+                        : `Shared with you by ${project.owner_company || "the owner"}: ${project.disclosure.shared.join(", ")}`}>
+                      {project.disclosure.basis === "appointment" ? "" : "Shared with you: "}{project.disclosure.shared.join(" · ")}
                     </span>
                   ) : (
                     <span className="block truncate font-mono text-[10px] text-[var(--text-muted)]">

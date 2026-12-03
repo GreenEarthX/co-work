@@ -165,9 +165,13 @@ LINES = [{"line_ref": "C01", "kind": "CATALOGUE", "catalogue_id": "PEM_ELEC_120M
           "installed_cost_eur": 3_200_000, "price_year": 2024, "annual_om_eur": 40_000, "annual_power_mwh": 0,
           "source": "TEST tank quote TQ-2"}]
 FEEDS = [{"stream": "hydrogen", "on_site_t_per_year": 11_000, "on_site_basis": "PEM 120 MW at 60% run time"},
-         {"stream": "co2", "on_site_t_per_year": 50_000, "on_site_basis": "capture unit rating",
-          "purchase_unit": "t/day", "consumption_per_day": 45, "price_eur_per_unit": 208,
-          "price_source": "registry co2_feedstock_price DE (proposed re-approval)"}]
+         # CO2 stated at the plant's run time like hydrogen (26 Nov 2026): the capture unit's 50,000 t/yr
+         # rating at 60% gives 30,000 t/yr; the 11,250 t/yr shortfall (41,250 required) is bought:
+         # 11,250 / (365 x 0.6) = 51.37 t/day. Before, 50,000 t/yr was stated at full rating, which
+         # covered the need in full while 45 t/day were still bought.
+         {"stream": "co2", "on_site_t_per_year": 30_000, "on_site_basis": "capture unit rating 50,000 t/yr at 60% run time",
+          "purchase_unit": "t/day", "consumption_per_day": 51.37, "price_eur_per_unit": 208,
+          "price_source": "registry co2_feedstock_price DE"}]
 FIN = {"financing.debt_eur": 160e6, "financing.interest_rate": "6.5%", "financing.debt_tenor_years": 15,
        "financing.grant_eur": 20e6}
 STACK = [{"name": "Innovation grant", "type": "GRANT", "amount_eur": 20e6, "status": "APPLIED",

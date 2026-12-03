@@ -190,10 +190,14 @@ def test_who_cannot_be_appointed(client, user_id, status, code):
     assert r.status_code == status and _code(r) == code
 
 
-def test_the_owner_cannot_choose_its_own_verifier(client):
+def test_the_owner_may_instruct_and_the_appointment_says_so(client):
+    """JML, 24 Nov 2026: "Owner may hire; labelled" (was OWNER_CANNOT_INSTRUCT since 21 Oct)."""
     r = _appoint(client, "u_staff", "u_ie", "INDEPENDENT_ENGINEER", instructed_by=OWNER)
-    assert r.status_code == 403 and _code(r) == "OWNER_CANNOT_INSTRUCT"
-    assert _row("u_ie") == ([], [])
+    assert r.status_code == 200, r.text
+    assert r.json()["instruction"] == {"by": OWNER, "by_owner": True, "label": "instructed by the owner"}
+    listed = client.get(f"/api/v1/projects/{PID}/reviewers", headers=_auth("u_bank")).json()["reviewers"]
+    assert listed[0]["instruction"]["label"] == "instructed by the owner"     # a lender sees who hired it
+    assert _revoke(client, "u_staff", "u_ie", "INDEPENDENT_ENGINEER").status_code == 200
 
 
 def test_an_unknown_project_is_refused(client):
@@ -216,9 +220,9 @@ def test_staff_appoint_and_the_appointment_is_listed_and_audited(client):
     assert _row("u_ie") == ([PID], ["INDEPENDENT_ENGINEER"])
     assert _appoint(client, "u_staff", "u_ie", "INDEPENDENT_ENGINEER").status_code == 409   # once
 
-    events = get_entity_history("reviewer_appointment", f"{PID}:u_ie:INDEPENDENT_ENGINEER")
-    assert len(events) == 1
-    ev = json.dumps(events[0], default=str)
+    events = [e for e in get_entity_history("reviewer_appointment", f"{PID}:u_ie:INDEPENDENT_ENGINEER")
+              if e["event_type"] == "REVIEWER_APPOINTED"]          # an earlier test of this module appoints too
+    ev = json.dumps(events[-1], default=str)
     assert "REVIEWER_APPOINTED" in ev and "u_staff" in ev and "TEST Appoint Bank" in ev and SHA in ev
 
     for viewer in ("u_staff", "u_owner_emp", "u_bank", "u_ie"):   # staff, owner, stakeholder, the reviewer

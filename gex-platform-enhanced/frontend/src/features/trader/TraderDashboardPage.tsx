@@ -3,6 +3,7 @@
 // so trading-desk framing (and the fabricated "Active Positions" / "P&L MTD"
 // tiles) over-promised a CTRM that does not exist. This screen is the RFQ /
 // origination desk; risk-book KPIs were removed (see audit-menu.mjs §9).
+import { ccyOf, perKg } from '@/lib/money'
 import {
   Zap,
   FileText,
@@ -34,12 +35,14 @@ export function TraderDashboardPage() {
   const navigate = useNavigate();
   const { selectedProjectId } = useSelectedProject();
   const { projects: visibleProjects } = useVisibleProjects();
+  // A buyer may see no project, and a project may carry no gate readout (a shared listing, an engine that did
+  // not answer): the contract close path below must still render (27 Nov 2026: it crashed or went blank).
   const project = visibleProjects.find(p => p.id === selectedProjectId) ?? visibleProjects[0];
-  const riskAlerts = project.bankability.risk_alerts ?? [];
+  const riskAlerts = project?.bankability?.risk_alerts ?? [];
   const hasPricingTrustGap = riskAlerts.some((alert) =>
     /gabillon|spot reference|pricing reference/i.test(alert),
   );
-  const hasOfftakeGap = project.bankability.gates.some(
+  const hasOfftakeGap = (project?.bankability?.gates ?? []).some(
     (g) => g.id === "G4_OFFTAKE_BANKABLE" && !g.is_complete,
   );
 
@@ -247,11 +250,11 @@ export function TraderDashboardPage() {
         ))}
       </div>
 
-      <AdversarialReviewEntryCard
+      {project && <AdversarialReviewEntryCard
         projectId={project.id}
         actorType="OFFTAKER"
         title="Offtaker challenge review"
-      />
+      />}
 
       {marketError && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
@@ -281,7 +284,7 @@ export function TraderDashboardPage() {
                      className="flex items-center justify-between gap-3 rounded-lg bg-[var(--surface-muted)] p-3">
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-[var(--text-primary)]">
-                      {m.molecule} · {m.volume_mtpd} MTPD · €{m.price_eur_kg}/kg
+                      {m.molecule} · {m.volume_mtpd} MTPD · {perKg(m.price_eur_kg, ccyOf(m))}
                     </div>
                     <div className="text-xs text-[var(--text-secondary)]">
                       You {m.side === "seller" ? "sell to" : "buy from"}{" "}
@@ -329,7 +332,7 @@ export function TraderDashboardPage() {
                      className="flex items-center justify-between gap-3 rounded-lg bg-[var(--surface-muted)] p-3">
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-[var(--text-primary)]">
-                      {c.contract_id_external ?? c.id} · {c.molecule} · {c.volume_mtpd} MTPD · €{c.price_eur_kg}/kg
+                      {c.contract_id_external ?? c.id} · {c.molecule} · {c.volume_mtpd} MTPD · {perKg(c.price_eur_kg, ccyOf(c))}
                     </div>
                     <div className="text-xs text-[var(--text-secondary)]">
                       {c.delivery_terms ?? "no delivery terms"} · {c.payment_terms ?? "no payment terms"}
@@ -371,7 +374,7 @@ export function TraderDashboardPage() {
                     </div>
                     <div className="text-xs text-[var(--text-secondary)]">
                       {rfq.delivery_start} → {rfq.delivery_end}
-                      {rfq.max_price_eur_kg != null && ` · max €${rfq.max_price_eur_kg}/kg`}
+                      {rfq.max_price_eur_kg != null && ` · max ${perKg(rfq.max_price_eur_kg, ccyOf(rfq))}`}
                     </div>
                   </div>
                   <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
@@ -385,7 +388,9 @@ export function TraderDashboardPage() {
       </div>
 
       <div className="gex-card rounded-xl p-4">
-        <ProductionRoadmapGantt workspaceId="trader" compact />
+        {/* the roadmap reads a project's gate readout; without one it has nothing to draw */}
+        {project?.bankability?.gates ? <ProductionRoadmapGantt workspaceId="trader" compact />
+          : <p className="text-sm text-[var(--text-secondary)]">No project roadmap in view.</p>}
       </div>
     </div>
   );

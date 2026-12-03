@@ -18,6 +18,8 @@ and unit named here must exist there; a test reads that file and enforces it.
 """
 from __future__ import annotations
 
+import re
+
 from typing import NamedTuple
 
 # Subset of the frontend's unit families that the registry uses.
@@ -146,13 +148,15 @@ PARAMETERS: dict[str, ParameterDef] = {
     # the +/-5% band a CFO override must sit inside. It was a hardcoded constant in
     # tea_engine/integrity.py (USD_TO_BASE) until 2026-10-26, so changing the rate
     # moved every priced capex with nothing proposing or approving it.
-    # Gabillon P-forward of the CEPCI for years after the last published one (JML, 20 Nov 2026):
-    # calibrated on the published history by the PF engine (pricing/gabillon/history.py);
-    # value_base = E_P[CEPCI], value_low / value_high = the 90% band. A quote dated such a year
-    # is converted with it in quote-mode TEA. A published value always replaces it.
+    # DEPRECATED (R1, 3 Dec 2026) — superseded by index_forward_<CODE>_<PERIOD>, below. These keys
+    # bake both the index and the period into the name, so they could only ever describe the CEPCI
+    # and only the six years someone happened to list. Rows already proposed or in force under
+    # these keys stay readable and keep working; propose nothing new under them, and do not widen
+    # the range. The readers prefer index_forward_CEPCI_<year> and fall back to these.
     **{f"cepci_forward_{y}": ParameterDef(
-        "DIMENSIONLESS", f"CEPCI {y} forward (Gabillon P-expectation calibrated on the published "
-        "CEPCI history); replaced by the published value as soon as one exists") for y in range(2025, 2031)},
+        "DIMENSIONLESS", f"DEPRECATED, use index_forward_CEPCI_{y}. CEPCI {y} forward (Gabillon "
+        "P-expectation calibrated on the published CEPCI history); replaced by the published value "
+        "as soon as one exists") for y in range(2025, 2031)},
     "tea_fx_usd_to_eur": ParameterDef(
         "EXCHANGE_RATE", "USD->EUR multiplier applied to OpenPyTEA's USD cost "
         "correlations, and the benchmark a CFO FX override is bounded against"),
@@ -194,9 +198,62 @@ PARAMETERS: dict[str, ParameterDef] = {
 }
 
 
+# ── index forwards: the index is part of the key, not baked into its name ─────────────────────
+# R1 (3 Dec 2026). `index_forward_<CODE>_<PERIOD>` — CODE is an `index_code` registered in
+# `cost_index` (migration 136), PERIOD is YYYY, YYYY-Qn or YYYY-MM to match that index's declared
+# frequency. So `index_forward_CEPCI_2030`, and a German chemical-plant index would be
+# `index_forward_PCD_2030` with no change here at all. That is the point: adding an index must not
+# mean editing this catalogue.
+#
+# This is the one family the catalogue admits by SHAPE rather than by name, so the closed-catalogue
+# guarantee (two quantities never share a key) is kept by the shape instead: the code and the period
+# are both in the key, so two forwards can only collide if they are the same forward. Whether CODE
+# names a real index is not knowable here -- this module must import without a database -- so it is
+# checked in `reference_registry.propose`, which has a connection.
+INDEX_FORWARD_RE = re.compile(
+    r"^index_forward_([A-Z][A-Z0-9_]{1,39})_(\d{4}(?:-Q[1-4]|-(?:0[1-9]|1[0-2]))?)$")
+
+
+def index_forward_key(index_code: str, period: str | int) -> str:
+    """The registry key for one index's forward in one period."""
+    return f"index_forward_{index_code}_{period}"
+
+
+def parse_index_forward(parameter_key: str) -> tuple[str, str] | None:
+    """`index_forward_CEPCI_2030` -> ('CEPCI', '2030'); anything else -> None.
+
+    Also recognises the DEPRECATED `cepci_forward_<year>` shape, so a reader can treat both
+    through one path while rows proposed under the old key are still in force.
+    """
+    m = INDEX_FORWARD_RE.match(parameter_key or "")
+    if m:
+        return m.group(1), m.group(2)
+    m = re.match(r"^cepci_forward_(\d{4})$", parameter_key or "")
+    return ("CEPCI", m.group(1)) if m else None
+
+
+def index_forward_def(parameter_key: str) -> ParameterDef | None:
+    """The ParameterDef for a well-shaped index forward key, or None."""
+    m = INDEX_FORWARD_RE.match(parameter_key or "")
+    if not m:
+        return None
+    code, period = m.group(1), m.group(2)
+    return ParameterDef(
+        "DIMENSIONLESS",
+        f"{code} {period} forward: the Gabillon P-expectation calibrated on that index's published "
+        f"history (value_base = E_P[index], value_low / value_high = the 90% band). Used only for a "
+        f"period with no published observation -- a published value always wins.")
+
+
 def family_of(parameter_key: str) -> str | None:
-    pdef = PARAMETERS.get(parameter_key)
+    pdef = PARAMETERS.get(parameter_key) or index_forward_def(parameter_key)
     return pdef.family if pdef else None
+
+
+def describe(parameter_key: str) -> str | None:
+    """The catalogue's description of a key, generated for an index forward."""
+    pdef = PARAMETERS.get(parameter_key) or index_forward_def(parameter_key)
+    return pdef.description if pdef else None
 
 
 def pathway_chain(pathway: str) -> list[str]:

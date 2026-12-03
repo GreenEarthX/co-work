@@ -85,4 +85,16 @@ describe('supply for my RFQ', () => {
     expect(within(table).getByText('CI 32 gCO2e/MJ exceeds your 28.2 limit.')).toBeInTheDocument()
     expect(within(table).getByText('CI 9.4 gCO2e/MJ (calculated).')).toBeInTheDocument()
   })
+
+  it('one listing selected shows its assessment requirement by requirement', async () => {
+    const calls = serve(['proposal.create'])
+    render(<SupplyCandidates rfqId="r1" onClose={() => {}} />)
+    await screen.findByTestId('candidate-l_good')
+    expect(screen.getByRole('button', { name: 'Compare selected (0/4)' })).toBeDisabled()
+    fireEvent.click(screen.getByLabelText('Compare listing l_good'))
+    fireEvent.click(screen.getByRole('button', { name: 'Show each requirement' }))
+    const table = await screen.findByTestId('compare')
+    expect(calls.some(c => c.url.endsWith('/compatibility?offer_ids=l_good'))).toBe(true)
+    expect(within(table).getByText('CI 9.4 gCO2e/MJ (calculated).')).toBeInTheDocument()
+  })
 })

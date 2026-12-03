@@ -36,9 +36,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import uuid
 from dataclasses import asdict
-from typing import Iterable, Optional
+from typing import Iterable, Optional, Protocol
 
 COST_BASIS_FUNCTIONS = frozenset({"ENGINEERING", "FINANCE_TREASURY", "EXECUTIVE"})
 OWNER_REVIEW_FUNCTIONS = frozenset({"FINANCE_TREASURY", "EXECUTIVE"})
@@ -47,7 +48,7 @@ REVIEW_OUTCOMES = ("approve", "approve_with_conditions", "reject")
 # The returns inputs the chain sets. Anything else in a ReturnsRequest is an
 # assumption the owner states, with its source.
 CHAIN_FIELDS = ("fci_eur", "opex_y1_eur", "operating_years", "debt_eur", "interest_rate",
-                "debt_tenor_years", "grant_eur")
+                "debt_tenor_years", "grant_eur", "currency", "discount_rate")
 
 
 class ChainError(ValueError):
@@ -57,6 +58,86 @@ class ChainError(ValueError):
         super().__init__(message)
         self.code = code
         self.message = message
+
+
+# ── The evaluation basis on the cost basis (D1/D2, JML 29 Nov 2026; core/evaluation_basis.py, alembic 134) ──
+# A cost basis saved under a stated basis carries `currency` in its configuration (hashed with it) and the basis's
+# rate as `wacc_pct`. A configuration without `currency` predates the basis and is EUR (its `_eur` field names were
+# literal then). The `_eur` names stay as stored field names: they mean "in this cost basis's currency".
+LEGACY_CURRENCY = "EUR"
+
+
+def cost_basis_currency(cost_basis: dict) -> str:
+    cfg = cost_basis.get("configuration", cost_basis) or {}
+    return str(cfg.get("currency") or LEGACY_CURRENCY).upper()
+
+
+def apply_evaluation_basis(configuration: dict, basis: Optional[dict], *, rate_stated: bool = True) -> dict:
+    """The configuration to save under the owner's basis, or ChainError. No basis: unchanged (legacy, EUR).
+
+    `rate_stated` is False when the form left wacc_pct at its default: the basis's rate is then taken, never the
+    form's default. A stated currency or rate that differs from the basis is refused, not overwritten."""
+    if basis is None:
+        return configuration
+    ccy, rate = basis["currency"], float(basis["rate"])
+    stated_ccy = configuration.get("currency")
+    if stated_ccy and str(stated_ccy).upper() != ccy:
+        raise ChainError("CURRENCY_CONFLICT", f"This cost basis is stated in {stated_ccy}; the project's evaluation "
+                         f"basis is {ccy}. GEX converts nothing: restate it in {ccy}.")
+    wacc = configuration.get("wacc_pct")
+    if rate_stated and wacc is not None and abs(float(wacc) - rate) > 1e-9:
+        raise ChainError("RATE_CONFLICT", f"This cost basis discounts at {float(wacc):.4%}; the project's evaluation "
+                         f"basis states {rate:.4%} (version {basis.get('version')}). Use the project's rate.")
+    if ccy != LEGACY_CURRENCY:
+        catalogued = [e.get("equipment_id") for e in configuration.get("equipment") or [] if e.get("quantity", 1)]
+        catalogued += [l.get("line_ref") for l in configuration.get("own_lines") or [] if l.get("kind") == "CATALOGUE"]
+        if catalogued:
+            raise ChainError("CATALOGUE_CURRENCY", f"GEX's equipment catalogue is priced in EUR and this project is "
+                             f"evaluated in {ccy}; GEX converts nothing. State {', '.join(map(str, catalogued[:5]))} "
+                             f"as QUOTE or AGGREGATE lines in {ccy}, with their sources.")
+    return {**configuration, "currency": ccy, "wacc_pct": rate}
+
+
+def run_currency(base_case: Optional[dict]) -> str:
+    """The currency a TEA run priced in, as the run recorded it; a run that recorded none is legacy EUR."""
+    ti = (base_case or {}).get("tea_inputs") or {}
+    ccy = ((ti.get("analysis") or {}).get("cost_basis") or {}).get("currency") or (ti.get("request") or {}).get(
+        "base_currency")
+    return str(ccy or LEGACY_CURRENCY).upper()
+
+
+def with_currency(kind: str, record: Optional[dict]) -> Optional[dict]:
+    """The record as an API returns it: with the currency of its amounts (D1 guardrail, 29 Nov 2026).
+    kind: cost_basis | tea_run | financing. A record from before D1 states none and is EUR."""
+    if record is None:
+        return None
+    ccy = {"cost_basis": cost_basis_currency, "tea_run": run_currency,
+           "financing": lambda r: str(r.get("currency") or LEGACY_CURRENCY).upper()}[kind](record)
+    return {**record, "currency": ccy}
+
+
+def chain_currency(*, cost_basis: dict, base_case: dict, financing: Optional[dict] = None) -> str:
+    """The one currency of a chain, or CURRENCY_MISMATCH: GEX converts nothing, so a mix is refused, not netted."""
+    found = {"cost basis": cost_basis_currency(cost_basis), "TEA run": run_currency(base_case)}
+    if financing is not None:
+        found["financing case"] = str(financing.get("currency") or LEGACY_CURRENCY).upper()
+    if len(set(found.values())) > 1:
+        raise ChainError("CURRENCY_MISMATCH", "The chain mixes currencies (" + ", ".join(
+            f"{k} {v}" for k, v in found.items()) + "). GEX converts nothing: price every step in one currency.")
+    return found["cost basis"]
+
+
+def check_evaluation_basis(cost_basis: dict, basis: Optional[dict]) -> None:
+    """Before a TEA run: the cost basis must be in the basis in force (it may have been restated since)."""
+    if basis is None:
+        return
+    cfg = cost_basis.get("configuration") or {}
+    ccy = cost_basis_currency(cost_basis)
+    if ccy != basis["currency"] or cfg.get("wacc_pct") is None or abs(float(cfg["wacc_pct"]) - float(basis["rate"])) > 1e-9:
+        raise ChainError("BASIS_CHANGED", f"Cost basis v{cost_basis.get('version_number')} is in {ccy} at "
+                         f"{float(cfg.get('wacc_pct') or 0):.4%}; the evaluation basis in force (version "
+                         f"{basis.get('version')}) is {basis['currency']} at {float(basis['rate']):.4%}. Save a new "
+                         "cost basis version under it.")
 
 
 def sha256(obj) -> str:
@@ -168,7 +249,7 @@ def osbl_rule(cost_basis: dict) -> Optional[dict]:
     if osbl:
         total = sum(float(l["installed_cost_eur"]) for l in osbl)
         return {"factor": 0.0, "basis": f"OSBL priced line by line in cost basis v{n}: "
-                f"{', '.join(l['equipment_id'] for l in osbl)} (EUR {total:,.0f})"}
+                f"{', '.join(l['equipment_id'] for l in osbl)} ({cost_basis_currency(cost_basis)} {total:,.0f})"}
     pb = cost_basis["configuration"].get("plant_boundary") or {}
     whole = [l for l in lines if l.get("kind") == "AGGREGATE" and l.get("scope") == "WHOLE_PLANT"]
     if whole and all((pb.get(k) or {}).get("value") == "INCLUDED" for k in OSBL_BOUNDARY_SCOPES):
@@ -179,6 +260,13 @@ def osbl_rule(cost_basis: dict) -> Optional[dict]:
 
 HOURS_PER_OPERATOR_YEAR = 1960   # OpenPyTEA: 49 weeks x 5 shifts x 8 h (plant.py defaults, pinned by test)
 PROCESS_TYPES = ("Fluids", "Solids", "Mixed")
+# The fixed-OPEX components a TEA runner may STATE (OpenPyTEA's names; India demo E3, 27 Nov 2026).
+# Maintenance and insurance come from the cost basis and are not stated here; working-capital interest
+# stays OpenPyTEA's (0 since 3.1). Each stated value needs its basis; the rest keep OpenPyTEA's factor,
+# listed as a default.
+FIXED_OPEX_STATEABLE = ("supervision_costs", "direct_salary_overhead", "laboratory_charges", "rent_of_land_costs",
+                        "environmental_charges", "operating_supplies", "general_plant_overhead",
+                        "patents_royalties", "distribution_selling_costs", "RnD_costs")
 
 
 def outputs_by_molecule(cost_basis: dict, catalogue: dict) -> dict:
@@ -194,7 +282,64 @@ def outputs_by_molecule(cost_basis: dict, catalogue: dict) -> dict:
     return out
 
 
-def tea_request(cost_basis: dict, *, fuel_id: str, pathway_id: str, stated: dict) -> dict:
+class Registry(Protocol):
+    """The reference registry as the chain reads it (the route passes core/reference_registry)."""
+    def in_force(self, key: str, region: str, pathway: str = "ANY") -> Optional[dict]: ...
+    def row(self, ref_id: str) -> Optional[dict]: ...
+
+
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
+_CITE = re.compile(r"\bregistry\s+([a-z][a-z0-9_]*)(?:\s+([A-Z]{2}|ANY)\b)?")
+
+
+def cite_registry(stream: str, source: str, price: float, unit: str, registry: Optional[Registry],
+                  currency: str = "EUR") -> str:
+    """A purchased stream's price source, tied to the registry row it cites (F3, 26 Nov 2026).
+
+    A source that names a registry row - by its id, or as "registry <key> [REGION]" - must point at
+    the APPROVED row in force, at the stated price and in the stream's unit; the row's id is then
+    carried in the source, so the run's inputs check and its report read that row's state. A source
+    that cites no registry row is the stater's own and is kept as written. Refused, never guessed:
+    a row not approved, another value, another unit, or no registry to read.
+    """
+    from app.core.reference_catalog import PARAMETERS
+    m_id, m_key = _UUID.search(source), _CITE.search(source)
+    if not m_id and not (m_key and m_key.group(1) in PARAMETERS):
+        return source
+    if registry is None:
+        raise ChainError("REGISTRY_UNAVAILABLE", f"{stream}: the price cites the reference registry, which "
+                         "could not be read. Try again, or state the price with its own source.")
+    if m_id:
+        row = registry.row(m_id.group(0))
+        now = row and registry.in_force(row["parameter_key"], row["region"], row.get("pathway") or "ANY")
+        if row is None or not now or str(now["ref_id"]) != str(row["ref_id"]):
+            raise ChainError("REGISTRY_ROW_NOT_IN_FORCE", f"{stream}: the price cites registry row "
+                             f"{m_id.group(0)[:8]}, which is {'unknown' if row is None else row.get('state') + ', not the row in force'}. "
+                             "Cite the row in force, or state the price with its own source.")
+    else:
+        key, region = m_key.group(1), (m_key.group(2) or "ANY")
+        row = registry.in_force(key, region)
+        if row is None:
+            raise ChainError("REGISTRY_ROW_NOT_IN_FORCE", f"{stream}: the price cites registry {key} {region}, "
+                             "which has no approved row in force. Approve it on the GEX staff console, or state "
+                             "the price with its own source.")
+    if row.get("value_base") is None or abs(float(row["value_base"]) - float(price)) > 1e-9:
+        raise ChainError("REGISTRY_PRICE_MISMATCH", f"{stream}: the stated price {price:g} is not the cited "
+                         f"registry row's {row.get('value_base')} {row.get('unit') or ''} "
+                         f"({str(row['ref_id'])[:8]}).".replace("  ", " "))
+    row_ccy = str(row.get("unit") or "").split("/")[0].strip().upper()
+    if len(row_ccy) == 3 and row_ccy.isalpha() and row_ccy != currency:
+        raise ChainError("REGISTRY_CURRENCY_MISMATCH", f"{stream}: the cited row is in {row_ccy}; this cost basis is "
+                         f"in {currency}. GEX converts nothing: state the price in {currency} with its own source.")
+    per = str(row.get("unit") or "").split("/")[-1].strip()
+    if per and per != str(unit).split("/")[0].strip():
+        raise ChainError("REGISTRY_UNIT_MISMATCH", f"{stream}: the cited row is per {per}; the stream is "
+                         f"bought in {unit}.")
+    return source if m_id else f"{source} ({row['ref_id']})"
+
+
+def tea_request(cost_basis: dict, *, fuel_id: str, pathway_id: str, stated: dict,
+                registry: Optional[Registry] = None) -> dict:
     """The /tea/compute body in QUOTE mode: the saved plant's own lines, priced by OpenPyTEA.
 
     `stated` (by the person who runs the TEA, each with its basis):
@@ -221,6 +366,22 @@ def tea_request(cost_basis: dict, *, fuel_id: str, pathway_id: str, stated: dict
     lines = res.get("equipment_lines") or []
     if not lines:
         raise ChainError("NO_EQUIPMENT", "The saved cost basis has no equipment lines.")
+    de = stated.get("de_factor")
+    if de is not None:
+        if de.get("value") in (None, "") or not str(de.get("basis") or "").strip():
+            raise ChainError("TEA_INPUT_REQUIRED", "State de_factor with its basis.")
+        if not 0 <= float(de["value"]) <= 2:
+            raise ChainError("TEA_INPUT_INVALID", "de_factor must be within 0..2 (a fraction of ISBL+OSBL).")
+    fixed_stated = {}
+    for name, term in (stated.get("fixed_opex") or {}).items():
+        if name not in FIXED_OPEX_STATEABLE:
+            raise ChainError("TEA_INPUT_INVALID", f"fixed_opex.{name} cannot be stated; stateable: "
+                             f"{list(FIXED_OPEX_STATEABLE)} (maintenance and insurance come from the cost basis).")
+        if (term or {}).get("value") in (None, "") or not str((term or {}).get("basis") or "").strip():
+            raise ChainError("TEA_INPUT_REQUIRED", f"State fixed_opex.{name} with its basis.")
+        if float(term["value"]) < 0:
+            raise ChainError("TEA_INPUT_INVALID", f"fixed_opex.{name} cannot be negative.")
+        fixed_stated[name] = (float(term["value"]), str(term["basis"]).strip())
     n = cost_basis["version_number"]
     equipment = []
     for l in lines:
@@ -258,8 +419,14 @@ def tea_request(cost_basis: dict, *, fuel_id: str, pathway_id: str, stated: dict
                 raise ChainError("TEA_INPUT_INVALID", f"{stream}: a purchase needs unit, daily consumption, "
                                  "price and source.")
             variable_opex[stream] = {"consumption": float(f["consumption_per_day"]), "unit": f["unit"],
-                                     "price": float(f["price_eur_per_unit"]), "source": f["source"]}
+                                     "price": float(f["price_eur_per_unit"]),
+                                     "source": cite_registry(stream, str(f["source"]), float(f["price_eur_per_unit"]),
+                                                             f["unit"], registry, cost_basis_currency(cost_basis))}
+    stated_ccy = (cost_basis.get("configuration") or {}).get("currency")
     return {
+        # A cost basis saved under an evaluation basis prices in its own currency; an older one leaves the run to
+        # the legacy default (the project's `project_currency` row, else EUR), so its runs reproduce exactly.
+        **({"base_currency": str(stated_ccy).upper()} if stated_ccy else {}),
         "pathway_id": pathway_id,
         "fuel_id": fuel_id,
         "nameplate_capacity": cost_basis["result"]["product"]["nameplate_t_per_year"],
@@ -279,12 +446,15 @@ def tea_request(cost_basis: dict, *, fuel_id: str, pathway_id: str, stated: dict
             "contingency": float(cfg["contingency_pct"]),
             "operators_hired": float(cfg["labour_count"]),
             "operator_hourly_rate": float(cfg["labour_cost_eur_year"]) / HOURS_PER_OPERATOR_YEAR,
-            "fixed_opex_components": {k: float(v) for k, v in (
+            "fixed_opex_components": {**{k: float(v) for k, v in (
                 ("maintenance_costs", res["opex"].get("annual_om_eur")),
                 ("taxes_insurance_costs", res["opex"].get("annual_insurance_eur"))) if v},
+                **{k: v for k, (v, _) in fixed_stated.items()}},
+            **({"fixed_opex_basis": {k: b for k, (_, b) in fixed_stated.items()}} if fixed_stated else {}),
             "on_site_supply": on_site,
             **({"osbl_factor": rule["factor"], "osbl_factor_basis": rule["basis"]}
                if (rule := osbl_rule(cost_basis)) else {}),
+            **({"de_factor": float(de["value"]), "de_factor_basis": str(de["basis"]).strip()} if de else {}),
         },
         "plant_process_type": stated["process_type"]["value"],
     }
@@ -309,14 +479,21 @@ def tea_stated_assumptions(base_case: dict) -> list[dict]:
                         "source": f"{v.get('source')} ({v.get('consumption'):.3f} {v.get('unit')})",
                         "verification_status": "DECLARED"})
     for d in ti.get("defaults_used") or []:
+        # The engine lists a value the runner STATED (OSBL, D&E, fixed OPEX) beside its defaults, with
+        # a basis starting "STATED:" — the same rule as the workbook export (_default_standing).
+        stated_here = str(d.get("basis") or "").startswith("STATED")
         out.append({"name": f"tea.{d['name']}", "value": d.get("value"), "source": d.get("basis"),
-                    "verification_status": "OPENPYTEA_DEFAULT"})
+                    "verification_status": "STATED" if stated_here else "OPENPYTEA_DEFAULT"})
     return out
 
 
+_SIDE = {"project_record_eur": "project record", "tea_eur": "reviewed TEA", "cost_basis_eur": "cost basis"}
+
+
 def _diff(name: str, a_label: str, a: Optional[float], b_label: str, b: Optional[float], unit: str) -> dict:
-    if a is None or b is None:
-        return {"check": name, "result": "MISSING", "detail": f"{a_label}: {a}; {b_label}: {b}"}
+    if a is None or b is None:                 # in words and the chain's currency, never the raw keys (India film)
+        side = lambda label, v: f"{_SIDE.get(label, label)}: {'not stated' if v is None else f'{unit} {v:,.0f}'}"  # noqa: E731
+        return {"check": name, "result": "MISSING", "detail": f"{side(a_label, a)}; {side(b_label, b)}"}
     pct = (b - a) / a if a else None
     return {"check": name, "result": "REPORTED", a_label: a, b_label: b, "difference": b - a,
             "difference_pct": round(pct, 4) if pct is not None else None, "unit": unit,
@@ -332,7 +509,10 @@ def cost_basis_vs_tea(cost_basis: dict, base_case: dict) -> list[dict]:
     balance, and the differences that remain (OpenPyTEA's factors on the same lines)."""
     res, product = cost_basis["result"], cost_basis["result"]["product"]
     ti = base_case.get("tea_inputs") or {}
+    ccy, run_ccy = cost_basis_currency(cost_basis), run_currency(base_case)
     checks = [
+        _identity("Cost basis and TEA in one currency", ccy == run_ccy,
+                  ccy if ccy == run_ccy else f"cost basis {ccy}, TEA run {run_ccy}: GEX converts nothing"),
         _identity("TEA priced from this saved cost basis",
                   base_case.get("cost_basis_version_id") == cost_basis["version_id"]
                   and base_case.get("cost_basis_sha256") == cost_basis["content_sha256"],
@@ -353,25 +533,33 @@ def cost_basis_vs_tea(cost_basis: dict, base_case: dict) -> list[dict]:
         extra = sorted(k for k in priced if k not in lines)
         checks.append(_identity("Every cost basis line priced in the TEA, at its installed cost",
                                 not missing and not extra,
-                                f"{len(lines)} lines, EUR {sum(lines.values()):,.0f}" if not (missing or extra)
+                                f"{len(lines)} lines, {ccy} {sum(lines.values()):,.0f}" if not (missing or extra)
                                 else f"missing or different: {missing}; not in the cost basis: {extra}"))
         for f in ti.get("feedstock_balance") or []:
             st = f.get("status")
+            if st == "UNKNOWN_MOLECULE":
+                # India demo, JML 27 Nov 2026: the TEA has no process function for this product (e.g. hydrogen),
+                # so nothing was balanced. That is "not checked", reported as such: never PASS, and not a FAIL
+                # that would block every project of that product.
+                checks.append({"check": "Feedstock balance", "result": "REPORTED", "not_checked": True,
+                               "detail": f"{f.get('detail') or 'No process function for this product.'} Not checked: "
+                                         "the inputs (power, water) are priced from the cost basis as stated."})
+                continue
             result = {"COVERED": "PASS", "COVERED_WITH_PURCHASE": "PASS", "PURCHASED": "REPORTED"}.get(st, "FAIL")
             detail = _feed_detail(f)
             checks.append({"check": f"Feedstock balance: {f.get('feedstock')}", "result": result, "detail": detail})
     checks += [
         _diff("CAPEX: Cost Basis vs TEA fixed capital", "cost_basis_eur", res["capex"]["total_capex_eur"],
-              "tea_eur", base_case.get("capex_eur"), "EUR"),
+              "tea_eur", base_case.get("capex_eur"), ccy),
         _diff("OPEX per year: Cost Basis vs TEA", "cost_basis_eur", res["opex"]["total_annual_opex_eur"],
-              "tea_eur", base_case.get("opex_eur_per_year"), "EUR/yr"),
+              "tea_eur", base_case.get("opex_eur_per_year"), f"{ccy}/yr"),
     ]
     checks += boundary_vs_tea(cost_basis, ti)
     checks.append(osbl_check(cost_basis, ti))
     agg = [l for l in res.get("equipment_lines", []) if l.get("kind") == "AGGREGATE"]
     if agg:
         checks.append({"check": "Cost detail", "result": "REPORTED",
-                       "detail": f"{len(agg)} AGGREGATE estimate(s), EUR {sum(l['installed_cost_eur'] for l in agg):,.0f} "
+                       "detail": f"{len(agg)} AGGREGATE estimate(s), {ccy} {sum(l['installed_cost_eur'] for l in agg):,.0f} "
                                  f"(class {', '.join(str(l.get('estimate_class')) for l in agg)}): this TEA prices an "
                                  "aggregate CAPEX estimate, not an equipment list."})
     if res["opex"].get("om_unknown_lines"):
@@ -415,7 +603,7 @@ def osbl_check(cost_basis: dict, tea_inputs: dict) -> dict:
 
 
 BOUNDARY_ROUTES = {"ON_SITE": (True, False), "PURCHASED": (False, True), "BOTH": (True, True),
-                   "NOT_USED": (False, False)}
+                   "NOT_USED": (False, False), "INTERNAL_TRANSFER": (True, False)}   # E1: from the parent, no purchase
 
 
 def boundary_vs_tea(cost_basis: dict, tea_inputs: dict) -> list[dict]:
@@ -469,6 +657,20 @@ def _feed_detail(f: dict) -> str:
 
 def failed(checks: list[dict]) -> list[str]:
     return [c["check"] for c in checks if c.get("result") == "FAIL"]
+
+
+TEST_WORLD_LABEL = ("TEST review on a TEST project: a demonstration fixture's engineer reviewed a demonstration "
+                    "fixture's project. Not an independent review.")
+
+
+def review_counts(base_case: Optional[dict], *, test_world: bool = False) -> bool:
+    """Whether a TEA run's review lets it feed an ELIGIBLE financing case and a published version.
+
+    An appointed independent engineer's review always counts. A TEST review (a TEST fixture account) counts
+    ONLY in a TEST world: a project whose owner is itself a TEST fixture company (JML 27 Nov 2026, India demo).
+    It is then labelled TEST wherever it reaches. On any other project a TEST review unlocks nothing (19 Nov)."""
+    basis = (base_case or {}).get("review_basis")
+    return basis == "INDEPENDENT" or (test_world and basis == "TEST")
 
 
 def review_standing(*, reviewer: dict, run_by: Optional[str], cost_basis_saved_by: Optional[str],
@@ -554,6 +756,7 @@ def financing_record(*, project_id: str, owner_tenant: str, base_case: dict, ter
         "limitations": [],
         "funding_plan": plan,
         "uses_total_eur": uses_total,
+        "currency": run_currency(base_case),        # the amounts above are in the run's currency (alembic 135)
     }
     record["content_sha256"] = _financing_hash(record)
     return record
@@ -571,14 +774,16 @@ def _financing_hash(record: dict) -> str:
     return sha256({k: record.get(k) for k in (
         "project_id", "version_number", "tea_claim_id", "tea_cost_basis_hash", "fci_eur", "debt_eur",
         "interest_rate", "debt_tenor_years", "grant_eur", "terms", "supersedes_version_id", "case_id",
-        "status", "limitations", "funding_plan", "uses_total_eur")})
+        "status", "limitations", "funding_plan", "uses_total_eur")}
+                  # a case saved before alembic 135 has no currency (EUR): its hash is the one it was saved with
+                  | ({"currency": record["currency"]} if record.get("currency") else {}))
 
 
 def financing_draft_record(*, project_id: str, owner_tenant: str, case_id: Optional[str],
                            base_case: Optional[dict], terms: dict, previous: Optional[dict],
                            case_latest: Optional[dict], saved_by: str,
                            extra_limitations: Iterable = (), funding_plan: Optional[dict] = None,
-                           gearing_policy: Optional[dict] = None) -> dict:
+                           gearing_policy: Optional[dict] = None, test_world: bool = False) -> dict:
     """A DRAFT financing case: recorded with its limitations stated, used by nothing until promoted.
     A draft may lack a TEA run, terms and fixed capital, and may exceed it; it may not hold a
     term without a source or a term GEX does not know."""
@@ -604,7 +809,8 @@ def financing_draft_record(*, project_id: str, owner_tenant: str, case_id: Optio
         "saved_by": saved_by,
         "case_id": case_id or (case_latest or {}).get("case_id") or str(uuid.uuid4()),
         "status": "DRAFT",
-        "limitations": draft_limitations(base_case, terms) + list(extra_limitations),
+        "currency": run_currency(base_case) if base_case else None,
+        "limitations": draft_limitations(base_case, terms, test_world=test_world) + list(extra_limitations),
         "funding_plan": funding_plan or {},
         "uses_total_eur": None,
     }
@@ -622,13 +828,13 @@ def _val(terms: dict, name: str, cast):
     return cast(terms[name]["value"]) if name in terms else None
 
 
-def draft_limitations(base_case: Optional[dict], terms: dict) -> list[dict]:
+def draft_limitations(base_case: Optional[dict], terms: dict, *, test_world: bool = False) -> list[dict]:
     """What stops a draft from being ELIGIBLE, each stated (re-checked again at promotion)."""
     out = []
     if not base_case:
         out.append({"code": "NO_TEA_RUN", "detail": "No TEA run is named: fixed capital is unknown."})
     else:
-        if base_case.get("state") != "verified" or base_case.get("review_basis") != "INDEPENDENT":
+        if base_case.get("state") != "verified" or not review_counts(base_case, test_world=test_world):
             out.append({"code": "TEA_NOT_INDEPENDENTLY_REVIEWED",
                         "detail": f"TEA run {base_case.get('claim_id')} is {base_case.get('state')}, review "
                                   f"{base_case.get('review_basis') or 'none'}."})
@@ -641,7 +847,7 @@ def draft_limitations(base_case: Optional[dict], terms: dict) -> list[dict]:
 
 
 def promotion_record(*, draft: dict, base_case: Optional[dict], previous: dict, saved_by: str,
-                     gearing_policy: Optional[dict] = None) -> dict:
+                     gearing_policy: Optional[dict] = None, test_world: bool = False) -> dict:
     """Promote a DRAFT to ELIGIBLE: a new version of the same case, on the 124 rules. A limitation
     the draft carries that only a new draft can clear (unreconciled grants) refuses it."""
     if draft.get("status") != "DRAFT":
@@ -652,7 +858,7 @@ def promotion_record(*, draft: dict, base_case: Optional[dict], previous: dict, 
                          + " Save a corrected draft first.")
     if not base_case:
         raise ChainError("NO_TEA_RUN", "Name the independently reviewed TEA run in a new draft first.")
-    if base_case.get("review_basis") != "INDEPENDENT":
+    if not review_counts(base_case, test_world=test_world):
         raise ChainError("REVIEW_NOT_INDEPENDENT", f"TEA run {base_case.get('claim_id')} has review "
                          f"{base_case.get('review_basis') or 'none'}: promotion needs an independent review.")
     terms = {t: {k: v for k, v in term.items()} for t, term in (draft.get("terms") or {}).items()}
@@ -669,7 +875,8 @@ STICKY_LIMITATIONS = ("GRANTS_UNRECONCILED", "STACK_DEBT_UNRECONCILED")
 
 def returns_inputs(*, cost_basis: dict, base_case: dict, financing: dict, stated: dict,
                    project_capex_eur: Optional[float], approved_gearing: Optional[dict],
-                   previous: Optional[dict] = None) -> dict:
+                   previous: Optional[dict] = None, test_world: bool = False,
+                   evaluation_basis: Optional[dict] = None) -> dict:
     """Engine inputs, source versions, checks and remaining assumptions.
 
     `stated`: {field: {value, source, verification_status}} for every ReturnsRequest
@@ -687,7 +894,7 @@ def returns_inputs(*, cost_basis: dict, base_case: dict, financing: dict, stated
     # JML, 18 Nov 2026: a version is published as reviewed only after the designated review,
     # i.e. by an independent engineer appointed on the project. An owner's own review is recorded
     # and shown, but publishes nothing.
-    if base_case.get("review_basis") != "INDEPENDENT":
+    if not review_counts(base_case, test_world=test_world):
         raise ChainError("REVIEW_NOT_INDEPENDENT", "Only a TEA base case reviewed by an appointed independent "
                          "engineer can be published to readers. This one is "
                          f"{base_case.get('review_basis') or 'unreviewed'}.")
@@ -702,6 +909,8 @@ def returns_inputs(*, cost_basis: dict, base_case: dict, financing: dict, stated
         if not str(term.get("source") or "").strip():
             raise ChainError("SOURCE_REQUIRED", f"'{name}' needs a source.")
 
+    ccy = chain_currency(cost_basis=cost_basis, base_case=base_case, financing=financing)
+    check_evaluation_basis(cost_basis, evaluation_basis)       # the cost basis is still on the basis in force
     cfg, product = cost_basis["configuration"], cost_basis["result"]["product"]
     annual_t = product["nameplate_t_per_year"] * cfg["capacity_factor"]
     chain = {
@@ -713,10 +922,15 @@ def returns_inputs(*, cost_basis: dict, base_case: dict, financing: dict, stated
         "debt_tenor_years": financing["debt_tenor_years"],
         "grant_eur": financing["grant_eur"],
     }
+    if evaluation_basis is not None:
+        # D1/D2: the engine echoes the currency and discounts the project at the owner's rate (the same rate the
+        # TEA used); the WACC it derives from the capital stack is reported beside it, not used for the NPV.
+        chain["currency"] = ccy
+        chain["discount_rate"] = float(evaluation_basis["rate"])
     values = {k: v["value"] for k, v in stated.items()}
     price = values.pop("product_price_eur_t", None)
     if price is None and "revenue_y1_eur" not in values:
-        raise ChainError("PRICE_REQUIRED", "State the product price (EUR/t) with its source.")
+        raise ChainError("PRICE_REQUIRED", f"State the product price ({ccy}/t) with its source.")
     if price is not None:
         values["revenue_y1_eur"] = float(price) * annual_t
     inputs = {**values, **chain}
@@ -730,20 +944,25 @@ def returns_inputs(*, cost_basis: dict, base_case: dict, financing: dict, stated
         _identity("Financing case on this TEA base case", financing["tea_cost_basis_hash"] ==
                   base_case["cost_basis_hash"], f"financing v{financing['version_number']}"),
         _identity("FCI = reviewed TEA CAPEX", inputs["fci_eur"] == float(base_case["capex_eur"]),
-                  f"EUR {inputs['fci_eur']:,.0f}"),
+                  f"{ccy} {inputs['fci_eur']:,.0f}"),
         _identity("OPEX year 1 = reviewed TEA OPEX", inputs["opex_y1_eur"] == float(base_case["opex_eur_per_year"]),
-                  f"EUR {inputs['opex_y1_eur']:,.0f}/yr"),
+                  f"{ccy} {inputs['opex_y1_eur']:,.0f}/yr"),
         _identity("Operating years = cost basis project life", inputs["operating_years"] == cfg["project_life_years"],
                   f"{inputs['operating_years']} years"),
         _identity("Debt + grant within FCI", inputs["debt_eur"] + inputs["grant_eur"] <= inputs["fci_eur"],
-                  f"EUR {inputs['debt_eur'] + inputs['grant_eur']:,.0f} of {inputs['fci_eur']:,.0f}"),
+                  f"{ccy} {inputs['debt_eur'] + inputs['grant_eur']:,.0f} of {inputs['fci_eur']:,.0f}"),
         {"check": "Revenue volume", "result": "REPORTED",
          "detail": f"{product['nameplate_t_per_year']:,.0f} t/yr nameplate x capacity factor "
                    f"{cfg['capacity_factor']} = {annual_t:,.0f} t/yr sold"
                    + ("" if price is not None else " (revenue stated directly, not from price x volume)")},
+        # the project record's CapEx is EUR (projects.capex_eur): compared only with a EUR chain (D1)
         _diff("Project record CAPEX vs reviewed TEA CAPEX", "project_record_eur", project_capex_eur,
-              "tea_eur", inputs["fci_eur"], "EUR"),
+              "tea_eur", inputs["fci_eur"], ccy) if ccy == "EUR" or project_capex_eur is None else
+        {"check": "Project record CAPEX vs reviewed TEA CAPEX", "result": "REPORTED",
+         "detail": f"Not compared: the project record states CapEx in EUR, this chain is in {ccy}."},
     ]
+    if base_case.get("review_basis") == "TEST":
+        checks.insert(0, {"check": "Review basis", "result": "REPORTED", "test_fixture": True, "detail": TEST_WORLD_LABEL})
     gearing = inputs["debt_eur"] / inputs["fci_eur"]
     if approved_gearing:
         checks.append({"check": "Gearing vs approved reference", "result": "REPORTED",
@@ -777,7 +996,8 @@ def returns_inputs(*, cost_basis: dict, base_case: dict, financing: dict, stated
                        "power_price_eur_mwh", "capacity_factor", "contingency_pct", "wacc_pct", "project_life_years")]
     checks += [{**c, "check": f"TEA: {c['check']}"} for c in tea_checks
                if not c["check"].startswith("TEA priced from this saved cost basis")]
-    out = {"inputs": inputs, "source_versions": source_versions, "checks": checks, "remaining_assumptions": remaining}
+    out = {"inputs": inputs, "source_versions": source_versions, "checks": checks, "remaining_assumptions": remaining,
+           "currency": ccy}
     if previous is not None:
         out["reconciliation_vs_previous"] = versus_previous(previous, inputs)
     return out
@@ -797,3 +1017,90 @@ def versus_previous(previous: dict, inputs: dict) -> dict:
             "previous_results": {k: prev_res.get(k) for k in ("unlevered_irr", "levered_irr", "npv_unlevered_eur",
                                                               "npv_levered_eur")},
             "inputs_changed": rows}
+
+
+# ── The Returns page sandbox (JML, 24 Nov 2026) ─────────────────────────────────
+# Returns are published from the chain only. The Returns page keeps a what-if calculator, seeded here
+# from the chain so it starts from the same figures a published version would carry, each with its
+# source. It never publishes. `publishable` says whether step 4 could publish now, and if not, why.
+
+_DEAD = ("superseded", "rejected", "expired", "failed")
+
+
+def _run_word(base: dict) -> str:
+    if base.get("state") == "verified":
+        return f"{base['claim_id']}, reviewed ({(base.get('review_basis') or '').lower() or 'basis not recorded'})"
+    return f"{base['claim_id']}, {str(base.get('state') or '').upper()}, not reviewed"
+
+
+def returns_seed(bases: list[dict], financing: list[dict], cost_bases: list[dict], *,
+                 test_world: bool = False) -> dict:
+    live = sorted((b for b in bases if b.get("state") not in _DEAD and b.get("cost_basis_version_id")),
+                  key=lambda b: str(b.get("created_at")))
+    eligible = sorted((f for f in financing if f.get("status") == "ELIGIBLE"
+                       and financing_standing(f, bases, financing, test_world=test_world)["standing"] != "SUPERSEDED"),
+                      key=lambda f: str(f.get("saved_at")))
+    fin = eligible[-1] if eligible else None
+    by_claim = {b["claim_id"]: b for b in bases}
+    tea = by_claim.get(fin["tea_claim_id"]) if fin else None
+    if tea is None or tea.get("state") in _DEAD:
+        tea = live[-1] if live else None
+    reasons, fields = [], {}
+    if tea is None:
+        return {"publishable": False, "reasons": ["No TEA run from a saved cost basis."], "fields": {},
+                "tea_claim_id": None, "financing_version_id": None}
+    cb = next((c for c in cost_bases if c.get("version_id") == tea.get("cost_basis_version_id")), None)
+    fields["fci_eur"] = {"value": float(tea["capex_eur"]), "source": f"TEA {_run_word(tea)}: fixed capital"}
+    fields["opex_y1_eur"] = {"value": float(tea["opex_eur_per_year"]), "source": f"TEA {_run_word(tea)}: operating cost"}
+    if cb:
+        fields["operating_years"] = {"value": int(cb["configuration"]["project_life_years"]),
+                                     "source": f"cost basis v{cb['version_number']}: project life"}
+    if not (tea.get("state") == "verified" and review_counts(tea, test_world=test_world)):
+        reasons.append(f"TEA {tea['claim_id']} is not independently reviewed.")
+    if fin is None:
+        reasons.append("No ELIGIBLE financing case.")
+    else:
+        stale = fin["tea_claim_id"] != tea["claim_id"]
+        tag = (f"financing case v{fin['version_number']} (cites {fin['tea_claim_id']}, not the current TEA run)"
+               if stale else f"financing case v{fin['version_number']}")
+        if stale:
+            reasons.append(f"The ELIGIBLE financing case v{fin['version_number']} cites {fin['tea_claim_id']}, "
+                           f"which is no longer the current TEA run.")
+        for k in ("debt_eur", "interest_rate", "debt_tenor_years", "grant_eur"):
+            if fin.get(k) is not None:
+                fields[k] = {"value": float(fin[k]) if k != "debt_tenor_years" else int(fin[k]), "source": tag}
+    return {"publishable": not reasons, "reasons": reasons, "fields": fields, "tea_claim_id": tea["claim_id"],
+            "financing_version_id": fin["version_id"] if fin else None, "currency": run_currency(tea)}
+
+
+# ── One standing for a financing case (JML, 24 Nov 2026) ───────────────────────
+# A stored case is immutable, so its stored `status` says what it was when saved. Whether it may
+# feed a returns version NOW is derived here, once, and every screen shows this word, not the
+# stored one: the same rules returns_inputs enforces at publication.
+
+def financing_standing(fin: dict, bases: list[dict], financing: list[dict], *, test_world: bool = False) -> dict:
+    by_claim = {b["claim_id"]: b for b in bases}
+    reasons = []
+    later = [f for f in financing if f.get("case_id") == fin.get("case_id")
+             and int(f.get("version_number") or 0) > int(fin.get("version_number") or 0)]
+    if later:
+        return {"standing": "SUPERSEDED", "reasons": [f"Replaced by v{max(int(f['version_number']) for f in later)} "
+                                                      "of the same case."]}
+    if fin.get("status") != "ELIGIBLE":
+        return {"standing": "DRAFT", "reasons": [l.get("detail", str(l)) for l in fin.get("limitations") or []]
+                or ["A draft: promote it before a returns version uses it."]}
+    tea = by_claim.get(fin.get("tea_claim_id"))
+    if tea is None:
+        reasons.append(f"Cites TEA run {fin.get('tea_claim_id')}, which is not on this project's chain.")
+    elif tea.get("state") in _DEAD:
+        reasons.append(f"Cites TEA run {tea['claim_id']}, which is {tea['state']}.")
+    elif tea.get("state") != "verified":
+        reasons.append(f"Cites TEA run {tea['claim_id']}, which is {tea.get('state')}, not reviewed.")
+    elif not review_counts(tea, test_world=test_world):
+        reasons.append(f"TEA run {tea['claim_id']} is reviewed {(tea.get('review_basis') or 'without a basis').lower()}"
+                       ", not by an appointed independent engineer.")
+    out = {"standing": "NOT_ELIGIBLE" if reasons else "ELIGIBLE", "reasons": reasons}
+    if not reasons and (tea or {}).get("review_basis") == "TEST":
+        out["test_fixture"] = True
+        out["reasons"] = [TEST_WORLD_LABEL]
+    return out

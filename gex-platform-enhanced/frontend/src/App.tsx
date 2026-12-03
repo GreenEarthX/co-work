@@ -91,6 +91,8 @@ import { DebtCashflowWaterfall } from '@/features/finance/DebtCashflowWaterfall'
 import { ReturnsPage } from '@/features/finance/ReturnsPage'
 import { DevexBrief } from '@/features/finance/DevexBrief'
 import { CalculationChain } from '@/features/finance/CalculationChain'
+import { TeaResultsPage } from '@/features/finance/teaResults/TeaResultsPage'
+import { AttributeChainPage } from '@/features/greenmesh/AttributeChainPage'
 import { DrawdownTimeline } from '@/features/finance/DrawdownTimeline'
 import { DFIDashboard } from '@/features/finance/DFIDashboard'
 import { LineagePanel } from '@/features/finance/LineagePanel'
@@ -136,6 +138,7 @@ function App() {
               <Route path="adversarial-review" element={<AdversarialReviewPage />} />
               <Route path="production" element={<ProductionPage />} />
               <Route path="capacity" element={<CapacityPage />} />
+              <Route path="greenmesh" element={<AttributeChainPage />} />
               <Route path="tokenisation" element={<TokenisationPage />} />
               <Route path="marketplace" element={<MarketplacePage />} />
               <Route path="matching" element={<MatchingPage />} />
@@ -191,6 +194,7 @@ function App() {
                 <Route path="returns"            element={<ReturnsPage />} />
                 <Route path="devex-brief"        element={<DevexBrief />} />
                 <Route path="calculation-chain"  element={<CalculationChain />} />
+                <Route path="tea-results"  element={<TeaResultsPage />} />
                 <Route path="devex-shared"       element={<Navigate to="/finance/devex-brief" replace />} />
                 <Route path="drawdown-timeline"  element={<DrawdownTimeline />} />
                 <Route path="dfi-dashboard"      element={<DFIDashboard />} />

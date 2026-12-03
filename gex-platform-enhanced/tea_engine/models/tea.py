@@ -92,9 +92,17 @@ class QuotePlant(BaseModel):
     # top of them (JML, 19 Nov 2026). None: the default applies and is listed.
     osbl_factor:          Optional[float] = Field(default=None, ge=0, le=2)
     osbl_factor_basis:    Optional[str] = None
+    # Design & engineering as a fraction of ISBL+OSBL, stated with its basis when the lines already
+    # carry engineering (India demo E3, 27 Nov 2026), so OpenPyTEA's default (0.3 for Fluids) is not
+    # added on top. None: the default applies and is listed.
+    de_factor:            Optional[float] = Field(default=None, ge=0, le=2)
+    de_factor_basis:      Optional[str] = None
     operators_hired:      float = Field(gt=0)
     operator_hourly_rate: float = Field(gt=0)           # base currency per hour
     fixed_opex_components: dict[str, float] = Field(default_factory=dict)  # annual, base currency
+    # Why each stated component has its value (E3): a component the runner states replaces
+    # OpenPyTEA's factor. Every key here must also be in fixed_opex_components.
+    fixed_opex_basis:     dict[str, str] = Field(default_factory=dict)
     # Mass feedstocks made or captured on site, t per year at the stated run time, each
     # with its basis. Checked against the molecule's stoichiometry (feedstock_balance).
     on_site_supply:       dict[str, "OnSiteSupply"] = Field(default_factory=dict)
@@ -107,6 +115,23 @@ class CepciForward(BaseModel):
     high:   Optional[float] = Field(default=None, gt=0)    # 95% band
     ref_id: str = Field(min_length=1)      # the approved reference row it comes from
     basis:  str = Field(min_length=1)
+
+
+class IndexObservation(BaseModel):
+    """One observation of a cost index, from the platform's record (R2, 3 Dec 2026).
+
+    The engine is stateless, so the escalation HISTORY arrives in the request exactly as the
+    forwards do -- from `cost_index_observation`, the governed series, rather than from the
+    index table that ships inside openpytea. `kind` travels with the value: a level the
+    publisher stated is PUBLISHED, one GEX derived from a published change is DERIVED, and
+    the run records which it priced with. Nothing here is labelled published by position.
+    """
+    model_config = ConfigDict(extra="forbid")
+    value:  float = Field(gt=0)
+    kind:   Literal["PUBLISHED", "DERIVED"]
+    source: str = Field(min_length=1)
+    obs_id: Optional[str] = None           # the cost_index_observation row
+    note:   Optional[str] = None           # required by the record for a DERIVED level
 
 
 class OnSiteSupply(BaseModel):
@@ -164,6 +189,13 @@ class TEAComputeRequest(BaseModel):
     # sends both; absent -> the engine default (escalation.target_year()), declared.
     cost_base_year:        Optional[int] = Field(default=None, ge=2000, le=2100)
     cepci_forward:         dict[int, CepciForward] = Field(default_factory=dict)
+    # The escalation HISTORY of this run (R2, 3 Dec 2026), from the platform's
+    # `cost_index_observation`. Absent -> the engine prices with the series openpytea ships
+    # (plus `cepci_extension`'s years), as before. Sent, it is the authority for the years it
+    # covers and may restate one of them; a restatement moves `cost_basis_hash`, which is the
+    # point: a different escalation basis must never price a basis silently.
+    cost_index_history:    dict[int, IndexObservation] = Field(default_factory=dict)
+    cost_index_code:       Optional[str] = Field(default=None, min_length=1)
     # passthrough for the real OpenPyTEA Plant constructor
     country:               str = "Netherlands"      # drives OpenPyTEA location factors
     plant_process_type:    str = "Fluids"

@@ -187,9 +187,12 @@ def test_all_four_tea_constants_are_seeded_and_in_force():
     from pg_support import pg_admin
     conn, cur = pg_admin()
     try:
+        # One APPROVED row per key (the one in force). A key may also hold proposed rows - since
+        # 26 Nov 2026 each migration-approved row has an identical proposal awaiting a person - and
+        # keying every row by parameter let whichever came last stand for the key.
         cur.execute("""SELECT parameter_key, state, unit, value_low, value_high
                        FROM reference_parameter
-                       WHERE parameter_key LIKE 'tea_%' ORDER BY parameter_key""")
+                       WHERE parameter_key LIKE 'tea_%' AND state = 'approved' ORDER BY parameter_key""")
         rows = {r["parameter_key"]: r for r in cur.fetchall()}
     finally:
         conn.close()

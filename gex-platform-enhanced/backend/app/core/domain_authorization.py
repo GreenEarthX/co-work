@@ -67,7 +67,9 @@ DOMAINS: dict[str, DomainPolicy] = {
         "verification",
         "Evidence, bankability gates, TEA runs, data rooms — assurance surface",
         write_functions=frozenset({"ENGINEERING", "EXECUTIVE", "THIRD_PARTY"}),
-        write_service_types=frozenset({"ENGINEER", "AUDITOR", "BANK", "DFI", "INSURER"}),
+        # CERTIFIER added 27 Nov 2026 (JML, India demo): a certification reviewer could record no evidence
+        # review at all. REVIEWER_GATES and R5 still decide WHICH gates it reviews.
+        write_service_types=frozenset({"ENGINEER", "AUDITOR", "BANK", "DFI", "INSURER", "CERTIFIER"}),
     ),
     "governance": DomainPolicy(
         "governance",
@@ -221,6 +223,16 @@ DOMAIN_PREFIXES: dict[str, str] = {
 }
 
 
+# One route classed apart from its prefix (JML, 27 Nov 2026). Minting a token is a market act: who may do it
+# is core/market_policy.py's decision ("token.mint": Commercial), and the finance domain's CEO/CFO-only write
+# rule contradicted it, so no producer user could mint and no listing could exist. Only the mint moves; every
+# other /api/v1/tokens write (transition, delete) stays in the finance domain.
+EXACT_ROUTES: dict[tuple[str, str], str] = {
+    ("POST", "/api/v1/tokens"): "marketplace",
+    ("POST", "/api/v1/tokens/"): "marketplace",
+}
+
+
 def domain_for_path(path: str) -> str | None:
     best = None
     for prefix, domain in DOMAIN_PREFIXES.items():
@@ -242,7 +254,7 @@ def check_domain_access(
     if not path.startswith("/api/") or is_public(path):
         return True, None, "public or non-API path"
 
-    domain = domain_for_path(path)
+    domain = EXACT_ROUTES.get((method.upper(), path)) or domain_for_path(path)
     if domain is None:
         return False, None, (
             "route is not mapped to a business domain — register it in "

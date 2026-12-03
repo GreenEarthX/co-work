@@ -12,6 +12,7 @@
  * Molecules: e-Methane · e-Methanol · e-NH3 · HVO · SAF · e-Gasoline · e-LG · e-Naphtha
  */
 import React, { useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, ReferenceLine, Area, AreaChart, Legend,
@@ -259,6 +260,15 @@ export function GabillonAdminPage() {
           </div>
           <p className="text-sm text-[var(--text-secondary)]">
             Calibrate the two-factor Gabillon model · Backtest against market data · Publish forward curves per molecule
+          </p>
+          {/* The cost index the TEA deflator and the index forward rest on. GEX staff only; the link
+              is navigation, and the server refuses a non-staff caller. */}
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            Cost index:{' '}
+            <Link className="underline" to="/gex-console/gabillon#cepci-history">
+              CEPCI published history (63 observations, 1963–2025)
+            </Link>{' '}
+            · the series an index forward is calibrated on
           </p>
         </div>
         <div className="flex items-center gap-2">

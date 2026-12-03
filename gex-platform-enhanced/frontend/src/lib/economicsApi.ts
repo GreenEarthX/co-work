@@ -24,11 +24,14 @@ export interface GhgClaim {
 
 export interface EconomicsSnapshot {
   project_id: string
+  /** Reviewer names and organisations, keyed by user id (P3.1). */
+  people?: Record<string, { name: string; organisation?: string }>
   claim: {
     claim_id: string
     pathway_id: string | null
     state: string
     approved_by: string | null
+    review_basis?: string | null
     approval_decision_id: string | null
     valid_from: string
     created_at: string

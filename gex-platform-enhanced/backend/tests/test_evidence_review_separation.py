@@ -423,8 +423,20 @@ def test_rejecting_needs_no_document(client):
     """A missing document is a reason to reject, so rejection cannot require one."""
     key = "offtake_seller_obligations"
     assert _write(client, "u_offt", key, "SUBMITTED").status_code == 200
-    assert _write(client, "u_la", key, "REJECTED").status_code == 200
+    assert _write(client, "u_la", key, "REJECTED", notes="TEST finding: no document on file").status_code == 200
     assert _row(key)["status"] == "REJECTED"
+
+
+def test_a_rejection_states_its_finding(client):
+    """27 Nov 2026 (JML): a rejection is a finding; with no reason it is refused, and the reason is kept."""
+    key = "take_or_pay_floor"
+    assert _write(client, "u_offt", key, "SUBMITTED").status_code == 200
+    for blank in (None, "", "   "):
+        r = _write(client, "u_la", key, "REJECTED", **({} if blank is None else {"notes": blank}))
+        assert r.status_code == 422 and r.json()["detail"]["code"] == "FINDING_REQUIRED"
+    assert _row(key)["status"] == "SUBMITTED"                      # nothing written by a refused rejection
+    assert _write(client, "u_la", key, "REJECTED", notes="TEST finding: floor applies to nominations only").status_code == 200
+    assert _row(key)["status"] == "REJECTED" and "nominations" in (_row(key)["notes"] or "")
 
 
 # ── 8. Maturity is declared by the submitter, never raised at review ────────

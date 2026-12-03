@@ -13,6 +13,7 @@ import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { type CustomerProject } from "@/data/customerProjects";
 import { useVisibleProjects } from "@/hooks/useVisibleProjects";
+import { capacityText, capexText } from "@/lib/projectFigures";
 import { renderNarrative, type RenderedNarrative } from "@/lib/narrative";
 import { useUserRole } from "@/contexts/UserRoleContext";
 import {
@@ -188,9 +189,11 @@ function buildVerifiedFields(
     country: mk(p.country, claim(p.country)),
     lat: mk(p.lat, claim(p.lat), { unit: "deg N" }),
     lng: mk(p.lng, claim(p.lng), { unit: "deg E/W" }),
-    capacity_mtpd: mk(p.capacity_mtpd, claim(p.capacity_mtpd), { unit: "MTPD" }),
-    capex_eur: mk(p.capex_eur, claim(p.capex_eur), {
-      unit: p.capex_currency ?? "EUR",
+    // The editable fields are the RECORD's (declared at onboarding). The plant's figures, from the
+    // calculation chain, are shown read-only beside them ("Plant figures"; lib/projectFigures).
+    capacity_mtpd: mk(declaredCapacity(p), claim(declaredCapacity(p)), { unit: "MTPD", source: DECLARED_SOURCE }),
+    capex_eur: mk(declaredCapex(p), claim(declaredCapex(p)), {
+      unit: p.capex_currency ?? "EUR", source: DECLARED_SOURCE,
     }),
     capex_currency: mk(p.capex_currency ?? "EUR", claim(p.capex_currency)),
     status: mk(p.status, claim(p.status)),
@@ -297,9 +300,9 @@ function buildVerifiedFields(
       claim(p.electrolyser?.technology),
     ),
     capacity_kt_yr: mk(
-      p.capacity_kt_yr ?? Math.round((p.capacity_mtpd * 365) / 1000),
-      claim(p.capacity_kt_yr ?? p.capacity_mtpd),
-      { unit: "kt/yr", source: "Derived from capacity_mtpd × 365" },
+      p.capacity_kt_yr ?? Math.round(((declaredCapacity(p) ?? 0) * 365) / 1000),
+      claim(p.capacity_kt_yr ?? declaredCapacity(p)),
+      { unit: "kt/yr", source: "Declared capacity × 365" },
     ),
     construction_start: mk(
       p.timeline?.construction_start_year ?? 0,
@@ -757,7 +760,7 @@ function VerificationPill({
   // evidence on Gates & Evidence, and a click here used to fake that.
   const tip = [
     isDraft
-      ? "Modified — not saved, not verified"
+      ? "Draft on this screen only — not saved, not verified"
       : effectiveState === "SUBMITTED"
         ? "Recorded by the project, not independently verified"
         : effectiveState === "UNVERIFIED"
@@ -1741,8 +1744,9 @@ function ProfileWorkbench({
   const [capacityUnit, setCapacityUnit] = useState<CapacityUnit>("MTPD");
   const [profileIntelligence, setProfileIntelligence] =
     useState<ProjectProfileIntelligence | null>(null);
+  // No route writes this profile (JML, 25 Nov 2026): edits are a local draft and the screen never
+  // claims a save. Declared figures change through the record, not here.
   const [dirty, setDirty] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const fieldVal = (key: string) =>
     key in edits
@@ -1754,12 +1758,12 @@ function ProfileWorkbench({
     setEdits((prev) => ({ ...prev, [key]: val }));
     setVerificationOverrides((prev) => ({ ...prev, [key]: "SUBMITTED" }));
     setDirty(true);
-    setSaved(false);
   }, []);
 
-  const handleSave = useCallback(() => {
+  const discardDraft = useCallback(() => {
+    setEdits({});
+    setVerificationOverrides({});
     setDirty(false);
-    setSaved(true);
   }, []);
 
   useEffect(() => {
@@ -1783,17 +1787,6 @@ function ProfileWorkbench({
     };
   }, [authSession?.token, project.id]);
 
-  // Cmd+S / Ctrl+S global save
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "s") {
-        e.preventDefault();
-        if (dirty) handleSave();
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [dirty, handleSave]);
 
   // Effective project — raw seed values overlaid with the user's in-flight edits.
   // Contradictions re-evaluate against THIS so a currency change clears the FX
@@ -2009,16 +2002,19 @@ function ProfileWorkbench({
               &middot; contradictions: {contradictions.length}
             </span>
             <div><EngineReadoutNote bankability={project.bankability} /></div>
-            {dirty && <span className="text-amber-500 ml-2">unsaved</span>}
-            {saved && <span className="text-emerald-500 ml-2">saved</span>}
+            {dirty && (
+              <span className="text-amber-500 ml-2" data-testid="profile-draft-note">
+                draft only &middot; not saved &middot; lost on reload
+              </span>
+            )}
           </div>
         </div>
         <button
-          onClick={handleSave}
+          onClick={discardDraft}
           disabled={!dirty}
           className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] px-3 py-1 rounded border border-[var(--border)] text-[var(--text-secondary)] hover:border-[var(--brand)] hover:text-[var(--brand)] disabled:opacity-30 transition-colors shrink-0"
         >
-          save
+          discard draft
         </button>
       </div>
 
@@ -2329,6 +2325,7 @@ function ProfileWorkbench({
 
           {/* Financial */}
           <FieldSection title="Financial" collapsible>
+            <PlantFigures project={project} />
             <InlineField
               fieldKey="capex_eur"
               label="CAPEX"
@@ -2597,6 +2594,30 @@ function FieldSection({
           {children}
         </div>
       )}
+    </div>
+  );
+}
+
+
+// ── The record's figures vs the plant's (JML, 24 Nov 2026) ────────────────────
+const DECLARED_SOURCE = "declared at onboarding (project record), no source";
+/** The record's own value: `declared` when the server replaced the headline figure with the chain's. */
+function declaredCapex(p: CustomerProject): number | null {
+  return p.declared ? (p.declared.capex_eur ?? null) : p.capex_eur;
+}
+function declaredCapacity(p: CustomerProject): number | null {
+  return p.declared ? (p.declared.capacity_mtpd ?? null) : p.capacity_mtpd;
+}
+
+function PlantFigures({ project }: { project?: CustomerProject }) {
+  if (!project) return null;
+  const fromChain = project.capex_source?.kind && project.capex_source.kind !== "PROJECT_RECORD";
+  return (
+    <div className="mb-2 rounded border border-[var(--border)] px-3 py-2 text-xs" data-testid="profile-plant-figures">
+      <div className="mb-1 font-semibold uppercase tracking-wide text-[var(--text-secondary)]">Plant figures shown on every screen</div>
+      <div>CAPEX {capexText(project)} <span className="text-[var(--text-muted)]">· {project.capex_source?.label ?? "source not stated"}</span></div>
+      <div>Capacity {capacityText(project)} <span className="text-[var(--text-muted)]">· {project.capacity_source?.label ?? "source not stated"}</span></div>
+      {fromChain && <div className="mt-1 text-[var(--text-muted)]">The fields below are what was declared at onboarding. They are kept as typed and are not used where the calculation chain has a figure.</div>}
     </div>
   );
 }

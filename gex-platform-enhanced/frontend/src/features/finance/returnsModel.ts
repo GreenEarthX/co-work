@@ -162,10 +162,20 @@ export async function fetchReturns(inputs: ReturnsInputs): Promise<ReturnsAnswer
   return { returns: body.returns as ReturnsResult, governance: (body.governance as Governance) ?? null }
 }
 
-export const fmtEur = (n: number | null | undefined) => {
+/** An amount in the version's currency (D1): "USD 21.8M", "−USD 140k". The `*_eur` names are historical. */
+/** The sandbox's currency (D1): the owner's chain seed states it; a reader without the seed (a bank with a share)
+ *  works in the currency of the published case it reads. Only a record that states none is EUR (lib/money). */
+export function sandboxCurrency(seed: { currency?: string } | undefined,
+                                versions: { currency?: string | null }[] | undefined): { currency?: string } | undefined {
+  if (seed?.currency) return seed
+  const stated = (versions ?? []).map(v => v.currency).find(Boolean)
+  return stated ? { currency: stated } : seed
+}
+
+export const fmtMoney = (n: number | null | undefined, ccy: string) => {
   if (n == null || !isFinite(n)) return '—'
   const a = Math.abs(n)
-  return `${n < 0 ? '−' : ''}${a >= 1e6 ? `€${(a / 1e6).toFixed(1)}M` : `€${(a / 1e3).toFixed(0)}k`}`
+  return `${n < 0 ? '−' : ''}${ccy} ${a >= 1e6 ? `${(a / 1e6).toFixed(1)}M` : `${(a / 1e3).toFixed(0)}k`}`
 }
 
 export const fmtPct = (n: number | null | undefined, digits = 1) =>

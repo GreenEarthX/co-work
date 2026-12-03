@@ -1,0 +1,1418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Techno-economic assessment · A Reference Green Hydrogen · Base Case (v1)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Serif:wght@500;600&display=swap">
+<style>
+/* ---------- tokens: one colour per meaning ---------- */
+:root{
+  color-scheme:light;
+  --page:#F3F4F6; --surface:#FFFFFF; --sunk:#F7F8F9;
+  --ink:#15191E; --ink-2:#2B323A; --muted:#5A6470; --faint:#8C95A0; --line:#D5DAE0; --line-soft:#E8EBEF;
+  --accent:#1F3A5F; --accent-soft:#E9EEF5; --on-accent:#FFFFFF;          /* interface only, never data */
+  --cost:#C4561F; --cost-2:#E9A783;                                      /* costs and outflows */
+  --rev:#2C6FB7; --rev-2:#93B8E0;                                        /* revenue and inflows */
+  --result:#2B323A;                                                      /* totals and results */
+  --neutral:#6B7A8A; --neutral-2:#B7C0CA;                                /* non-semantic data */
+  --c1:#009282; --c2:#B88A00; --c3:#4B5FC4; --c4:#6E8F1C; --c5:#A24FA8;  /* parameter series, fixed order */
+  --fail:#A3271F; --fail-soft:#FBEDEB; --warn:#8A5A00; --warn-soft:#FFF6E0; /* status, with icon + text */
+  --serif:"IBM Plex Serif",Georgia,"Times New Roman",serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){
+  color-scheme:dark;
+  --page:#0F1215; --surface:#161A1F; --sunk:#1B2026;
+  --ink:#E6E9ED; --ink-2:#C9CFD6; --muted:#9AA4AF; --faint:#6F7883; --line:#2C333B; --line-soft:#232931;
+  --accent:#8FB0D9; --accent-soft:#1D2A3A; --on-accent:#0F1215;
+  --cost:#E0733A; --cost-2:#8A4A2C; --rev:#5A93D6; --rev-2:#2F4E73; --result:#C9CFD6;
+  --neutral:#8D9AA8; --neutral-2:#46505B;
+  --c1:#1AA595; --c2:#BE9218; --c3:#7486E0; --c4:#86A836; --c5:#C06CC6;
+  --fail:#F08A80; --fail-soft:#3A1A17; --warn:#E6B450; --warn-soft:#33270F;
+}}
+/* the committee report is always printed-paper light */
+.report{
+  color-scheme:light;
+  --page:#E6E8EB; --surface:#FFFFFF; --sunk:#F5F6F7;
+  --ink:#111418; --ink-2:#2B323A; --muted:#545E69; --faint:#8C95A0; --line:#C9CFD6; --line-soft:#E3E6EA;
+  --accent:#1F3A5F; --accent-soft:#E9EEF5;
+  --cost:#C4561F; --cost-2:#E9A783; --rev:#2C6FB7; --rev-2:#93B8E0; --result:#2B323A;
+  --neutral:#6B7A8A; --neutral-2:#B7C0CA;
+  --c1:#009282; --c2:#B88A00; --c3:#4B5FC4; --c4:#6E8F1C; --c5:#A24FA8;
+  --fail:#A3271F; --fail-soft:#FBEDEB; --warn:#8A5A00; --warn-soft:#FFF6E0;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:14px/1.5 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+.id{font-family:var(--mono);font-size:.92em}
+
+/* ---------- top bar ---------- */
+.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{max-width:1200px;margin:0 auto;padding:18px 20px 14px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between}
+.eyebrow{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.top h1{font:600 22px/1.25 var(--serif);margin:3px 0 4px;letter-spacing:-.005em}
+.idline{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--muted)}
+.idline b{color:var(--ink-2);font-weight:500}
+.top-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.status svg{width:14px;height:14px;color:var(--ink-2)}
+.switch{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.switch button{background:var(--surface);border:0;border-right:1px solid var(--line);padding:6px 12px;font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer}
+.switch button:last-child{border-right:0}
+.switch button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:6px 11px;font-size:12.5px;font-weight:500;cursor:pointer;color:var(--ink-2)}
+.btn:hover{border-color:var(--ink-2)}
+.btn svg{width:13px;height:13px}
+.btn:focus-visible,.switch button:focus-visible,.tab:focus-visible,.seg button:focus-visible,.hint:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- dashboard ---------- */
+.dash{max-width:1200px;margin:0 auto;padding:20px 20px 64px;display:grid;gap:20px}
+.decision{background:var(--surface);border:1px solid var(--line);border-radius:3px}
+.decision-head{padding:14px 18px;border-bottom:1px solid var(--line-soft);display:flex;gap:12px;align-items:flex-start}
+.decision-head p{margin:0;font-size:15px;line-height:1.5;max-width:92ch}
+.decision-head p b{font-weight:600}
+.verdict-tag{flex:none;display:inline-flex;align-items:center;gap:6px;font:600 11.5px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--fail);background:var(--fail-soft);border:1px solid color-mix(in srgb,var(--fail) 35%,transparent);border-radius:2px;padding:3px 8px;margin-top:1px}
+.verdict-tag svg{width:13px;height:13px}
+.dmetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.dm{padding:14px 18px 16px;border-right:1px solid var(--line-soft);display:grid;gap:3px;align-content:start}
+.dm:last-child{border-right:0}
+.dm .k{font-size:12px;font-weight:600;color:var(--muted)}
+.dm .v{font-size:26px;font-weight:600;line-height:1.15;letter-spacing:-.01em}
+.dm .v small{font-size:13px;font-weight:500;color:var(--muted);margin-left:4px;letter-spacing:0}
+.dm .cmp{font-size:12.5px;color:var(--muted)}
+.dm .cmp b{color:var(--ink-2);font-weight:600}
+.flag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--fail);margin-top:2px}
+.flag svg{width:12px;height:12px;flex:none}
+@media (max-width:900px){.dmetrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dm:nth-child(2){border-right:0}.dm:nth-child(-n+2){border-bottom:1px solid var(--line-soft)}}
+@media (max-width:520px){.dmetrics{grid-template-columns:1fr}.dm{border-right:0;border-bottom:1px solid var(--line-soft)}}
+
+.board{background:var(--surface);border:1px solid var(--line);border-radius:3px;min-width:0}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 10px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:11px 12px 10px;font-size:13.5px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.tab .pv{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--warn);margin-left:6px}
+.panel{padding:20px;display:grid;gap:22px}
+.panel-head{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:baseline}
+.panel-head h2{font:600 18px var(--sans);margin:0}
+.panel-head p{margin:0;font-size:13px;color:var(--muted)}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px}
+.grid2.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:920px){.grid2,.grid2.even{grid-template-columns:1fr}}
+
+.ex{display:grid;gap:10px;align-content:start;min-width:0}
+.ex-h{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px}
+.ex-h h3{font:600 14.5px var(--sans);margin:0}
+.ex-h .u{font-size:12px;color:var(--muted)}
+.ex-note{font-size:12px;color:var(--muted);margin:0}
+
+.kf{width:100%;border-collapse:collapse;font-size:13.5px}
+.kf th{text-align:left;font-weight:400;color:var(--muted);padding:6px 0;border-bottom:1px solid var(--line-soft)}
+.kf td{text-align:right;padding:6px 0;border-bottom:1px solid var(--line-soft);font-weight:500;white-space:nowrap}
+.kf td small{color:var(--muted);font-weight:400;margin-left:4px}
+.kf tr.sep th,.kf tr.sep td{border-top:1px solid var(--line)}
+
+.notice{border:1px solid var(--line);border-left:3px solid var(--warn);background:var(--warn-soft);border-radius:2px;padding:10px 12px;font-size:13px}
+.notice b{font-weight:600}
+.notice p{margin:0}
+.notice ul{margin:6px 0 0;padding-left:18px}
+.method{font-size:13px;color:var(--ink-2);background:var(--sunk);border:1px solid var(--line-soft);border-radius:2px;padding:10px 12px;margin:0}
+.method p{margin:0 0 4px}.method p:last-child{margin:0}
+
+.levers{list-style:none;margin:0;padding:0}
+.levers li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--line-soft);font-size:13.5px}
+.levers li span:last-child{font-weight:500;white-space:nowrap}
+
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.seg button{background:var(--surface);border:0;border-right:1px solid var(--line);padding:4px 10px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink);font-weight:600}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:13px;color:var(--muted)}
+.controls label{display:inline-flex;align-items:center;gap:6px}
+select,input[type=number]{font:500 13px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:3px;padding:5px 8px}
+input[type=number]{width:70px}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:1px;margin-right:6px;vertical-align:-1px}
+.legend i.ln{height:2px;width:16px;vertical-align:3px;border-radius:0}
+.legend i.dsh{height:0;width:16px;border-top:2px dashed var(--ink-2);vertical-align:3px;background:none}
+.legend i.missing{background:none;border:1px dashed var(--faint)}
+
+details.data>summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--accent);list-style:none;display:inline-flex;gap:6px;align-items:center}
+details.data>summary::-webkit-details-marker{display:none}
+details.data>summary::before{content:"\25B8";font-size:10px}
+details.data[open]>summary::before{content:"\25BE"}
+details.data .tw{margin-top:10px}
+
+/* ---------- financial tables ---------- */
+.tw{overflow-x:auto}
+table.fin{border-collapse:collapse;width:100%;font-size:13px}
+table.fin th,table.fin td{padding:6px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line-soft)}
+table.fin thead th{font-size:11.5px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--ink-2);vertical-align:bottom;white-space:nowrap}
+table.fin .r{text-align:right;white-space:nowrap}
+table.fin .m{color:var(--muted)}
+table.fin tr.total td{font-weight:600;border-top:1px solid var(--ink-2);border-bottom:3px double var(--ink-2)}
+table.fin tr.sub td{font-weight:600;border-top:1px solid var(--line)}
+table.fin tr.na td{color:var(--muted);font-style:italic}
+table.fin td.fail{color:var(--fail);font-weight:600}
+table.fin caption{caption-side:bottom;text-align:left;font-size:11.5px;color:var(--muted);padding-top:6px}
+.factor{font-family:var(--mono);font-size:12px}
+
+/* ---------- charts ---------- */
+.chart{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--sans);font-size:11px;fill:var(--muted)}
+.chart text.ink{fill:var(--ink-2);font-weight:600}
+.chart text.halo{paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.chart .grid{stroke:var(--line-soft);stroke-width:1}
+.chart .base{stroke:var(--ink-2);stroke-width:1}
+.chart .ref{stroke:var(--ink-2);stroke-width:1.25;stroke-dasharray:5 3;fill:none}
+.chart .missing{fill:none;stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3}
+.chart .hit{fill:transparent}
+.chart .mark:hover{opacity:.82}
+.chart .band{fill:var(--line-soft);opacity:.55}
+
+.hint{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:600 9.5px var(--sans);cursor:help;padding:0;vertical-align:1px;margin-left:4px}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12px;line-height:1.45;padding:7px 9px;border-radius:3px;max-width:300px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+
+/* ---------- committee report (screen) ---------- */
+.report{display:none;background:var(--page);padding:24px 12px 64px;color:var(--ink)}
+body.view-report .dash{display:none}
+body.view-report .report{display:block}
+.sheet{background:#fff;width:210mm;max-width:100%;margin:0 auto 18px;padding:18mm 17mm 16mm;box-shadow:0 1px 3px rgba(0,0,0,.12),0 8px 24px rgba(0,0,0,.06);font-size:10pt;line-height:1.5}
+.sheet h1{font:600 21pt/1.2 var(--serif);margin:6pt 0 4pt;letter-spacing:-.005em}
+.sheet h2{font:600 13pt/1.3 var(--serif);margin:16pt 0 6pt;padding-bottom:3pt;border-bottom:1px solid var(--ink)}
+.sheet h2:first-child{margin-top:0}
+.sheet h3{font:600 10pt var(--sans);margin:10pt 0 4pt}
+.sheet p{margin:0 0 6pt}
+.sheet .lead{font-size:11pt}
+.sheet .eyebrow{font-size:8pt}
+.sheet table.fin{font-size:8.6pt}
+.sheet table.fin th,.sheet table.fin td{padding:3.5pt 6pt}
+.sheet table.fin thead th{font-size:7.8pt}
+.sheet figure{margin:8pt 0 10pt;break-inside:avoid}
+.sheet figcaption{font-size:8.6pt;color:var(--muted);margin-top:4pt}
+.sheet figcaption b{color:var(--ink);font-weight:600}
+.sheet .exh{font-size:9pt;font-weight:600;margin:10pt 0 4pt}
+.sheet .exh span{font-weight:400;color:var(--muted)}
+.sheet .legend{font-size:8pt}
+.doc-control{width:100%;border-collapse:collapse;font-size:8.8pt;margin:10pt 0 8pt}
+.doc-control th{text-align:left;font-weight:500;color:var(--muted);width:30%;padding:3.5pt 0;border-bottom:1px solid var(--line-soft);vertical-align:top}
+.doc-control td{padding:3.5pt 0;border-bottom:1px solid var(--line-soft)}
+.conf{font-size:8.4pt;color:var(--muted);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:5pt 0;margin:8pt 0 12pt}
+.rule-strong{border:0;border-top:2px solid var(--ink);margin:0 0 10pt}
+.notes{margin:0;padding-left:16pt;font-size:9pt}
+.notes li{margin-bottom:4pt}
+.notes li b{font-weight:600}
+.signoff{width:100%;border-collapse:collapse;font-size:9pt;margin-top:6pt}
+.signoff th,.signoff td{border:1px solid var(--line);padding:6pt;text-align:left;vertical-align:top}
+.signoff th{font-weight:600;background:var(--sunk);width:18%}
+.signoff td{height:34pt;color:var(--faint)}
+.assess{font-weight:600;color:var(--fail)}
+.pagefoot{display:flex;justify-content:space-between;font-size:7.8pt;color:var(--faint);border-top:1px solid var(--line-soft);padding-top:4pt;margin-top:14pt}
+
+/* ---------- print: always the committee report ---------- */
+@page{size:A4;margin:16mm 15mm 18mm;
+  @bottom-left{content:"GEX-RUN-2026-11-0417 · Techno-economic assessment · Draft for committee review";font:7.5pt "IBM Plex Sans",Arial,sans-serif;color:#7A838D}
+  @bottom-right{content:"Page " counter(page) " of " counter(pages);font:7.5pt "IBM Plex Sans",Arial,sans-serif;color:#7A838D}
+}
+@media print{
+  body{background:#fff}
+  .top,.dash,#tip{display:none!important}
+  .report{display:block!important;padding:0;background:#fff}
+  .sheet{width:auto;margin:0;padding:0;box-shadow:none;break-after:page}
+  .sheet:last-child{break-after:auto}
+  .pagefoot{display:none}
+  table.fin tr,figure,.signoff{break-inside:avoid}
+  .sheet h2,.sheet h3,.sheet .exh{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<div id="tip" hidden></div>
+
+<header class="top">
+  <div class="top-in">
+    <div>
+      <div class="eyebrow">Techno-economic assessment · Results</div>
+      <h1 id="h-title">A Reference Green Hydrogen · Base Case (v1)</h1>
+      <div class="idline" id="h-id"></div>
+    </div>
+    <div class="top-actions">
+      <span class="status" id="h-status"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg>Inputs unchanged since this run</span>
+      <div class="switch" role="group" aria-label="View">
+        <button type="button" id="v-dash" aria-pressed="true">Operator dashboard</button>
+        <button type="button" id="v-report" aria-pressed="false">Committee report</button>
+      </div>
+      <button class="btn" type="button" id="btn-print" title="Prints the committee report (A4)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6V2h8v4M4 12H2.5V6.5h11V12H12M4 9.5h8V14H4z"/></svg>Print / PDF</button>
+      <button class="btn" type="button" id="btn-export" title="All run figures, assumptions and notes as JSON"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8m0 0L5 7m3 3l3-3M3 13h10"/></svg>Export data</button>
+    </div>
+  </div>
+</header>
+
+<!-- =================================================================== DASHBOARD -->
+<main class="dash" id="dash">
+
+  <section class="decision" aria-labelledby="dec-title">
+    <h2 id="dec-title" hidden>Decision summary</h2>
+    <div class="decision-head">
+      <span class="verdict-tag" id="dec-tag"></span>
+      <p id="dec-text"></p>
+    </div>
+    <div class="dmetrics" id="dec-metrics"></div>
+  </section>
+
+  <section class="board">
+    <div class="tabs" role="tablist" aria-label="Result views">
+      <button class="tab" role="tab" id="t-sum" aria-controls="p-sum" aria-selected="true">Summary</button>
+      <button class="tab" role="tab" id="t-cap" aria-controls="p-cap" aria-selected="false" tabindex="-1">Capital and funding</button>
+      <button class="tab" role="tab" id="t-op" aria-controls="p-op" aria-selected="false" tabindex="-1">Operating cost and revenue</button>
+      <button class="tab" role="tab" id="t-cf" aria-controls="p-cf" aria-selected="false" tabindex="-1">Cash flow and returns</button>
+      <button class="tab" role="tab" id="t-sens" aria-controls="p-sens" aria-selected="false" tabindex="-1">Sensitivity</button>
+      <button class="tab" role="tab" id="t-scn" aria-controls="p-scn" aria-selected="false" tabindex="-1">Scenarios<span class="pv">Preview</span></button>
+      <button class="tab" role="tab" id="t-mc" aria-controls="p-mc" aria-selected="false" tabindex="-1">Uncertainty<span class="pv">Preview</span></button>
+    </div>
+
+    <!-- 1 SUMMARY -->
+    <div class="panel" role="tabpanel" id="p-sum" aria-labelledby="t-sum">
+      <div class="grid2">
+        <div class="ex">
+          <div class="ex-h"><h3>Levelized cost build-up</h3><span class="u">USD per kg H₂, pre-tax</span></div>
+          <div id="c-lcoh"></div>
+          <div class="legend">
+            <span><i style="background:var(--cost)"></i>Cost</span>
+            <span><i style="background:var(--rev)"></i>Oxygen sales (revenue, deducted)</span>
+            <span><i style="background:var(--result)"></i>Levelized cost</span>
+            <span><i class="dsh"></i>Offtake price entered</span>
+          </div>
+          <details class="data"><summary>Show data</summary><div class="tw" id="d-lcoh"></div></details>
+        </div>
+        <div class="ex">
+          <div class="ex-h"><h3>Key figures</h3><span class="u">M USD unless stated</span></div>
+          <table class="kf" id="kf"></table>
+        </div>
+      </div>
+      <div class="grid2 even">
+        <div class="ex">
+          <div class="ex-h"><h3>What moves the levelized cost</h3><span class="u">one input moved ±20 %</span></div>
+          <ul class="levers" id="levers"></ul>
+          <p class="ex-note">Range of levelized cost when each input is moved 20 % down and up, all others at base. Full analysis under Sensitivity.</p>
+        </div>
+        <div class="ex">
+          <div class="ex-h"><h3>Open items</h3><span class="u">affect the figures above</span></div>
+          <div class="notice" id="open-items"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2 CAPITAL -->
+    <div class="panel" role="tabpanel" id="p-cap" aria-labelledby="t-cap" hidden>
+      <div class="panel-head"><h2>Capital and funding</h2><p>From equipment cost to the total funding requirement.</p></div>
+      <div class="ex">
+        <div class="ex-h"><h3>Fixed capital build-up</h3><span class="u">M USD</span></div>
+        <div id="c-fc"></div>
+        <div class="legend"><span><i style="background:var(--cost)"></i>Cost component</span><span><i style="background:var(--result)"></i>Fixed capital</span></div>
+        <details class="data"><summary>Show data</summary><div class="tw" id="d-fc"></div></details>
+      </div>
+      <div class="ex">
+        <div class="ex-h"><h3>Total funding requirement</h3><span class="u">M USD</span></div>
+        <div id="c-fund"></div>
+        <div class="legend"><span><i style="background:var(--cost)"></i>Fixed capital</span><span><i style="background:var(--cost-2)"></i>Other funding items</span><span><i style="background:var(--result)"></i>Total funding</span><span><i class="missing"></i>Not entered</span></div>
+        <details class="data"><summary>Show data</summary><div class="tw" id="d-fund"></div></details>
+      </div>
+      <div class="ex">
+        <div class="ex-h"><h3>Direct cost per equipment item</h3>
+          <div class="seg" data-target="c-eq" role="group" aria-label="Units"><button type="button" data-mode="value" aria-pressed="true">M USD</button><button type="button" data-mode="pct" aria-pressed="false">Share</button></div>
+        </div>
+        <div id="c-eq"></div>
+        <div class="legend"><span><i style="background:var(--cost)"></i>Purchased cost</span><span><i style="background:var(--cost-2)"></i>Installation and material</span></div>
+        <details class="data"><summary>Show data</summary><div class="tw" id="d-eq"></div></details>
+      </div>
+    </div>
+
+    <!-- 3 OPERATING -->
+    <div class="panel" role="tabpanel" id="p-op" aria-labelledby="t-op" hidden>
+      <div class="panel-head"><h2>Operating cost and revenue</h2><p>What crosses the plant boundary, and what it costs or earns, at full production.</p></div>
+      <div class="ex">
+        <div class="ex-h"><h3>System boundary</h3><span class="u">material and energy streams, full production</span></div>
+        <div id="c-bd"></div>
+        <div class="legend"><span><i style="background:var(--cost)"></i>Purchased input (cost)</span><span><i style="background:var(--rev)"></i>Product sold (revenue)</span></div>
+        <details class="data"><summary>Show data</summary><div class="tw" id="d-bd"></div></details>
+      </div>
+      <div class="grid2 even">
+        <div class="ex">
+          <div class="ex-h"><h3>Variable operating cost</h3>
+            <div class="seg" data-target="c-opv" role="group" aria-label="Units"><button type="button" data-mode="value" aria-pressed="true">M USD</button><button type="button" data-mode="pct" aria-pressed="false">Share</button></div>
+          </div>
+          <div id="c-opv"></div>
+          <details class="data"><summary>Show data</summary><div class="tw" id="d-opv"></div></details>
+        </div>
+        <div class="ex">
+          <div class="ex-h"><h3>Revenue</h3>
+            <div class="seg" data-target="c-rev" role="group" aria-label="Units"><button type="button" data-mode="value" aria-pressed="true">M USD</button><button type="button" data-mode="pct" aria-pressed="false">Share</button></div>
+          </div>
+          <div id="c-rev"></div>
+          <details class="data"><summary>Show data</summary><div class="tw" id="d-rev"></div></details>
+        </div>
+      </div>
+      <div class="ex">
+        <div class="ex-h"><h3>Fixed operating cost</h3>
+          <div class="seg" data-target="c-opf" role="group" aria-label="Units"><button type="button" data-mode="value" aria-pressed="true">M USD</button><button type="button" data-mode="pct" aria-pressed="false">Share</button></div>
+        </div>
+        <div id="c-opf"></div>
+        <details class="data"><summary>Show data</summary><div class="tw" id="d-opf"></div></details>
+      </div>
+    </div>
+
+    <!-- 4 CASH FLOW -->
+    <div class="panel" role="tabpanel" id="p-cf" aria-labelledby="t-cf" hidden>
+      <div class="panel-head"><h2>Cash flow and returns</h2><p>Annual net cash flow and cumulative position, construction through end of life.</p></div>
+      <div class="ex">
+        <div class="ex-h"><h3>Net cash flow over the project life</h3><span class="u" id="cf-unit">M USD per year</span></div>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="Period" id="cf-period"><button type="button" data-mode="year" aria-pressed="true">Year</button><button type="button" data-mode="month" aria-pressed="false">Month</button><button type="button" data-mode="week" aria-pressed="false">Week</button></div>
+          <label>Range <select id="cf-range"></select></label>
+          <div class="seg" role="group" aria-label="Basis" id="cf-basis"><button type="button" data-mode="nominal" aria-pressed="true">Undiscounted</button><button type="button" data-mode="discounted" aria-pressed="false">Discounted at 8.0 %</button></div>
+        </div>
+        <div id="c-cash"></div>
+        <div class="legend"><span><i style="background:var(--cost)"></i>Net outflow</span><span><i style="background:var(--rev)"></i>Net inflow</span><span><i class="ln" style="background:var(--ink-2)"></i><span id="cf-line-name">Cumulative cash</span></span></div>
+        <p class="ex-note" id="cf-note" hidden></p>
+        <details class="data"><summary>Show data for this view</summary><div class="tw" id="d-cash-view"></div></details>
+      </div>
+      <div class="grid2 even">
+        <div class="ex">
+          <div class="ex-h"><h3>Returns</h3><span class="u">project level, pre-financing</span></div>
+          <div class="tw" id="d-returns"></div>
+        </div>
+        <div class="ex">
+          <div class="ex-h"><h3>Phasing</h3><span class="u">as entered</span></div>
+          <div class="tw" id="d-phasing"></div>
+        </div>
+      </div>
+      <details class="data"><summary>Annual cash flow table</summary><div class="tw" id="d-cash"></div></details>
+    </div>
+
+    <!-- 5 SENSITIVITY -->
+    <div class="panel" role="tabpanel" id="p-sens" aria-labelledby="t-sens" hidden>
+      <div class="panel-head"><h2>Sensitivity</h2><p>How a result reacts when one input moves.</p></div>
+      <div class="method" id="sens-method"></div>
+      <div class="controls">
+        <label>Result <select id="sens-metric"></select></label>
+        <label>Inputs <select id="sens-cat"><option value="economic" selected>Economic</option><option value="process">Process</option><option value="both">Both</option></select></label>
+        <label>Variation ± <input id="sens-var" type="number" min="1" max="50" step="5" value="20"> %</label>
+      </div>
+      <div class="grid2 even">
+        <div class="ex">
+          <div class="ex-h"><h3>Effect of each input</h3><span class="u" id="sens-cap"></span></div>
+          <div id="c-tor"></div>
+          <p class="ex-note" id="sens-nr" hidden></p>
+          <div class="legend"><span><i style="background:var(--neutral)"></i><span id="tor-lo">Input −20 %</span></span><span><i style="background:var(--neutral-2)"></i><span id="tor-hi">Input +20 %</span></span><span><i class="ln" style="background:var(--ink-2)"></i>Base case</span></div>
+          <details class="data"><summary>Show data</summary><div class="tw" id="d-tor"></div></details>
+        </div>
+        <div class="ex">
+          <div class="ex-h"><h3>One-way sensitivity</h3>
+            <div class="controls"><select id="sens-param" aria-label="Input"></select>
+              <div class="seg" id="sens-x" role="group" aria-label="Horizontal axis"><button type="button" data-mode="pct" aria-pressed="true">% change</button><button type="button" data-mode="value" aria-pressed="false">Value</button></div></div>
+          </div>
+          <div id="c-spider"></div>
+          <div class="legend" id="spider-legend"></div>
+          <details class="data"><summary>Show data</summary><div class="tw" id="d-spider"></div></details>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 SCENARIOS -->
+    <div class="panel" role="tabpanel" id="p-scn" aria-labelledby="t-scn" hidden>
+      <div class="panel-head"><h2>Scenarios</h2><p>Single changes against the base case.</p></div>
+      <div class="notice"><p><b>Preview.</b> Scenario results are supplied with the run data but have not been reviewed or reconciled. They are excluded from the committee report.</p></div>
+      <div class="ex">
+        <div class="ex-h"><h3>Levelized cost by scenario</h3><span class="u">USD/kg · solid line base case, dashed line offtake price</span></div>
+        <div id="c-scn"></div>
+        <details class="data"><summary>Show data</summary><div class="tw" id="d-scn"></div></details>
+      </div>
+    </div>
+
+    <!-- 7 UNCERTAINTY -->
+    <div class="panel" role="tabpanel" id="p-mc" aria-labelledby="t-mc" hidden>
+      <div class="panel-head"><h2>Uncertainty</h2><p>Distribution of results when inputs vary together.</p></div>
+      <div class="notice"><p><b>Preview, illustrative input ranges.</b> Fixed capital ±15 % and fixed operating cost ±10 % (normal); discount rate 5–11 % and life 20–30 years (uniform); input prices ±20 %, product prices ±10 %. 20,000 samples. Excluded from the committee report.</p></div>
+      <div class="grid2 even">
+        <div class="ex">
+          <div class="ex-h"><h3>Levelized cost</h3><span class="u">share of samples</span></div>
+          <div id="c-mc-l"></div>
+          <details class="data"><summary>Show data</summary><div class="tw" id="d-mc-l"></div></details>
+        </div>
+        <div class="ex">
+          <div class="ex-h"><h3>Net present value</h3><span class="u">share of samples</span></div>
+          <div id="c-mc-n"></div>
+          <details class="data"><summary>Show data</summary><div class="tw" id="d-mc-n"></div></details>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- =================================================================== COMMITTEE REPORT -->
+<div class="report" id="report" aria-label="Committee report">
+
+  <article class="sheet">
+    <div class="eyebrow">Techno-economic assessment</div>
+    <h1>A Reference Green Hydrogen<br>Base Case (v1)</h1>
+    <p class="lead" style="color:var(--muted)">Results of model run <span class="id">GEX-RUN-2026-11-0417</span> for consideration by the lender's credit committee</p>
+    <hr class="rule-strong">
+    <table class="doc-control" id="r-control"></table>
+    <p class="conf">Confidential. Prepared for the named recipients. Not to be circulated further without the consent of the project owner. This document reports the output of a single model run; it is not an independent valuation, a credit opinion or an audit opinion.</p>
+    <h2>1. Summary of findings</h2>
+    <p id="r-verdict"></p>
+    <div class="exh">Table 1 <span>Decision metrics</span></div>
+    <div id="r-t1"></div>
+    <p id="r-sum-after" style="margin-top:8pt"></p>
+    <div class="pagefoot"><span>GEX-RUN-2026-11-0417 · Draft for committee review</span><span>1</span></div>
+  </article>
+
+  <article class="sheet">
+    <h2>2. Project and scope</h2>
+    <p id="r-scope"></p>
+    <div class="exh">Table 2 <span>System boundary at full production</span></div>
+    <div id="r-t2"></div>
+    <h2>3. Capital cost</h2>
+    <p id="r-cap"></p>
+    <div class="exh">Table 3 <span>Fixed capital</span></div>
+    <div id="r-t3"></div>
+    <div class="exh">Table 4 <span>Direct cost of major equipment (ISBL)</span></div>
+    <div id="r-t4"></div>
+    <div class="pagefoot"><span>GEX-RUN-2026-11-0417 · Draft for committee review</span><span>2</span></div>
+  </article>
+
+  <article class="sheet">
+    <h2>4. Funding requirement</h2>
+    <p id="r-fund"></p>
+    <div class="exh">Table 5 <span>Total funding requirement</span></div>
+    <div id="r-t5"></div>
+    <h2>5. Operating cost and revenue</h2>
+    <p id="r-op"></p>
+    <div class="exh">Table 6 <span>Annual operating cost and revenue at full production</span></div>
+    <div id="r-t6"></div>
+    <div class="pagefoot"><span>GEX-RUN-2026-11-0417 · Draft for committee review</span><span>3</span></div>
+  </article>
+
+  <article class="sheet">
+    <h2>6. Levelized cost of hydrogen</h2>
+    <p id="r-lcoh"></p>
+    <figure>
+      <div id="r-c-lcoh"></div>
+      <figcaption><b>Exhibit 1.</b> Levelized cost build-up, USD per kg H₂, pre-tax, against the offtake price entered (dashed).</figcaption>
+    </figure>
+    <h2>7. Cash flow and returns</h2>
+    <p id="r-cf"></p>
+    <figure>
+      <div id="r-c-cash"></div>
+      <div class="legend"><span><i style="background:var(--cost)"></i>Net outflow</span><span><i style="background:var(--rev)"></i>Net inflow</span><span><i class="ln" style="background:var(--ink-2)"></i>Cumulative, undiscounted</span><span><i class="dsh"></i>Cumulative, discounted at 8.0 %</span></div>
+      <figcaption><b>Exhibit 2.</b> Annual net cash flow and cumulative position, M USD. Full annual table in Appendix A.</figcaption>
+    </figure>
+    <div class="exh">Table 7 <span>Returns</span></div>
+    <div id="r-t7"></div>
+    <div class="pagefoot"><span>GEX-RUN-2026-11-0417 · Draft for committee review</span><span>4</span></div>
+  </article>
+
+  <article class="sheet">
+    <h2>8. Sensitivity</h2>
+    <p id="r-sens"></p>
+    <figure>
+      <div id="r-c-tor"></div>
+      <div class="legend"><span><i style="background:var(--neutral)"></i>Input −20 %</span><span><i style="background:var(--neutral-2)"></i>Input +20 %</span><span><i class="ln" style="background:var(--ink-2)"></i>Base case</span></div>
+      <figcaption><b>Exhibit 3.</b> Levelized cost of hydrogen with one input moved 20 % down and up, all others at base, USD/kg. Values as supplied by the run.</figcaption>
+    </figure>
+    <div class="exh">Table 8 <span>Sensitivity of levelized cost, ±20 %</span></div>
+    <div id="r-t8"></div>
+    <div class="pagefoot"><span>GEX-RUN-2026-11-0417 · Draft for committee review</span><span>5</span></div>
+  </article>
+
+  <article class="sheet">
+    <h2>9. Basis of preparation, assumptions and limitations</h2>
+    <ol class="notes" id="r-notes"></ol>
+    <h2>10. Review and approval</h2>
+    <p>This report is a draft until the approvals below are completed.</p>
+    <table class="signoff">
+      <thead><tr><th>Role</th><th>Name and function</th><th>Signature</th><th>Date</th></tr></thead>
+      <tbody>
+        <tr><th>Prepared by</th><td></td><td></td><td></td></tr>
+        <tr><th>Reviewed by</th><td></td><td></td><td></td></tr>
+        <tr><th>Approved by</th><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+    <div class="pagefoot"><span>GEX-RUN-2026-11-0417 · Draft for committee review</span><span>6</span></div>
+  </article>
+
+  <article class="sheet">
+    <h2>Appendix A. Annual cash flow</h2>
+    <p id="r-appx"></p>
+    <div id="r-ta"></div>
+    <div class="pagefoot"><span>GEX-RUN-2026-11-0417 · Draft for committee review</span><span>7</span></div>
+  </article>
+</div>
+
+<script>
+/* =====================================================================
+   RUN: the single source for every figure on the page and in the report.
+   Values as supplied by run GEX-RUN-2026-11-0417. Derived figures are
+   computed below, never typed into the markup.
+   ===================================================================== */
+const RUN = {
+  meta: { project: "A Reference Green Hydrogen", variation: "Base Case (v1)", projectRef: "GEX-PRJ-000034",
+          runRef: "GEX-RUN-2026-11-0417", evaluated: "17 Nov 2026, 14:32", currency: "USD",
+          preparedBy: "Plant operator", preparedFor: "Lender credit committee", inputsUnchanged: true },
+  plant: { electrolyserMW: 20, h2kgph: 360, h2kgpa: 3153600, o2kgph: 2900, o2kgpa: 25404000 },
+  assumptions: { rate: 0.08, life: 25, constructionYears: 3, capexSplit: [0.30, 0.60, 0.10],
+                 utilisation: [0, 0, 0.40, 0.80, 1.00], wcFactor: 0.15, offtakePrice: 9.00 },
+  results: { lcoh: 11.5461, npv: -68.253 },
+  lcoh: { capital: 4.4347, operating: 7.5142, oxygenSales: -0.4028 },
+  capital: [
+    { item: "Inside battery limits (ISBL)", factor: "1.00", basis: "Sum of equipment direct cost × location factor", usd: 65584671 },
+    { item: "Outside battery limits (OSBL)", factor: "0.30", basis: "× ISBL", usd: 19675401 },
+    { item: "Design and engineering", factor: "0.30", basis: "× (ISBL + OSBL)", usd: 25578022 },
+    { item: "Contingency", factor: "0.10", basis: "× (ISBL + OSBL)", usd: 8526007 },
+  ],
+  equipment: [
+    { tag: "E78", item: "Electrolyser", source: "Supplier quote, 16,000,000 EUR (2023)", basis: "Purchased cost × 3.2", purchased: 17345837, direct: 55506678 },
+    { tag: "E21", item: "Hydrogen compressor", source: "Cost correlation (Seider, 2013); 2,011.53 hp", basis: "Purchased cost × 3.2", purchased: 1850517, direct: 5921654 },
+    { tag: "E110", item: "Hydrogen storage tank", source: "Supplier quote", basis: "Purchased cost × 3.2", purchased: 1298856, direct: 4156339 },
+  ],
+  funding: [
+    { item: "Fixed capital", basis: "Table 3", usd: 119364101 },
+    { item: "Working capital", basis: "0.15 × fixed capital; invested in year 3, released in year 25", usd: 17904615 },
+    { item: "Interest during construction", basis: "As computed by the run; debt share not reported", usd: 11688133 },
+    { item: "Land purchase", basis: "Not entered", usd: null },
+    { item: "Construction insurance", basis: "Not entered", usd: null },
+    { item: "Financing fees", basis: "Not entered", usd: null },
+    { item: "Owner's (incidental) costs", basis: "Not entered", usd: null },
+  ],
+  streams: [
+    { id: "G1", gate: "Power supply", dir: "in", carrier: "Electricity, electrolyser (E78)", hourly: 20, hu: "MWh/h", yearly: 175200, yu: "MWh/a", price: 60, pu: "USD/MWh" },
+    { id: "G2", gate: "Power supply", dir: "in", carrier: "Electricity, H₂ compressor (E21)", hourly: 1.5, hu: "MWh/h", yearly: 13140, yu: "MWh/a", price: 60, pu: "USD/MWh" },
+    { id: "G3", gate: "Water supply", dir: "in", carrier: "Process water", hourly: 5, hu: "m³/h", yearly: 43800, yu: "m³/a", price: 2, pu: "USD/m³" },
+    { id: "G4", gate: "Main fuel offtake", dir: "out", carrier: "Hydrogen (main product)", hourly: 360, hu: "kg/h", yearly: 3153600, yu: "kg/a", price: 9.00, pu: "USD/kg" },
+    { id: "G5", gate: "Oxygen offtake", dir: "out", carrier: "Oxygen (by-product)", hourly: 2900, hu: "kg/h", yearly: 25404000, yu: "kg/a", price: 0.05, pu: "USD/kg" },
+  ],
+  opexFixed: [
+    { item: "Maintenance", factor: "0.05", basis: "× ISBL", usd: 3279000 },
+    { item: "Rent of land", factor: "0.015", basis: "× (ISBL + OSBL)", usd: 1279000 },
+    { item: "General plant overhead", factor: "0.65", basis: "× (labour + supervision + salary overhead)", usd: 1092000 },
+    { item: "Local taxes and insurance", factor: "0.015", basis: "× ISBL", usd: 984000 },
+    { item: "Operating labour", factor: "", basis: "Operators × hours × rate", usd: 896000 },
+    { item: "Environmental charges", factor: "0.01", basis: "× (ISBL + OSBL)", usd: 853000 },
+    { item: "Research and development", factor: "0.03", basis: "× cash cost of production", usd: 685000 },
+    { item: "Operating supplies", factor: "0.009", basis: "× ISBL", usd: 590000 },
+    { item: "Direct salary overhead", factor: "0.50", basis: "× (labour + supervision)", usd: 560000 },
+    { item: "Patents and royalties", factor: "0.02", basis: "× cash cost of production", usd: 457000 },
+    { item: "Distribution and selling", factor: "0.02", basis: "× cash cost of production", usd: 457000 },
+    { item: "Supervision", factor: "0.25", basis: "× operating labour", usd: 224000 },
+    { item: "Laboratory", factor: "0.10", basis: "× operating labour", usd: 90000 },
+  ],
+  /* annual series, M USD (production kg) */
+  series: {
+    cf:   [-35.809,-71.618,-33.981,3.166,6.819,6.819,6.819,6.819,6.819,6.819,6.819,6.819,6.819,6.819,6.819,6.819,6.819,6.819,5.387,5.387,5.387,5.387,5.387,5.387,23.291],
+    prod: [0,0,1261440,2522880,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600,3153600],
+    rev:  [0,0,11.861,23.722,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653,29.653],
+    capex:[35.809,71.618,29.841,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-17.905],
+    cost: [0,0,16.001,20.556,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834,22.834],
+    tax:  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1.432,1.432,1.432,1.432,1.432,1.432,1.432],
+    npvc: [-33.157,-94.558,-121.533,-119.206,-114.566,-110.269,-106.29,-102.606,-99.195,-96.036,-93.112,-90.404,-87.897,-85.575,-83.426,-81.436,-79.593,-77.886,-76.638,-75.482,-74.412,-73.421,-72.504,-71.654,-68.253],
+  },
+  /* one-at-a-time ±20 % on levelized cost, as supplied by the run */
+  tornado: [
+    { label: "Water price", low: 11.5401, high: 11.5521 },
+    { label: "Compressor electricity price", low: 11.492, high: 11.6001 },
+    { label: "Operator hourly rate", low: 11.3361, high: 11.756 },
+    { label: "Project lifetime", low: 12.0378, high: 11.2659 },
+    { label: "Discount rate", low: 10.8806, high: 12.2528 },
+    { label: "Electrolyser electricity price", low: 10.8254, high: 12.2667 },
+    { label: "Fixed operating cost", low: 10.7655, high: 12.3267 },
+    { label: "Fixed capital", low: 10.1469, high: 12.9452 },
+  ],
+  preview: {
+    mc: { LCOH: { counts:[2,2,14,30,70,173,377,621,1036,1382,1754,2049,2171,2237,1989,1761,1392,1085,735,466,298,157,102,49,24,15,8,0,0,1],
+                  edges:[5.987,6.412,6.838,7.263,7.688,8.113,8.538,8.963,9.388,9.813,10.239,10.664,11.089,11.514,11.939,12.364,12.79,13.215,13.64,14.065,14.49,14.915,15.34,15.765,16.191,16.616,17.041,17.466,17.891,18.316,18.741],
+                  p5:9.2241, p50:11.5711, p95:14.1701, mean:11.615 },
+          NPV:  { counts:[4,8,15,49,82,191,332,525,800,1274,1607,2086,2273,2224,2277,2018,1607,1087,661,435,223,129,51,20,11,5,4,1,0,1],
+                  edges:[-218.765,-207.457,-196.148,-184.84,-173.532,-162.224,-150.915,-139.607,-128.299,-116.991,-105.683,-94.374,-83.066,-71.758,-60.45,-49.141,-37.833,-26.525,-15.217,-3.908,7.4,18.708,30.016,41.325,52.633,63.941,75.249,86.557,97.866,109.174,120.482],
+                  p5:-132.128, p50:-68.027, p95:-6.460, mean:-68.406, pPos:0.0339 }, samples: 20000 },
+    scenarios: [
+      { c: "H₂ price 9 → 5 USD/kg", l: 11.546, n: -170.69, i: -32.4, fc: 119.36 },
+      { c: "Electrolyser electricity 60 → 30 USD/MWh", l: 9.609, n: -25.02, i: 5.57, fc: 119.36 },
+      { c: "Discount rate 8 → 4 %", l: 9.965, n: -43.9, i: 0.65, fc: 119.36 },
+      { c: "Life 25 → 15 years", l: 13.009, n: -77.78, i: -4.2, fc: 119.36 },
+      { c: "Electrolyser quote 16 → 8 M EUR", l: 8.586, n: 1.71, i: 8.27, fc: 68.85 },
+      { c: "Construction 3 → 1 year", l: 10.887, n: -60.24, i: 1.7, fc: 119.36 },
+      { c: "Quotes taken as installed cost", l: 7.171, n: 34.21, i: 15.39, fc: 44.71 },
+    ],
+  },
+};
+
+/* ---------- formatting ---------- */
+const MINUS = "−";
+const nf = (v, d = 2) => (v < 0 ? MINUS : "") + Math.abs(v).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+const acc = (v, d = 2) => Math.abs(v) < 0.5 * 10 ** -d ? "–" : (v < 0 ? "(" + Math.abs(v).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d }) + ")" : v.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const int = (v) => (v < 0 ? MINUS : "") + Math.round(Math.abs(v)).toLocaleString("en-GB");
+const pct = (v, d = 1) => nf(v * 100, d) + " %";
+const M = (usd) => usd / 1e6;
+const $ = (id) => document.getElementById(id);
+
+/* ---------- derived figures (computed once, used everywhere) ---------- */
+const A = RUN.assumptions, S = RUN.series, R = RUN.results;
+const X = (() => {
+  const n = S.cf.length;
+  const df = S.cf.map((_, i) => 1 / Math.pow(1 + A.rate, i + 1));
+  const dcf = S.cf.map((v, i) => v * df[i]);
+  const cum = [], cumD = []; let c = 0, cd = 0;
+  S.cf.forEach((v, i) => { c += v; cd += dcf[i]; cum.push(c); cumD.push(cd); });
+  const npvAt = (r) => S.cf.reduce((a, v, i) => a + v / Math.pow(1 + r, i + 1), 0);
+  let lo = -0.5, hi = 0.5; for (let k = 0; k < 200; k++) { const m = (lo + hi) / 2; if (npvAt(m) > 0) lo = m; else hi = m; }
+  const irr = (lo + hi) / 2;
+  const cross = (arr) => { for (let i = 1; i < arr.length; i++) if (arr[i - 1] < 0 && arr[i] >= 0) return i + (-arr[i - 1] / (arr[i] - arr[i - 1])); return null; };
+  const wc = M(RUN.funding[1].usd), wcYear = 3;
+  /* fixed-capital basis: working capital neither invested nor released */
+  const cumFC = cum.map((v, i) => v + (i + 1 >= wcYear && i < n - 1 ? wc : 0));
+  const fc = M(RUN.capital.reduce((a, r) => a + r.usd, 0));
+  const isbl = M(RUN.capital[0].usd);
+  const fundKnown = M(RUN.funding.filter(f => f.usd != null).reduce((a, f) => a + f.usd, 0));
+  const fundMissing = RUN.funding.filter(f => f.usd == null);
+  const opexVar = RUN.streams.filter(s => s.dir === "in").map(s => ({ item: s.carrier, basis: `${int(s.yearly)} ${s.yu} × ${nf(s.price, s.price < 1 ? 2 : 0)} ${s.pu}`, usd: s.yearly * s.price }));
+  const revenue = RUN.streams.filter(s => s.dir === "out").map(s => ({ item: s.carrier, basis: `${int(s.yearly)} ${s.yu} × ${nf(s.price, 2)} ${s.pu}`, usd: s.yearly * s.price }));
+  const opexVarT = M(opexVar.reduce((a, r) => a + r.usd, 0)), opexFixT = M(RUN.opexFixed.reduce((a, r) => a + r.usd, 0));
+  const revT = M(revenue.reduce((a, r) => a + r.usd, 0));
+  const peakI = cum.indexOf(Math.min(...cum));
+  return {
+    n, df, dcf, cum, cumD, irr, wc, fc, isbl, fundKnown, fundMissing, opexVar, revenue, opexVarT, opexFixT, revT,
+    opexT: opexVarT + opexFixT, ebitda: revT - opexVarT - opexFixT,
+    gap: R.lcoh - A.offtakePrice, pbUndisc: cross(cum), pbFC: cross(cumFC), pbDisc: cross(cumD),
+    peak: cum[peakI], peakYear: peakI + 1, pvTrough: Math.min(...S.npvc), pvTroughYear: S.npvc.indexOf(Math.min(...S.npvc)) + 1,
+    taxFrom: S.tax.findIndex(v => v > 0) + 1, taxAmt: S.tax.find(v => v > 0) || 0,
+    cumFinal: cum[n - 1], cumBeforeRelease: cum[n - 2],
+  };
+})();
+const bps = Math.round((A.rate - X.irr) * 10000);
+
+/* ---------- SVG helpers ---------- */
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function txt(p, x, y, s, a = {}) { const t = el("text", { x, y, ...a }, p); t.textContent = s; return t; }
+function svg(host, w, h, label) { host.innerHTML = ""; return el("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart", role: "img", "aria-label": label }, host); }
+const lin = (d0, d1, r0, r1) => (v) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
+function ticks(min, max, n = 5) {
+  const raw = (max - min) / n, p = 10 ** Math.floor(Math.log10(raw)), f = raw / p;
+  const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p, out = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+const tfmt = (v) => Math.abs(v) >= 10 || v === 0 || Number.isInteger(v) ? nf(v, 0) : nf(v, 1);
+
+/* tooltip */
+const tip = $("tip");
+document.addEventListener("pointermove", (e) => {
+  const t = e.target.closest && e.target.closest("[data-tip]");
+  if (!t || document.body.classList.contains("view-report")) { tip.hidden = true; return; }
+  tip.innerHTML = t.getAttribute("data-tip"); tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+});
+document.addEventListener("pointerleave", () => (tip.hidden = true));
+document.addEventListener("focusin", (e) => { if (!e.target.matches(".hint")) tip.hidden = true; });
+
+/* ---------- table builder (financial conventions) ---------- */
+function table(host, head, rows, opt = {}) {
+  const h = typeof host === "string" ? $(host) : host; if (!h) return;
+  const th = head.map((c) => `<th${c.r ? ' class="r"' : ""}>${c.t}</th>`).join("");
+  const tr = rows.map((r) => {
+    const cells = Array.isArray(r) ? r : r.cells;
+    const cls = Array.isArray(r) ? "" : (r.cls || "");
+    return `<tr${cls ? ` class="${cls}"` : ""}>` + cells.map((c, i) => {
+      const o = c && typeof c === "object" ? c : { t: c == null ? "" : c };
+      const cl = [head[i] && head[i].r ? "r" : "", o.cls || ""].filter(Boolean).join(" ");
+      return `<td${cl ? ` class="${cl}"` : ""}>${o.t}</td>`;
+    }).join("") + "</tr>";
+  }).join("");
+  h.innerHTML = `<table class="fin"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody>${opt.caption ? `<caption>${opt.caption}</caption>` : ""}</table>`;
+}
+
+/* ---------- charts ---------- */
+const FILL = { cost: "var(--cost)", fund: "var(--cost-2)", revenue: "var(--rev)", total: "var(--result)" };
+function waterfall(host, { items, w = 620, h = 270, ref, unit = "", label, fmt = (v) => nf(v, 2) }) {
+  const s = svg(host, w, h, label), m = { l: 46, r: 12, t: 26, b: 40 };
+  let run = 0;
+  const bars = items.map((it) => { if (it.kind === "total") { run = it.value; return { ...it, y0: 0, y1: it.value }; } const b = { ...it, y0: run, y1: run + (it.value || 0) }; run += it.value || 0; return b; });
+  const hi = Math.max(...bars.map((b) => Math.max(b.y0, b.y1)), ref ? ref.value : 0) * 1.13, lo = Math.min(0, ...bars.map((b) => Math.min(b.y0, b.y1)));
+  const y = lin(lo, hi, h - m.b, m.t);
+  ticks(lo, hi, 5).forEach((v) => { el("line", { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v), class: v === 0 ? "base" : "grid" }, s); txt(s, m.l - 6, y(v) + 3.5, tfmt(v), { "text-anchor": "end" }); });
+  if (unit) txt(s, m.l - 40, m.t - 12, unit, { class: "ink" });
+  const bw = (w - m.l - m.r) / bars.length;
+  bars.forEach((b, i) => {
+    const x = m.l + i * bw + bw * 0.18, wd = bw * 0.64;
+    b.label.split("\n").forEach((ln, k) => txt(s, x + wd / 2, h - m.b + 15 + k * 12, ln, { "text-anchor": "middle" }));
+    if (b.kind === "missing") {
+      const mh = 14;
+      el("rect", { x, y: y(b.y0) - mh, width: wd, height: mh, class: "missing", "data-tip": `<b>${b.label.replace("\n", " ")}</b><br>Not entered` }, s);
+      txt(s, x + wd / 2, y(b.y0) - mh - 5, "not entered", { "text-anchor": "middle" });
+    } else {
+      const top = y(Math.max(b.y0, b.y1)), ht = Math.max(1, Math.abs(y(b.y0) - y(b.y1)));
+      el("rect", { x, y: top, width: wd, height: ht, fill: FILL[b.kind] || FILL.cost, class: "mark", "data-tip": `<b>${b.label.replace("\n", " ")}</b><br>${b.kind === "total" ? "" : b.value < 0 ? MINUS : "+"}${fmt(Math.abs(b.value))} ${unit}${b.tip ? "<br>" + b.tip : ""}` }, s);
+      txt(s, x + wd / 2, top - 5, (b.kind === "total" ? "" : b.value < 0 ? MINUS : "+") + fmt(Math.abs(b.value)), { "text-anchor": "middle", class: "ink" });
+    }
+    if (i < bars.length - 1) el("line", { x1: x + wd, x2: x + bw, y1: y(b.y1), y2: y(b.y1), class: "grid", "stroke-dasharray": "2 2" }, s);
+  });
+  if (ref) {
+    el("line", { x1: m.l, x2: w - m.r, y1: y(ref.value), y2: y(ref.value), class: "ref" }, s);
+    txt(s, m.l + 4, y(ref.value) - 5, ref.label, { class: "ink halo" });
+  }
+}
+
+function hbars(host, { rows, w = 620, rowH = 26, labelW = 190, fmt = (v) => nf(v, 2), label, refs = [], axis }) {
+  const h = rows.length * rowH + 40, s = svg(host, w, h, label);
+  const totals = rows.map((r) => r.parts.reduce((a, p) => a + p.value, 0));
+  const max = Math.max(...totals, ...refs.map((r) => r.value)) * 1.2;
+  const x = lin(0, max, labelW, w - 14);
+  ticks(0, max, 4).forEach((v) => { el("line", { x1: x(v), x2: x(v), y1: 4, y2: h - 32, class: v === 0 ? "base" : "grid" }, s); txt(s, x(v), h - 20, tfmt(v), { "text-anchor": "middle" }); });
+  rows.forEach((r, i) => {
+    const yc = 4 + i * rowH + rowH / 2;
+    txt(s, labelW - 8, yc + 4, r.label, { "text-anchor": "end", class: r.bold ? "ink" : null });
+    let x0 = 0;
+    r.parts.forEach((p, k) => {
+      const gap = k > 0 ? 2 : 0;
+      el("rect", { x: x(x0) + gap, y: yc - rowH * 0.3, width: Math.max(1, x(x0 + p.value) - x(x0) - gap), height: rowH * 0.6, fill: p.color, class: "mark",
+        "data-tip": `<b>${r.label}</b>${p.name ? "<br>" + p.name : ""}<br>${fmt(p.value)}${r.parts.length > 1 ? "<br>Total " + fmt(totals[i]) : ""}` }, s);
+      x0 += p.value;
+    });
+    const lbl = r.valLabel !== undefined ? r.valLabel : fmt(totals[i]);
+    if (lbl) txt(s, x(totals[i]) + 6, yc + 4, lbl, { class: "ink" });
+  });
+  refs.forEach((rf) => el("line", { x1: x(rf.value), x2: x(rf.value), y1: 0, y2: h - 32, class: rf.solid ? "base" : "ref", "stroke-width": rf.solid ? 1.5 : null }, s));
+  if (axis) txt(s, (labelW + w - 14) / 2, h - 3, axis, { "text-anchor": "middle", class: "ink" });
+}
+
+function switchable(id, rowsFn, cfg) {
+  const draw = (mode) => {
+    const rows = rowsFn();
+    const grand = rows.reduce((a, r) => a + r.parts.reduce((b, p) => b + p.value, 0), 0);
+    const out = mode === "pct" ? rows.map((r) => {
+      const t = r.parts.reduce((b, p) => b + p.value, 0);
+      return r.parts.length > 1 ? { ...r, parts: r.parts.map((p) => ({ ...p, value: (p.value / t) * 100 })), valLabel: "" } : { ...r, parts: r.parts.map((p) => ({ ...p, value: (p.value / grand) * 100 })) };
+    }) : rows;
+    hbars($(id), { ...cfg, rows: out, axis: mode === "pct" ? (rows[0].parts.length > 1 ? "Share of item (%)" : "Share of total (%)") : cfg.axis, fmt: mode === "pct" ? (v) => nf(v, 1) + " %" : (v) => nf(v, 2) });
+  };
+  const seg = document.querySelector(`.seg[data-target="${id}"]`);
+  if (seg) seg.addEventListener("click", (e) => { const b = e.target.closest("button[data-mode]"); if (!b) return; seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); draw(b.dataset.mode); });
+  draw("value");
+}
+
+/* cash flow: mode = nominal | discounted | both (report) */
+function cashChart(host, mode, { w = 960, h = 330 } = {}) {
+  const s = svg(host, w, h, "Annual net cash flow and cumulative position"), m = { l: 52, r: 16, t: 46, b: 40 };
+  const disc = mode === "discounted";
+  const bars = disc ? X.dcf : S.cf;
+  const lines = mode === "both" ? [{ v: X.cum, dash: false }, { v: X.cumD, dash: true }] : [{ v: disc ? X.cumD : X.cum, dash: false }];
+  const all = [...bars, ...lines.flatMap((l) => l.v)];
+  const lo = Math.min(...all) * 1.18, hi = Math.max(...all, 0) * 1.35 + 8;
+  const y = lin(lo, hi, h - m.b, m.t), n = bars.length, bw = (w - m.l - m.r) / n, cx = (i) => m.l + i * bw + bw / 2;
+  /* phase brackets above the plot: no overlap with data */
+  const bracket = (i0, i1, row, label) => {
+    const x0 = m.l + i0 * bw + 2, x1 = m.l + (i1 + 1) * bw - 2, yy = 12 + row * 15;
+    el("path", { d: `M${x0},${yy + 4}V${yy}H${x1}V${yy + 4}`, fill: "none", stroke: "var(--faint)", "stroke-width": 1 }, s);
+    txt(s, (x0 + x1) / 2, yy - 3, label, { "text-anchor": "middle", style: "font-size:10px" });
+  };
+  bracket(0, 2, 1, "Construction");
+  bracket(2, 3, 2, "Ramp-up");
+  bracket(4, n - 1, 1, "Full production");
+  el("rect", { x: m.l, y: m.t, width: bw * 3, height: h - m.b - m.t, class: "band" }, s);
+  ticks(lo, hi, 6).forEach((v) => { el("line", { x1: m.l, x2: w - m.r, y1: y(v), y2: y(v), class: v === 0 ? "base" : "grid" }, s); txt(s, m.l - 6, y(v) + 3.5, nf(v, 0), { "text-anchor": "end" }); });
+  txt(s, m.l - 46, m.t - 8, disc ? "PV, M USD" : "M USD", { class: "ink" });
+  bars.forEach((v, i) => {
+    const yy = Math.min(y(v), y(0)), hh = Math.max(1.5, Math.abs(y(v) - y(0)));
+    el("rect", { x: cx(i) - bw * 0.3, y: yy, width: bw * 0.6, height: hh, fill: v < 0 ? "var(--cost)" : "var(--rev)", class: "mark",
+      "data-tip": `<b>Year ${i + 1}</b><br>${disc ? "Discounted net cash flow" : "Net cash flow"}: ${nf(v, 2)} M<br>${lines.map((l, k) => (mode === "both" ? (k ? "Cumulative, discounted" : "Cumulative, undiscounted") : disc ? "Cumulative, discounted" : "Cumulative") + ": " + nf(l.v[i], 2) + " M").join("<br>")}` }, s);
+    if (i % 2 === 0 || i === n - 1) txt(s, cx(i), h - m.b + 15, String(i + 1), { "text-anchor": "middle" });
+  });
+  txt(s, w - m.r, h - 4, "Project year", { "text-anchor": "end", class: "ink" });
+  lines.forEach((l) => {
+    el("path", { d: l.v.map((v, i) => `${i ? "L" : "M"}${cx(i)},${y(v)}`).join(" "), fill: "none", stroke: "var(--ink-2)", "stroke-width": 2, "stroke-dasharray": l.dash ? "5 3" : null }, s);
+    l.v.forEach((v, i) => el("circle", { cx: cx(i), cy: y(v), r: 7, class: "hit", "data-tip": `<b>Year ${i + 1}</b><br>Cumulative: ${nf(v, 2)} M` }, s));
+  });
+  /* annotations */
+  const main = lines[0].v, pk = main.indexOf(Math.min(...main));
+  el("circle", { cx: cx(pk), cy: y(main[pk]), r: 4, fill: "var(--ink-2)", stroke: "var(--surface)", "stroke-width": 1.5 }, s);
+  txt(s, cx(pk) + 8, y(main[pk]) + 16, `${disc ? "Lowest cumulative PV" : "Peak cumulative requirement"} ${nf(main[pk], 2)} M (year ${pk + 1})`, { class: "ink halo" });
+  if (!disc) {
+    const t = X.pbUndisc, xx = m.l + (t - 0.5) * bw;  /* cumulative point for year k sits at cx(k-1) */
+    el("circle", { cx: xx, cy: y(0), r: 4, fill: "var(--surface)", stroke: "var(--ink-2)", "stroke-width": 1.5 }, s);
+    txt(s, xx - 8, y(0) - 30, `Turns positive at ${nf(t, 1)} years,`, { "text-anchor": "end", class: "ink halo" });
+    txt(s, xx - 8, y(0) - 17, `after working-capital release in year ${n}`, { "text-anchor": "end", class: "halo" });
+  }
+  if (disc || mode === "both") {
+    const dl = mode === "both" ? lines[1].v : main, last = dl[n - 1];
+    el("circle", { cx: cx(n - 1), cy: y(last), r: 4, fill: "var(--ink-2)", stroke: "var(--surface)", "stroke-width": 1.5 }, s);
+    txt(s, cx(n - 1) - 6, y(last) - 12, `NPV at 8.0 %: ${nf(last, 2)} M`, { "text-anchor": "end", class: "ink halo" });
+  }
+}
+
+function tornadoChart(host, { rows, base, fmt, unit, label, w = 600, labelW = 200 }) {
+  const rowH = 27, h = rows.length * rowH + 46, s = svg(host, w, h, label);
+  const lo = Math.min(...rows.map((r) => Math.min(r.low, r.high)), base), hi = Math.max(...rows.map((r) => Math.max(r.low, r.high)), base);
+  const pad = Math.max(1e-6, (hi - lo) * 0.18), x = lin(lo - pad, hi + pad, labelW, w - 14);
+  ticks(lo - pad, hi + pad, 5).forEach((v) => { el("line", { x1: x(v), x2: x(v), y1: 14, y2: h - 32, class: "grid" }, s); txt(s, x(v), h - 20, fmt(v), { "text-anchor": "middle" }); });
+  rows.forEach((r, i) => {
+    const yc = 14 + i * rowH + rowH / 2;
+    txt(s, labelW - 8, yc + 4, r.label, { "text-anchor": "end" });
+    [["low", "var(--neutral)", "Input −"], ["high", "var(--neutral-2)", "Input +"]].forEach(([k, c, nm]) => {
+      const v = r[k], a = Math.min(x(base), x(v)), b = Math.max(x(base), x(v));
+      if (b - a >= 0.5) el("rect", { x: a, y: yc - rowH * 0.3, width: b - a, height: rowH * 0.6, fill: c, class: "mark", "data-tip": `<b>${r.label}</b><br>${nm}${r.p || 20} %: ${fmt(v)} ${unit}` }, s);
+    });
+    const lv = Math.min(r.low, r.high), hv = Math.max(r.low, r.high);
+    if (x(base) - x(lv) > 2) txt(s, x(lv) - 4, yc + 4, fmt(lv), { "text-anchor": "end" });
+    if (x(hv) - x(base) > 2) txt(s, x(hv) + 4, yc + 4, fmt(hv));
+  });
+  el("line", { x1: x(base), x2: x(base), y1: 13, y2: h - 32, stroke: "var(--ink-2)", "stroke-width": 1.5 }, s);
+  txt(s, x(base), 8, `Base ${fmt(base)}`, { "text-anchor": "middle", class: "ink" });
+  txt(s, (labelW + w - 14) / 2, h - 3, unit, { "text-anchor": "middle", class: "ink" });
+}
+
+function hist(host, { data, unit, fmt, ref, label, samples }) {
+  const w = 560, h = 250, m = { l: 46, r: 14, t: 28, b: 40 }, s = svg(host, w, h, label);
+  const e = data.edges, c = data.counts, maxC = Math.max(...c);
+  const x = lin(e[0], e[e.length - 1], m.l, w - m.r), y = lin(0, maxC * 1.14, h - m.b, m.t);
+  ticks(0, (maxC * 1.14) / samples * 100, 4).forEach((v) => { const yy = y((v / 100) * samples); el("line", { x1: m.l, x2: w - m.r, y1: yy, y2: yy, class: v === 0 ? "base" : "grid" }, s); txt(s, m.l - 6, yy + 3.5, nf(v, v % 1 ? 1 : 0) + " %", { "text-anchor": "end" }); });
+  ticks(e[0], e[e.length - 1], 6).forEach((v) => txt(s, x(v), h - m.b + 15, fmt(v), { "text-anchor": "middle" }));
+  c.forEach((k, i) => { const a = x(e[i]) + 1, b = x(e[i + 1]) - 1; el("rect", { x: a, y: y(k), width: Math.max(1, b - a), height: y(0) - y(k), fill: "var(--neutral)", class: "mark", "data-tip": `${fmt(e[i])} to ${fmt(e[i + 1])} ${unit}<br><b>${nf((k / samples) * 100, 1)} %</b> of samples` }, s); });
+  [["P5", data.p5, true], ["P50", data.p50, false], ["P95", data.p95, true]].forEach(([nm, v, d]) => { el("line", { x1: x(v), x2: x(v), y1: m.t - 4, y2: h - m.b, stroke: "var(--ink-2)", "stroke-width": 1.2, "stroke-dasharray": d ? "3 3" : null }, s); txt(s, x(v), m.t - 8, nm, { "text-anchor": "middle", class: "ink" }); });
+  if (ref) { el("line", { x1: x(ref.value), x2: x(ref.value), y1: m.t + 8, y2: h - m.b, class: "ref" }, s); txt(s, x(ref.value) - 5, m.t + 20, ref.label, { "text-anchor": "end", class: "ink halo" }); }
+  txt(s, (m.l + w - m.r) / 2, h - 3, unit, { "text-anchor": "middle", class: "ink" });
+}
+
+/* =====================================================================
+   HEADER AND DECISION STRIP
+   ===================================================================== */
+const meta = RUN.meta;
+$("h-id").innerHTML = `<span>Project <b class="id">${meta.projectRef}</b></span><span>Run <b class="id">${meta.runRef}</b></span><span>Evaluated <b>${meta.evaluated}</b></span><span>Currency <b>${meta.currency}</b></span><span>Prepared by <b>${meta.preparedBy}</b></span>`;
+if (!meta.inputsUnchanged) $("h-status").hidden = true;
+
+const ICON_X = `<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg>`;
+const ICON_WARN = `<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 1.5l5.8 10.5H1.2z"/><path d="M7 5.5v3M7 10v.4"/></svg>`;
+const failing = R.npv < 0;
+$("dec-tag").innerHTML = ICON_WARN + (failing ? "Does not meet hurdle" : "Meets hurdle");
+$("dec-text").innerHTML = `At the entered offtake price of <b>${nf(A.offtakePrice)} USD/kg</b> the plant does not recover its ${nf(A.rate * 100, 1)} % cost of capital. `
+  + `The break-even hydrogen price (levelized cost) is <b>${nf(R.lcoh)} USD/kg</b>, ${nf(X.gap)} USD/kg above the offtake price; `
+  + `net present value is <b>${nf(R.npv)} M USD</b>. Peak funding exposure is ${nf(-X.peak)} M USD in year ${X.peakYear}.`;
+$("dec-metrics").innerHTML = [
+  { k: "Levelized cost of H₂", v: nf(R.lcoh), u: "USD/kg", cmp: `Offtake price <b>${nf(A.offtakePrice)}</b> · gap <b>+${nf(X.gap)}</b>`, flag: "Above offtake price" },
+  { k: `Net present value at ${nf(A.rate * 100, 1)} %`, v: nf(R.npv), u: "M USD", cmp: `Threshold <b>0.00</b> · ${A.life} years`, flag: "Negative" },
+  { k: "Internal rate of return", v: nf(X.irr * 100), u: "%", cmp: `Hurdle <b>${nf(A.rate * 100)} %</b> · ${MINUS}${bps} bps`, flag: "Below hurdle" },
+  { k: "Capital recovery, discounted", v: X.pbDisc ? nf(X.pbDisc, 1) : "Not reached", u: X.pbDisc ? "years" : "", cmp: `Undiscounted <b>${nf(X.pbUndisc, 1)}</b> yrs, only after working-capital release in year ${X.n}`, flag: `Not within ${A.life}-year life` },
+].map((d) => `<div class="dm"><span class="k">${d.k}</span><span class="v">${d.v}${d.u ? `<small>${d.u}</small>` : ""}</span><span class="cmp">${d.cmp}</span><span class="flag">${ICON_X}${d.flag}</span></div>`).join("");
+
+/* =====================================================================
+   1 SUMMARY
+   ===================================================================== */
+const L = RUN.lcoh;
+const lcohItems = [
+  { label: "Capital", value: L.capital, kind: "cost", tip: "Discounted fixed and working capital per discounted kg" },
+  { label: "Operating", value: L.operating, kind: "cost", tip: "Discounted operating cost per discounted kg" },
+  { label: "O₂ sales", value: L.oxygenSales, kind: "revenue", tip: "Oxygen sales revenue per discounted kg of hydrogen, deducted" },
+  { label: "Levelized\ncost", value: R.lcoh, kind: "total" },
+];
+waterfall($("c-lcoh"), { items: lcohItems, unit: "USD/kg", label: "Levelized cost build-up", ref: { value: A.offtakePrice, label: `Offtake price ${nf(A.offtakePrice)}` } });
+const lcohTable = (host) => table(host, [{ t: "Component" }, { t: "USD/kg", r: true }, { t: "Share", r: true }], [
+  ["Capital (fixed and working)", acc(L.capital, 4), pct(L.capital / R.lcoh)],
+  ["Operating cost", acc(L.operating, 4), pct(L.operating / R.lcoh)],
+  ["Oxygen sales (revenue, deducted)", acc(L.oxygenSales, 4), pct(L.oxygenSales / R.lcoh)],
+  { cls: "total", cells: ["Levelized cost of hydrogen", acc(R.lcoh, 4), "100.0 %"] },
+  { cls: "", cells: [{ t: "Offtake price entered", cls: "m" }, { t: acc(A.offtakePrice, 4), cls: "m" }, ""] },
+  { cls: "", cells: [{ t: "Shortfall per kg", cls: "fail" }, { t: acc(-X.gap, 4), cls: "fail" }, ""] },
+]);
+lcohTable("d-lcoh");
+
+$("kf").innerHTML = [
+  ["Fixed capital", nf(X.fc), ""],
+  ["Working capital", nf(X.wc), "released in year " + X.n],
+  ["Interest during construction", nf(M(RUN.funding[2].usd)), ""],
+  ["Total funding requirement", nf(X.fundKnown), `incomplete, ${X.fundMissing.length} items not entered`],
+  ["Peak cumulative cash requirement", nf(-X.peak), "year " + X.peakYear, "sep"],
+  ["Revenue at full production", nf(X.revT), "per year", "sep"],
+  ["Operating cost at full production", nf(X.opexT), "per year"],
+  ["Operating margin (EBITDA)", nf(X.ebitda), pct(X.ebitda / X.revT) + " of revenue"],
+  ["Hydrogen output", int(RUN.plant.h2kgpa / 1000), "t per year", "sep"],
+].map(([k, v, s, cls]) => `<tr${cls ? ` class="${cls}"` : ""}><th>${k}</th><td>${v}${s ? `<small>${s}</small>` : ""}</td></tr>`).join("");
+
+const torRun = [...RUN.tornado].map((t) => ({ ...t, span: Math.abs(t.high - t.low) })).sort((a, b) => b.span - a.span);
+
+$("open-items").innerHTML = `<p><b>Funding requirement is understated.</b> ${X.fundMissing.length} items have not been entered: ${X.fundMissing.map((f) => f.item.toLowerCase()).join(", ")}.</p>
+<ul><li>Tax is the series supplied by the run (nil to year ${X.taxFrom - 1}, ${nf(X.taxAmt)} M USD a year from year ${X.taxFrom}); rate and depreciation schedule are not reported.</li>
+<li>Prices and costs are held flat over the life; the run does not state whether the ${nf(A.rate * 100, 1)} % rate is real or nominal.</li></ul>`;
+
+/* =====================================================================
+   2 CAPITAL AND FUNDING
+   ===================================================================== */
+const capRows = RUN.capital.map((c) => ({ label: c.item.replace(/ \(.*\)/, "").replace("Inside battery limits", "ISBL").replace("Outside battery limits", "OSBL").replace("Design and engineering", "Design &\nengineering"), value: M(c.usd), kind: "cost" }));
+waterfall($("c-fc"), { items: [...capRows, { label: "Fixed\ncapital", value: X.fc, kind: "total" }], w: 1000, h: 250, unit: "M USD", label: "Fixed capital build-up" });
+const capTable = (host) => table(host, [{ t: "Component" }, { t: "Factor" }, { t: "Basis" }, { t: "USD", r: true }, { t: "Share", r: true }], [
+  ...RUN.capital.map((c) => [c.item, `<span class="factor">${c.factor}</span>`, c.basis, int(c.usd), pct(M(c.usd) / X.fc)]),
+  { cls: "total", cells: ["Fixed capital", "", "", int(X.fc * 1e6), "100.0 %"] },
+]);
+capTable("d-fc");
+
+waterfall($("c-fund"), {
+  items: [
+    { label: "Fixed\ncapital", value: M(RUN.funding[0].usd), kind: "cost" },
+    { label: "Working\ncapital", value: M(RUN.funding[1].usd), kind: "fund", tip: "Released in year " + X.n },
+    { label: "Interest during\nconstruction", value: M(RUN.funding[2].usd), kind: "fund" },
+    ...X.fundMissing.map((f) => ({ label: f.item.replace("Construction insurance", "Insurance").replace("Owner's (incidental) costs", "Owner's\ncosts").replace("Land purchase", "Land").replace("Financing fees", "Financing\nfees"), value: 0, kind: "missing" })),
+    { label: "Total\nfunding", value: X.fundKnown, kind: "total" },
+  ], w: 1000, h: 270, unit: "M USD", label: "Total funding requirement" });
+const fundTable = (host) => table(host, [{ t: "Item" }, { t: "Basis" }, { t: "USD", r: true }], [
+  ...RUN.funding.map((f) => f.usd == null ? { cls: "na", cells: [f.item, f.basis, "not entered"] } : [f.item, f.basis, int(f.usd)]),
+  { cls: "total", cells: ["Total funding requirement (entered items)", "", int(X.fundKnown * 1e6)] },
+]);
+fundTable("d-fund");
+
+switchable("c-eq", () => RUN.equipment.map((e) => ({ label: `${e.tag} ${e.item}`, parts: [{ value: M(e.purchased), color: "var(--cost)", name: "Purchased cost" }, { value: M(e.direct - e.purchased), color: "var(--cost-2)", name: "Installation and material" }] })), { rowH: 38, labelW: 190, label: "Direct cost per equipment item", axis: "Direct cost (M USD)" });
+const eqTable = (host) => table(host, [{ t: "Tag" }, { t: "Equipment" }, { t: "Cost source" }, { t: "Basis" }, { t: "Purchased, USD", r: true }, { t: "Direct, USD", r: true }], [
+  ...RUN.equipment.map((e) => [e.tag, e.item, e.source, e.basis, int(e.purchased), int(e.direct)]),
+  { cls: "total", cells: ["", "Total (ISBL)", "", "", int(RUN.equipment.reduce((a, e) => a + e.purchased, 0)), int(RUN.equipment.reduce((a, e) => a + e.direct, 0))] },
+]);
+eqTable("d-eq");
+
+/* =====================================================================
+   3 OPERATING COST AND REVENUE
+   ===================================================================== */
+(function boundary() {
+  const host = $("c-bd"), ins = RUN.streams.filter((s) => s.dir === "in"), outs = RUN.streams.filter((s) => s.dir === "out");
+  const w = 1000, rowH = 56, top = 40, n = Math.max(ins.length, outs.length), h = top + n * rowH + 14, s = svg(host, w, h, "System boundary");
+  txt(s, w / 2, 16, "SYSTEM BOUNDARY", { "text-anchor": "middle", style: "font-size:10.5px;letter-spacing:.08em;font-weight:600" });
+  const bW = 230, bX = (w - bW) / 2, bY = top - 8, bH = n * rowH;
+  el("rect", { x: bX, y: bY, width: bW, height: bH, fill: "var(--sunk)", stroke: "var(--ink-2)", "stroke-width": 1.25, "stroke-dasharray": "6 3" }, s);
+  txt(s, w / 2, bY + bH / 2 - 4, "Green hydrogen plant", { "text-anchor": "middle", class: "ink", style: "font-size:14px" });
+  txt(s, w / 2, bY + bH / 2 + 14, `${RUN.plant.electrolyserMW} MW electrolyser · ${RUN.plant.h2kgph} kg/h H₂`, { "text-anchor": "middle" });
+  const arrow = (r, y, side) => {
+    const col = side === "in" ? "var(--cost)" : "var(--rev)";
+    const g = el("g", { "data-tip": `<b>${r.carrier}</b> (${r.id})<br>${r.gate}<br>${int(r.yearly)} ${r.yu} at ${nf(r.price, 2)} ${r.pu}` }, s);
+    const x0 = side === "in" ? 250 : bX + bW + 12, x1 = side === "in" ? bX - 12 : bX + bW + 150;
+    el("line", { x1: x0, y1: y, x2: x1 - 12, y2: y, stroke: col, "stroke-width": 4 }, g);
+    el("polygon", { points: `${x1},${y} ${x1 - 12},${y - 6} ${x1 - 12},${y + 6}`, fill: col }, g);
+    const tx = side === "in" ? x0 - 10 : x1 + 10, an = side === "in" ? "end" : "start";
+    txt(g, tx, y - 2, r.carrier, { "text-anchor": an, class: "ink", style: "font-weight:500" });
+    txt(g, tx, y + 13, `${int(r.yearly)} ${r.yu} · ${nf(r.price, 2)} ${r.pu}`, { "text-anchor": an });
+  };
+  ins.forEach((r, i) => arrow(r, top + i * rowH + rowH / 2 - 8, "in"));
+  outs.forEach((r, i) => arrow(r, top + (i + (n - outs.length) / 2) * rowH + rowH / 2 - 8, "out"));
+})();
+const streamTable = (host, compact) => table(host,
+  compact ? [{ t: "Gate" }, { t: "Stream" }, { t: "Direction" }, { t: "Quantity per year", r: true }, { t: "Price", r: true }, { t: "Treatment" }]
+          : [{ t: "ID" }, { t: "Gate" }, { t: "Stream" }, { t: "Direction" }, { t: "Hourly", r: true }, { t: "Yearly", r: true }, { t: "Price", r: true }, { t: "Treatment" }],
+  RUN.streams.map((r) => {
+    const tr = r.dir === "in" ? "Cost" : r.carrier.includes("main") ? "Revenue (main product)" : "Revenue (by-product)";
+    const dir = r.dir === "in" ? "Input" : "Output";
+    return compact ? [`${r.id} ${r.gate}`, r.carrier, dir, `${int(r.yearly)} ${r.yu}`, `${nf(r.price, 2)} ${r.pu}`, tr]
+                   : [r.id, r.gate, r.carrier, dir, `${nf(r.hourly, r.hourly % 1 ? 1 : 0)} ${r.hu}`, `${int(r.yearly)} ${r.yu}`, `${nf(r.price, 2)} ${r.pu}`, tr];
+  }), { caption: "Full production; yearly quantity = hourly × 24 × 365. Gate IDs are illustrative." });
+streamTable("d-bd");
+
+switchable("c-opv", () => X.opexVar.map((r) => ({ label: r.item.replace("Electricity, ", "Electricity · ").replace(" (E78)", "").replace(" (E21)", ""), parts: [{ value: M(r.usd), color: "var(--cost)" }] })), { rowH: 30, labelW: 200, label: "Variable operating cost", axis: "M USD per year", w: 560 });
+table("d-opv", [{ t: "Item" }, { t: "Basis" }, { t: "USD/yr", r: true }, { t: "Share", r: true }], [
+  ...X.opexVar.map((r) => [r.item, r.basis, int(r.usd), pct(M(r.usd) / X.opexVarT)]),
+  { cls: "total", cells: ["Variable operating cost", "", int(X.opexVarT * 1e6), "100.0 %"] }]);
+switchable("c-rev", () => X.revenue.map((r, i) => ({ label: r.item.replace(" (main product)", "").replace(" (by-product)", ""), parts: [{ value: M(r.usd), color: i ? "var(--rev-2)" : "var(--rev)" }] })), { rowH: 34, labelW: 110, label: "Revenue", axis: "M USD per year", w: 560 });
+table("d-rev", [{ t: "Product" }, { t: "Basis" }, { t: "USD/yr", r: true }, { t: "Share", r: true }], [
+  ...X.revenue.map((r) => [r.item, r.basis, int(r.usd), pct(M(r.usd) / X.revT)]),
+  { cls: "total", cells: ["Revenue", "", int(X.revT * 1e6), "100.0 %"] }]);
+switchable("c-opf", () => RUN.opexFixed.map((r) => ({ label: r.item, parts: [{ value: M(r.usd), color: "var(--cost)" }] })), { rowH: 22, labelW: 210, label: "Fixed operating cost", axis: "M USD per year", w: 1000 });
+table("d-opf", [{ t: "Item" }, { t: "Factor" }, { t: "Basis" }, { t: "USD/yr", r: true }, { t: "Share", r: true }], [
+  ...RUN.opexFixed.map((r) => [r.item, r.factor ? `<span class="factor">${r.factor}</span>` : "", r.basis, int(r.usd), pct(M(r.usd) / X.opexFixT)]),
+  { cls: "total", cells: ["Fixed operating cost", "", "", int(X.opexFixT * 1e6), "100.0 %"] }]);
+
+/* =====================================================================
+   4 CASH FLOW AND RETURNS
+   ===================================================================== */
+/* ---- dashboard cash flow: year / month / week, any range ----
+   The run computes annual periods. Month and week values spread each year's
+   figures evenly (12 months, 52 equal weeks); discounted values use that
+   year's discount factor, so totals reconcile to the run's NPV. */
+const PER = { year: { k: 1, name: "year", lbl: (y, j) => `Year ${y}` }, month: { k: 12, name: "month", lbl: (y, j) => `Year ${y}, month ${j + 1}` }, week: { k: 52, name: "week", lbl: (y, j) => `Year ${y}, week ${j + 1}` } };
+const CF = { basis: "nominal", period: "year", range: "all" };
+const rangeYears = () => CF.range === "all" ? [1, X.n] : CF.range === "build" ? [1, 5] : [+CF.range, +CF.range];
+$("cf-range").innerHTML = `<option value="all">Full life, years 1–${X.n}</option><option value="build">Construction and ramp-up, years 1–5</option>` + S.cf.map((_, i) => `<option value="${i + 1}">Year ${i + 1}</option>`).join("");
+function periodData(period, y0, y1) {
+  const k = PER[period].k, out = [];
+  for (let y = y0; y <= y1; y++) for (let j = 0; j < k; j++) out.push({ y, j, cf: S.cf[y - 1] / k, dcf: X.dcf[y - 1] / k });
+  let c = y0 > 1 ? X.cum[y0 - 2] : 0, cd = y0 > 1 ? X.cumD[y0 - 2] : 0;
+  const start = { cum: c, cumD: cd };
+  out.forEach((q) => { c += q.cf; cd += q.dcf; q.cum = c; q.cumD = cd; });
+  return { out, start };
+}
+function cashView() {
+  const host = $("c-cash"), disc = CF.basis === "discounted", P = PER[CF.period], k = P.k, [y0, y1] = rangeYears();
+  const { out, start } = periodData(CF.period, y0, y1);
+  const vals = out.map((q) => disc ? q.dcf : q.cf), line = out.map((q) => disc ? q.cumD : q.cum), l0 = disc ? start.cumD : start.cum;
+  const split = k > 1;   /* sub-annual: two aligned panels, each with its own scale (no dual axis) */
+  const w = 960, h = split ? 440 : 330, m = { l: 58, r: 16, t: split ? 64 : 46, b: 42 };
+  const s = svg(host, w, h, "Net cash flow and cumulative position");
+  const n = out.length, bw = (w - m.l - m.r) / n;
+  const scale = (arr, top, bot, padLo, padHi) => { const lo = Math.min(0, ...arr), hi = Math.max(0, ...arr), sp = (hi - lo) || 1; return { lo: lo - sp * padLo, hi: hi + sp * padHi, f: lin(lo - sp * padLo, hi + sp * padHi, bot, top) }; };
+  let A, B, aTop = m.t, aBot, bTop, bBot = h - m.b;
+  if (split) { aBot = m.t + 118; bTop = aBot + 40; A = scale(vals, aTop, aBot, 0.08, 0.15); B = scale([...line, l0], bTop, bBot, 0.24, 0.2); }
+  else { A = B = scale([...vals, ...line, l0], m.t, h - m.b, 0.12, 0.22); aBot = bBot; bTop = aTop; }
+  const xB = (t) => m.l + (t - (y0 - 1)) * k * bw;
+  const clip = (p, q) => [Math.max(p, y0), Math.min(q, y1)];
+  const bracket = (p0, q0, row, label) => { const [p, q] = clip(p0, q0); if (p > q) return; const x0 = xB(p - 1) + 2, x1 = xB(q) - 2, yy = 12 + row * 15;
+    el("path", { d: `M${x0},${yy + 4}V${yy}H${x1}V${yy + 4}`, fill: "none", stroke: "var(--faint)", "stroke-width": 1 }, s);
+    if (x1 - x0 > 40) txt(s, (x0 + x1) / 2, yy - 3, label, { "text-anchor": "middle", style: "font-size:10px" }); };
+  bracket(1, 3, 1, "Construction"); bracket(3, 4, 2, "Ramp-up"); bracket(5, X.n, 1, "Full production");
+  { const [p, q] = clip(1, 3); if (p <= q) el("rect", { x: xB(p - 1), y: m.t, width: xB(q) - xB(p - 1), height: h - m.b - m.t, class: "band" }, s); }
+  const grid = (S2, top, bot) => { const tk = ticks(S2.lo, S2.hi, split ? 4 : 6), st = tk.length > 1 ? Math.abs(tk[1] - tk[0]) : 1, dp = st >= 1 ? 0 : st >= 0.1 ? 1 : 2;
+    tk.forEach((v) => { const yy = S2.f(v); if (yy < top - 1 || yy > bot + 1) return; el("line", { x1: m.l, x2: w - m.r, y1: yy, y2: yy, class: v === 0 ? "base" : "grid" }, s); txt(s, m.l - 6, yy + 3.5, nf(v, dp), { "text-anchor": "end" }); }); };
+  grid(A, aTop, aBot);
+  if (split) { grid(B, bTop, bBot);
+    txt(s, m.l - 52, aTop - 8, `${disc ? "Discounted net" : "Net"} cash flow, M USD per ${P.name}`, { class: "ink" });
+    txt(s, m.l - 52, bTop - 8, `Cumulative${disc ? ", discounted" : ""}, M USD`, { class: "ink" }); }
+  else txt(s, m.l - 52, m.t - 8, (disc ? "PV, " : "") + "M USD", { class: "ink" });
+  const barW = bw > 3 ? bw * 0.62 : Math.max(0.6, bw * 0.92);
+  vals.forEach((v, i) => {
+    const q = out[i], yy = Math.min(A.f(v), A.f(0)), hh = Math.max(1, Math.abs(A.f(v) - A.f(0)));
+    el("rect", { x: m.l + i * bw + (bw - barW) / 2, y: yy, width: barW, height: hh, fill: v < 0 ? "var(--cost)" : "var(--rev)", class: "mark",
+      "data-tip": `<b>${P.lbl(q.y, q.j)}</b><br>${disc ? "Discounted net cash flow" : "Net cash flow"}: ${nf(v, k > 1 ? 3 : 2)} M<br>${disc ? "Cumulative, discounted" : "Cumulative"}: ${nf(line[i], 2)} M` }, s);
+  });
+  if (CF.period === "year") out.forEach((q, i) => { if ((q.y - y0) % (n > 12 ? 2 : 1) === 0 || i === n - 1) txt(s, m.l + (i + 0.5) * bw, h - m.b + 15, String(q.y), { "text-anchor": "middle" }); });
+  else if (y0 === y1) { const stp = k === 12 ? 1 : 4; out.forEach((q, i) => { if (q.j % stp === 0) txt(s, m.l + (i + 0.5) * bw, h - m.b + 15, (k === 12 ? "M" : "W") + (q.j + 1), { "text-anchor": "middle" }); }); }
+  else { const stp = Math.ceil((y1 - y0 + 1) / 13); for (let yr = y0; yr <= y1; yr++) { const x = xB(yr - 1); el("line", { x1: x, x2: x, y1: h - m.b, y2: h - m.b + 4, class: "base" }, s); if ((yr - y0) % stp === 0) txt(s, x + 2, h - m.b + 15, "Y" + yr, { "text-anchor": "start" }); } }
+  txt(s, w - m.r, h - 4, y0 === y1 && k > 1 ? `Year ${y0}, by ${P.name}` : k > 1 ? `Project year, by ${P.name}` : "Project year", { "text-anchor": "end", class: "ink" });
+  const yL = B.f;
+  const pts = [[m.l, yL(l0)], ...line.map((v, i) => [m.l + (i + 1) * bw, yL(v)])];
+  el("path", { d: pts.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join(" "), fill: "none", stroke: "var(--ink-2)", "stroke-width": 2 }, s);
+  if (n <= 400) line.forEach((v, i) => el("circle", { cx: m.l + (i + 1) * bw, cy: yL(v), r: Math.min(7, Math.max(3, bw / 2)), class: "hit", "data-tip": `<b>End of ${P.lbl(out[i].y, out[i].j).toLowerCase()}</b><br>${disc ? "Cumulative, discounted" : "Cumulative"}: ${nf(v, 2)} M` }, s));
+  const pk = line.indexOf(Math.min(...line));
+  if (line[pk] < 0 && line[pk] <= l0) { const px = m.l + (pk + 1) * bw, right = px < w * 0.6;
+    el("circle", { cx: px, cy: yL(line[pk]), r: 4, fill: "var(--ink-2)", stroke: "var(--surface)", "stroke-width": 1.5 }, s);
+    txt(s, px + (right ? 8 : -8), yL(line[pk]) + 16, `${disc ? "Lowest cumulative PV" : "Lowest cumulative cash"} ${nf(line[pk], 2)} M (end of ${P.lbl(out[pk].y, out[pk].j).toLowerCase()})`, { "text-anchor": right ? "start" : "end", class: "ink halo" }); }
+  let prev = l0;
+  for (let i = 0; i < n; i++) { if (prev < 0 && line[i] >= 0) { const f = i + (-prev / (line[i] - prev)), x = m.l + f * bw, yrs = (y0 - 1) + f / k;
+      el("circle", { cx: x, cy: yL(0), r: 4, fill: "var(--surface)", stroke: "var(--ink-2)", "stroke-width": 1.5 }, s);
+      txt(s, x - 8, yL(0) - 30, `Turns positive at ${nf(yrs, k > 1 ? 2 : 1)} years,`, { "text-anchor": "end", class: "ink halo" });
+      txt(s, x - 8, yL(0) - 17, `after working-capital release in year ${X.n}`, { "text-anchor": "end", class: "halo" }); break; }
+    prev = line[i]; }
+  if (disc && y1 === X.n) { const lx = m.l + n * bw, lv = line[n - 1];
+    el("circle", { cx: lx, cy: yL(lv), r: 4, fill: "var(--ink-2)", stroke: "var(--surface)", "stroke-width": 1.5 }, s);
+    txt(s, lx - 6, yL(lv) - 12, `NPV at 8.0 %: ${nf(lv, 2)} M`, { "text-anchor": "end", class: "ink halo" }); }
+  $("cf-unit").textContent = `M USD per ${P.name}`;
+  $("cf-line-name").textContent = disc ? "Cumulative cash, discounted at 8.0 %" : "Cumulative cash, undiscounted";
+  const note = $("cf-note");
+  if (k > 1) { note.hidden = false;
+    note.textContent = `The run computes annual cash flows. ${P.name === "month" ? "Monthly" : "Weekly"} values spread each year evenly over ${k === 12 ? "12 months" : "52 equal weeks"}${disc ? "; discounted values apply that year's discount factor, so totals equal the reported NPV" : ""}. Working-capital release in year ${X.n} (${nf(X.wc)} M USD) is spread the same way; received as one amount at the end of year ${X.n}, it would move the undiscounted turning point to ${nf(X.n, 1)} years.`; }
+  else note.hidden = true;
+  const dt = $("d-cash-view");
+  if (n > 400) dt.innerHTML = `<p class="ex-note">${n.toLocaleString("en-GB")} periods in this view. Choose a shorter range to list them.</p>`;
+  else table(dt, [{ t: P.name[0].toUpperCase() + P.name.slice(1) }, { t: "Net cash flow", r: true }, { t: "Cumulative", r: true }, { t: "Discounted CF", r: true }, { t: "Cum. discounted", r: true }],
+    out.map((q) => [P.lbl(q.y, q.j), acc(q.cf, k > 1 ? 3 : 2), acc(q.cum), acc(q.dcf, k > 1 ? 3 : 2), acc(q.cumD)]), { caption: "M USD; outflows in brackets." + (k > 1 ? " Even allocation of the annual run figures." : "") });
+}
+cashView();
+const segPick = (id, key) => $(id).addEventListener("click", (e) => { const b = e.target.closest("button[data-mode]"); if (!b) return; CF[key] = b.dataset.mode; $(id).querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); cashView(); });
+segPick("cf-basis", "basis"); segPick("cf-period", "period");
+$("cf-range").onchange = (e) => { CF.range = e.target.value; cashView(); };
+
+const returnsRows = () => [
+  ["Net present value at " + nf(A.rate * 100, 1) + " %", "M USD", { t: acc(R.npv), cls: "fail" }, "Discounted at end of each year, years 1–" + X.n],
+  ["Internal rate of return", "%", { t: nf(X.irr * 100), cls: "fail" }, `Hurdle ${nf(A.rate * 100)} %; shortfall ${bps} bps`],
+  ["Break-even hydrogen price (levelized cost)", "USD/kg", nf(R.lcoh), "Price at which NPV is zero, pre-tax"],
+  ["Capital recovery, discounted", "years", { t: X.pbDisc ? nf(X.pbDisc, 1) : "Not reached", cls: "fail" }, `Cumulative discounted cash is ${nf(X.cumD[X.n - 1])} M USD at year ${X.n}`],
+  ["Capital recovery, undiscounted, incl. working capital", "years", nf(X.pbUndisc, 1), `Positive only after release of ${nf(X.wc)} M USD working capital in year ${X.n}; ${nf(X.cumBeforeRelease)} M USD before release`],
+  ["Capital recovery, undiscounted, fixed capital only", "years", nf(X.pbFC, 1), "Working capital excluded from both investment and release"],
+  ["Peak cumulative cash requirement", "M USD", acc(X.peak), "End of year " + X.peakYear],
+];
+table("d-returns", [{ t: "Measure" }, { t: "Unit" }, { t: "Value", r: true }, { t: "Basis" }], returnsRows());
+table("d-phasing", [{ t: "Item" }, { t: "Entered" }], [
+  ["Construction", `${A.constructionYears} years; fixed capital ${A.capexSplit.map((v) => nf(v * 100, 0)).join(" / ")} %`],
+  ["Production start", "Year 3"],
+  ["Utilisation", `${A.utilisation.slice(2).map((v) => nf(v * 100, 0) + " %").join(", ")} in years 3, 4, 5 onward`],
+  ["Working capital", `${nf(A.wcFactor * 100, 0)} % of fixed capital, invested year 3, released year ${X.n}`],
+  ["Project life", `${A.life} years from start of construction`],
+  ["Discount rate", `${nf(A.rate * 100, 1)} %`],
+]);
+const cashTable = (host, compact) => {
+  const head = [{ t: "Year", r: true }, { t: "Production, t", r: true }, { t: "Capital and WC", r: true }, { t: "Revenue", r: true }, { t: "Operating cost", r: true }, { t: "Tax", r: true }, { t: "Net cash flow", r: true }, { t: "Cumulative", r: true }, { t: "Discount factor", r: true }, { t: "Discounted CF", r: true }, { t: "Cum. discounted", r: true }];
+  const rows = S.cf.map((v, i) => [i + 1, int(S.prod[i] / 1000), acc(-S.capex[i]), acc(S.rev[i]), acc(-S.cost[i]), acc(-S.tax[i]), acc(v), acc(X.cum[i]), nf(X.df[i], 4), acc(X.dcf[i]), acc(X.cumD[i])]);
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  rows.push({ cls: "total", cells: ["Total", int(sum(S.prod) / 1000), acc(-sum(S.capex)), acc(sum(S.rev)), acc(-sum(S.cost)), acc(-sum(S.tax)), acc(sum(S.cf)), "", "", acc(sum(X.dcf)), ""] });
+  table(host, head, rows, { caption: `M USD unless stated; outflows in brackets. Cumulative columns are summed from the annual flows as supplied; the run reports NPV ${nf(R.npv, 3)} M USD and final cumulative cash ${nf(12.832, 3)} M USD, differences from rounding of annual flows to 0.001 M USD.` });
+};
+cashTable("d-cash");
+
+/* =====================================================================
+   5 SENSITIVITY  (viewer replica of the run model)
+   ===================================================================== */
+const PLANT = {
+  isblBase: 65.584671, elecPriceBase: 60, waterPriceBase: 2, h2PriceBase: 9.0, o2PriceBase: 0.05,
+  elecConsEBase: 175200, elecConsCBase: 13140, waterConsBase: 43800, h2ProdBase: 3153600, o2ProdBase: 25404000,
+  labourBase: 2.8616, osblF: 0.30, deF: 0.30, contF: 0.10, isblLinkedF: 0.074, ioLinkedF: 0.0325, ccopF: 0.07,
+  lifeBase: 25, rateBase: 0.08, utilBase: 1, wcF: 0.15, ramp: [0, 0, 0.4, 0.8], capexSplit: [0.30, 0.60, 0.10], taxLine: S.tax,
+};
+function runModel(o = {}) {
+  const life = Math.max(1, Math.round(o.life ?? PLANT.lifeBase));
+  const r = o.rate ?? PLANT.rateBase, util = Math.min(1, o.util ?? PLANT.utilBase);  /* utilisation capped at nameplate */
+  const fc = o.fc ?? 1, fp = o.fp ?? 1, Lb = o.labour ?? 1;
+  const isbl = PLANT.isblBase * fc;
+  const fixedCapital = isbl * (1 + PLANT.osblF) * (1 + PLANT.deF + PLANT.contF);
+  const workingCapital = PLANT.wcF * fixedCapital;
+  const varFull = (PLANT.elecConsEBase * (o.elecConsE ?? 1) * PLANT.elecPriceBase * (o.elecPriceE ?? 1) +
+                   PLANT.elecConsCBase * (o.elecConsC ?? 1) * PLANT.elecPriceBase * (o.elecPriceC ?? 1) +
+                   PLANT.waterConsBase * (o.waterCons ?? 1) * PLANT.waterPriceBase * (o.waterPrice ?? 1)) / 1e6;
+  const otherFixed = (PLANT.isblLinkedF + PLANT.ioLinkedF) * isbl + PLANT.labourBase * Lb;
+  const fixed = fp * (otherFixed + PLANT.ccopF * varFull) / (1 - PLANT.ccopF);
+  let capexSum = 0, costSum = 0, sideSum = 0, prodSum = 0, npv = 0, gross = 0, taxSum = 0, cf = [], cum = 0, cumArr = [0], revCf = [];
+  for (let t = 1; t <= life; t++) {
+    const d = Math.pow(1 + r, t), act = (t <= PLANT.ramp.length ? PLANT.ramp[t - 1] : 1) * util;
+    const prodT = PLANT.h2ProdBase * (o.h2Prod ?? 1) * act, o2T = PLANT.o2ProdBase * (o.o2Prod ?? 1) * act;
+    const sideT = o2T * PLANT.o2PriceBase * (o.o2Price ?? 1) / 1e6;
+    const revT = prodT * PLANT.h2PriceBase * (o.h2Price ?? 1) / 1e6 + sideT;
+    const costT = act > 0 ? varFull * act + fixed : 0;
+    const capexT = (t <= 3 ? PLANT.capexSplit[t - 1] * fixedCapital : 0) + (t === 3 ? workingCapital : 0) - (t === life && life > 3 ? workingCapital : 0);
+    const taxT = PLANT.taxLine[Math.min(t, PLANT.taxLine.length) - 1] || 0;  /* tax held at the run's series */
+    const cfT = revT - costT - capexT - taxT;
+    cf.push(cfT); prodSum += prodT / d; costSum += costT / d; capexSum += capexT / d; sideSum += sideT / d; npv += cfT / d;
+    gross += revT - costT; taxSum += taxT; if (revT > 0) revCf.push(cfT); cum += cfT; cumArr.push(cum);
+  }
+  let pbt = NaN; for (let k = 0; k < cf.length; k++) if (cumArr[k] < 0 && cumArr[k + 1] >= 0) { pbt = k + (-cumArr[k] / (cumArr[k + 1] - cumArr[k])); break; }
+  const meanCf = revCf.length ? revCf.reduce((a, b) => a + b, 0) / revCf.length : NaN;
+  const npvAt = (rr) => cf.reduce((a, v, i) => a + v / Math.pow(1 + rr, i + 1), 0);
+  let irr = NaN; if (cf.some((v) => v < 0) && cf.some((v) => v > 0)) { let lo = -0.9, hi = 5; if (npvAt(lo) * npvAt(hi) <= 0) { for (let i = 0; i < 150; i++) { const m = (lo + hi) / 2; if (npvAt(m) > 0) lo = m; else hi = m; } irr = (lo + hi) / 2; } }
+  return { lcoh: Math.max((capexSum + costSum - sideSum) * 1e6 / prodSum, 0), npv, irr, roi: (gross - taxSum) * 100 / (life * (fixedCapital + workingCapital)), pbt, spbt: meanCf > 0 ? fixedCapital / meanCf : NaN };
+}
+const BASE = runModel({});
+const FACTORS = [
+  { key: "elecPriceE", label: "Electrolyser electricity price", cat: "economic", unit: "USD/MWh", apply: (p, s) => ({ elecPriceE: 1 + s * p }), value: (p, s) => 60 * (1 + s * p) },
+  { key: "elecPriceC", label: "Compressor electricity price", cat: "economic", unit: "USD/MWh", apply: (p, s) => ({ elecPriceC: 1 + s * p }), value: (p, s) => 60 * (1 + s * p) },
+  { key: "waterPrice", label: "Water price", cat: "economic", unit: "USD/m³", apply: (p, s) => ({ waterPrice: 1 + s * p }), value: (p, s) => 2 * (1 + s * p) },
+  { key: "o2Price", label: "Oxygen price", cat: "economic", unit: "USD/kg", apply: (p, s) => ({ o2Price: 1 + s * p }), value: (p, s) => 0.05 * (1 + s * p) },
+  { key: "h2Price", label: "Hydrogen price", cat: "economic", unit: "USD/kg", revOnly: true, apply: (p, s) => ({ h2Price: 1 + s * p }), value: (p, s) => 9 * (1 + s * p) },
+  { key: "labour", label: "Operator hourly rate", cat: "economic", unit: "USD/h", apply: (p, s) => ({ labour: 1 + s * p }), value: (p, s) => 38.11 * (1 + s * p) },
+  { key: "fc", label: "Fixed capital", cat: "economic", unit: "M USD", apply: (p, s) => ({ fc: 1 + s * p }), value: (p, s) => X.fc * (1 + s * p) },
+  { key: "fp", label: "Fixed operating cost", cat: "economic", unit: "M USD/yr", apply: (p, s) => ({ fp: 1 + s * p }), value: (p, s) => X.opexFixT * (1 + s * p) },
+  { key: "rate", label: "Discount rate", cat: "economic", unit: "%", apply: (p, s) => ({ rate: 0.08 * (1 + s * p) }), value: (p, s) => 8 * (1 + s * p) },
+  { key: "life", label: "Project lifetime", cat: "economic", unit: "years", apply: (p, s) => ({ life: Math.max(1, Math.round(25 * (1 + s * p))) }), value: (p, s) => Math.round(25 * (1 + s * p)) },
+  { key: "util", label: "Plant utilisation (max. 100 %)", cat: "economic", unit: "%", apply: (p, s) => ({ util: Math.min(1, 1 + s * p) }), value: (p, s) => 100 * Math.min(1, 1 + s * p) },
+  { key: "elecConsE", label: "Electrolyser electricity use", cat: "process", unit: "MWh/yr", apply: (p, s) => ({ elecConsE: 1 + s * p }), value: (p, s) => 175200 * (1 + s * p) },
+  { key: "elecConsC", label: "Compressor electricity use", cat: "process", unit: "MWh/yr", apply: (p, s) => ({ elecConsC: 1 + s * p }), value: (p, s) => 13140 * (1 + s * p) },
+  { key: "waterCons", label: "Water use", cat: "process", unit: "m³/yr", apply: (p, s) => ({ waterCons: 1 + s * p }), value: (p, s) => 43800 * (1 + s * p) },
+  { key: "h2Prod", label: "Hydrogen yield", cat: "process", unit: "kg/yr", apply: (p, s) => ({ h2Prod: 1 + s * p }), value: (p, s) => 3153600 * (1 + s * p) },
+  { key: "o2Prod", label: "Oxygen yield", cat: "process", unit: "kg/yr", apply: (p, s) => ({ o2Prod: 1 + s * p }), value: (p, s) => 25404000 * (1 + s * p) },
+];
+/* summary list uses the same recomputation as the Sensitivity tab, so the two agree */
+const LIVE20 = FACTORS.filter((f) => f.cat === "economic" && !f.revOnly).map((f) => ({ label: f.label.replace(" (max. 100 %)", ""), key: f.key, low: runModel(f.apply(0.2, -1)).lcoh, high: runModel(f.apply(0.2, 1)).lcoh }))
+  .map((r) => ({ ...r, span: Math.abs(r.high - r.low) })).sort((a, b) => b.span - a.span);
+$("levers").innerHTML = LIVE20.slice(0, 5).map((t) => `<li><span>${t.label}</span><span>${nf(Math.min(t.low, t.high))} to ${nf(Math.max(t.low, t.high))} USD/kg</span></li>`).join("");
+const UTIL20 = LIVE20.find((r) => r.key === "util"), UTILRANK = LIVE20.indexOf(UTIL20) + 1;
+const METRICS = {
+  LCOH: { label: "Levelized cost", unit: "USD/kg", get: (m) => m.lcoh, fmt: (v) => nf(v, 2) },
+  NPV: { label: "Net present value", unit: "M USD", get: (m) => m.npv, fmt: (v) => nf(v, 2) },
+  IRR: { label: "Internal rate of return", unit: "%", get: (m) => m.irr * 100, fmt: (v) => nf(v, 2) },
+  ROI: { label: "Return on investment", unit: "%", get: (m) => m.roi, fmt: (v) => nf(v, 2) },
+  PBT: { label: "Capital recovery, undiscounted incl. WC", unit: "years", get: (m) => m.pbt, fmt: (v) => nf(v, 1) },
+  SPBT: { label: "Simple payback (fixed capital ÷ average cash flow)", unit: "years", get: (m) => m.spbt, fmt: (v) => nf(v, 1) },
+};
+$("sens-metric").innerHTML = Object.entries(METRICS).map(([k, m]) => `<option value="${k}">${m.label}</option>`).join("");
+$("sens-method").innerHTML = `<p><b>Method.</b> Each input is moved on its own, <span id="sens-pct">20</span> % below and above its base value, with all other inputs at base. Results are recomputed in this page by a replica of the run model.</p>
+<p><b>Reconciliation to the run.</b> Base levelized cost ${nf(BASE.lcoh, 4)} against ${nf(R.lcoh, 4)} USD/kg; NPV ${nf(BASE.npv, 2)} against ${nf(R.npv, 2)} M USD; IRR ${nf(BASE.irr * 100, 2)} % against ${nf(X.irr * 100, 2)} %.</p>
+<p><b>Limits.</b> Utilisation is capped at 100 % of nameplate, so its upward case equals base. Tax is held at the run's series and is not recomputed.</p>`;
+
+const SENS = { metric: "LCOH", cat: "economic", p: 0.2, param: "all", xmode: "pct" };
+const SER = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
+function refresh() {
+  const Mx = METRICS[SENS.metric], p = SENS.p, base = Mx.get(BASE), pt = nf(p * 100, 0);
+  const params = FACTORS.filter((f) => (SENS.cat === "both" || f.cat === SENS.cat) && !(SENS.metric === "LCOH" && f.revOnly));
+  const allRows = params.map((f) => ({ label: f.label, low: Mx.get(runModel(f.apply(p, -1))), high: Mx.get(runModel(f.apply(p, 1))), factor: f, p: pt }));
+  const nr = allRows.filter((r) => !isFinite(r.low) || !isFinite(r.high)).map((r) => `${r.label} (${[!isFinite(r.low) ? MINUS + pt + " %" : "", !isFinite(r.high) ? "+" + pt + " %" : ""].filter(Boolean).join(", ")})`);
+  $("sens-nr").hidden = !nr.length;
+  $("sens-nr").textContent = nr.length ? `Not shown, because ${Mx.label} is not reached within the project life: ${nr.join("; ")}.` : "";
+  const rows = allRows
+    .filter((r) => isFinite(r.low) && isFinite(r.high)).map((r) => ({ ...r, span: Math.abs(r.high - r.low) })).sort((a, b) => b.span - a.span);
+  $("sens-pct").textContent = pt; $("sens-cap").textContent = `one input at a time, ±${pt} %`;
+  $("tor-lo").textContent = `Input −${pt} %`; $("tor-hi").textContent = `Input +${pt} %`;
+  if (!isFinite(base) || !rows.length) { $("c-tor").innerHTML = `<p class="ex-note">${Mx.label} is not defined for the base case (capital is not recovered within the project life on this measure).</p>`; $("d-tor").innerHTML = ""; }
+  else {
+    tornadoChart($("c-tor"), { rows, base, fmt: Mx.fmt, unit: `${Mx.label} (${Mx.unit})`, label: "Sensitivity per input", w: 600 });
+    table("d-tor", [{ t: "#", r: true }, { t: "Input" }, { t: `−${pt} %`, r: true }, { t: "Base", r: true }, { t: `+${pt} %`, r: true }, { t: "Swing", r: true }], rows.map((r, i) => [i + 1, r.label, Mx.fmt(r.low), Mx.fmt(base), Mx.fmt(r.high), Mx.fmt(r.span)]));
+  }
+  /* one-way curves; colour follows the input, not its rank */
+  const sel = $("sens-param");
+  sel.innerHTML = (params.length > 1 ? '<option value="all">Five largest effects</option>' : "") + params.map((f) => `<option value="${f.key}">${f.label}</option>`).join("");
+  sel.value = SENS.param === "all" && params.length > 1 ? "all" : params.find((f) => f.key === SENS.param) ? SENS.param : params.length > 1 ? "all" : params[0].key;
+  SENS.param = sel.value;
+  const useAll = SENS.param === "all"; if (useAll && SENS.xmode === "value") SENS.xmode = "pct";
+  $("sens-x").querySelectorAll("button").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.mode === SENS.xmode)); b.disabled = useAll && b.dataset.mode === "value"; });
+  const chosen = useAll ? rows.slice(0, 5).map((r) => r.factor) : params.filter((f) => f.key === SENS.param);
+  const ordered = [...chosen].sort((a, b) => FACTORS.indexOf(a) - FACTORS.indexOf(b));
+  const colourOf = (f) => SER[ordered.indexOf(f) % SER.length];
+  const N = 21;
+  const series = chosen.map((f) => ({ label: f.label, color: colourOf(f), unit: f.unit, pts: Array.from({ length: N }, (_, i) => { const sg = -1 + (2 * i) / (N - 1); return { x: SENS.xmode === "pct" ? sg * p * 100 : f.value(p, sg), y: Mx.get(runModel(f.apply(p, sg))) }; }).filter((q) => isFinite(q.y)) })).filter((c) => c.pts.length);
+  const cw = 600, ch = 290, m = { l: 54, r: 16, t: 24, b: 42 }, cs = svg($("c-spider"), cw, ch, "One-way sensitivity");
+  if (!series.length) { $("c-spider").innerHTML = ""; $("spider-legend").innerHTML = ""; $("d-spider").innerHTML = ""; return; }
+  const ax = series.flatMap((c) => c.pts.map((q) => q.x)), ay = series.flatMap((c) => c.pts.map((q) => q.y));
+  const xlo = Math.min(...ax), xhi = Math.max(...ax), ylo = Math.min(...ay, base), yhi = Math.max(...ay, base), yp = (yhi - ylo) * 0.12 || 1;
+  const x = lin(xlo, xhi, m.l, cw - m.r), y = lin(ylo - yp, yhi + yp, ch - m.b, m.t);
+  ticks(ylo - yp, yhi + yp, 5).forEach((v) => { el("line", { x1: m.l, x2: cw - m.r, y1: y(v), y2: y(v), class: "grid" }, cs); txt(cs, m.l - 6, y(v) + 3.5, Mx.fmt(v), { "text-anchor": "end" }); });
+  txt(cs, m.l - 48, m.t - 10, Mx.unit, { class: "ink" });
+  ticks(xlo, xhi, 5).forEach((v) => { el("line", { x1: x(v), x2: x(v), y1: m.t, y2: ch - m.b, class: SENS.xmode === "pct" && v === 0 ? "base" : "grid" }, cs); txt(cs, x(v), ch - m.b + 15, SENS.xmode === "pct" ? `${v > 0 ? "+" : ""}${nf(v, 0)} %` : nf(v, Math.abs(v) >= 100 ? 0 : 1), { "text-anchor": "middle" }); });
+  txt(cs, (m.l + cw - m.r) / 2, ch - 4, SENS.xmode === "pct" ? "Change in input" : `${series[0].label} (${series[0].unit})`, { "text-anchor": "middle", class: "ink" });
+  series.forEach((c) => {
+    el("path", { d: c.pts.map((q, i) => `${i ? "L" : "M"}${x(q.x)},${y(q.y)}`).join(" "), fill: "none", stroke: c.color, "stroke-width": 2 }, cs);
+    c.pts.forEach((q) => el("circle", { cx: x(q.x), cy: y(q.y), r: 6, class: "hit", "data-tip": `<b>${c.label}</b><br>${SENS.xmode === "pct" ? (q.x > 0 ? "+" : "") + nf(q.x, 0) + " %" : nf(q.x, 1) + " " + c.unit}: ${Mx.fmt(q.y)} ${Mx.unit}` }, cs));
+  });
+  $("spider-legend").innerHTML = series.map((c) => `<span><i class="ln" style="background:${c.color}"></i>${c.label}</span>`).join("");
+  table("d-spider", [{ t: "Input" }, { t: `−${pt} %`, r: true }, { t: "Base", r: true }, { t: `+${pt} %`, r: true }], series.map((c) => [c.label, Mx.fmt(Mx.get(runModel(chosen.find((f) => f.label === c.label).apply(p, -1)))), Mx.fmt(base), Mx.fmt(Mx.get(runModel(chosen.find((f) => f.label === c.label).apply(p, 1))))]));
+}
+$("sens-metric").onchange = (e) => { SENS.metric = e.target.value; SENS.param = "all"; refresh(); };
+$("sens-cat").onchange = (e) => { SENS.cat = e.target.value; SENS.param = "all"; refresh(); };
+$("sens-var").onchange = (e) => { SENS.p = Math.min(0.5, Math.max(0.01, (Number(e.target.value) || 20) / 100)); e.target.value = Math.round(SENS.p * 100); refresh(); };
+$("sens-param").onchange = (e) => { SENS.param = e.target.value; refresh(); };
+$("sens-x").onclick = (e) => { const b = e.target.closest("button[data-mode]"); if (b && !b.disabled) { SENS.xmode = b.dataset.mode; refresh(); } };
+refresh();
+
+/* =====================================================================
+   6–7 PREVIEW TABS
+   ===================================================================== */
+const scn = [{ c: "Base case (v1)", l: R.lcoh, n: R.npv, i: X.irr * 100, fc: X.fc, base: true }, ...RUN.preview.scenarios];
+hbars($("c-scn"), { rows: scn.map((v) => ({ label: v.c, bold: v.base, parts: [{ value: v.l, color: v.base ? "var(--result)" : "var(--neutral)" }], valLabel: nf(v.l) + (v.base ? "" : ` (${v.l - R.lcoh < 0 ? MINUS : "+"}${nf(Math.abs(v.l - R.lcoh))})`) })),
+  rowH: 28, labelW: 260, w: 1000, refs: [{ value: R.lcoh, solid: true }, { value: A.offtakePrice }], axis: "Levelized cost (USD/kg)", label: "Levelized cost by scenario" });
+table("d-scn", [{ t: "Scenario" }, { t: "Levelized cost, USD/kg", r: true }, { t: "NPV, M USD", r: true }, { t: "IRR, %", r: true }, { t: "Fixed capital, M USD", r: true }],
+  scn.map((v) => [v.base ? "<b>Base case (v1)</b>" : v.c, nf(v.l), acc(v.n), nf(v.i), nf(v.fc)]));
+const MC = RUN.preview.mc;
+hist($("c-mc-l"), { data: MC.LCOH, unit: "USD/kg", fmt: (v) => nf(v, 1), ref: { value: A.offtakePrice, label: `Offtake ${nf(A.offtakePrice)}` }, label: "Levelized cost distribution", samples: MC.samples });
+hist($("c-mc-n"), { data: MC.NPV, unit: "M USD", fmt: (v) => nf(v, 0), ref: { value: 0, label: "NPV 0" }, label: "NPV distribution", samples: MC.samples });
+table("d-mc-l", [{ t: "Statistic" }, { t: "USD/kg", r: true }], [["P5", nf(MC.LCOH.p5)], ["Median (P50)", nf(MC.LCOH.p50)], ["P95", nf(MC.LCOH.p95)], ["Mean", nf(MC.LCOH.mean)], ["Offtake price entered", nf(A.offtakePrice)]]);
+table("d-mc-n", [{ t: "Statistic" }, { t: "M USD", r: true }], [["P5", acc(MC.NPV.p5)], ["Median (P50)", acc(MC.NPV.p50)], ["P95", acc(MC.NPV.p95)], ["Mean", acc(MC.NPV.mean)], ["Share of samples with NPV above 0", nf(MC.NPV.pPos * 100, 1) + " %"]]);
+
+/* =====================================================================
+   COMMITTEE REPORT
+   ===================================================================== */
+$("r-control").innerHTML = [
+  ["Project", `${meta.project} <span class="id">(${meta.projectRef})</span>`],
+  ["Variation", meta.variation],
+  ["Model run", `<span class="id">${meta.runRef}</span>, evaluated ${meta.evaluated}; inputs unchanged since this run`],
+  ["Prepared by", meta.preparedBy],
+  ["Prepared for", meta.preparedFor],
+  ["Currency and units", `${meta.currency}; M USD = million USD; t = tonne`],
+  ["Status", "Draft for committee review — not approved (see Section 10)"],
+].map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("");
+
+$("r-verdict").innerHTML = `At the offtake price entered (${nf(A.offtakePrice)} USD/kg) the project does not earn its ${nf(A.rate * 100, 1)} % discount rate. The break-even hydrogen price is ${nf(R.lcoh)} USD/kg, ${nf(X.gap)} USD/kg (${nf(X.gap / A.offtakePrice * 100, 0)} %) above the offtake price. Net present value is ${nf(R.npv)} M USD and the internal rate of return is ${nf(X.irr * 100)} %, ${bps} basis points below the discount rate. On a discounted basis the capital is not recovered within the ${A.life}-year life.`;
+table("r-t1", [{ t: "Measure" }, { t: "Result", r: true }, { t: "Reference", r: true }, { t: "Assessment" }], [
+  ["Levelized cost of hydrogen, USD/kg", nf(R.lcoh), `${nf(A.offtakePrice)} offtake`, { t: "Above offtake price", cls: "fail" }],
+  [`Net present value at ${nf(A.rate * 100, 1)} %, M USD`, acc(R.npv), "0.00", { t: "Negative", cls: "fail" }],
+  ["Internal rate of return, %", nf(X.irr * 100), nf(A.rate * 100) + " hurdle", { t: "Below hurdle", cls: "fail" }],
+  ["Capital recovery, discounted, years", X.pbDisc ? nf(X.pbDisc, 1) : "Not reached", `${A.life} life`, { t: "Not within life", cls: "fail" }],
+  ["Capital recovery, undiscounted incl. working capital, years", nf(X.pbUndisc, 1), `${A.life} life`, "Final year only"],
+  ["Total funding requirement (entered items), M USD", nf(X.fundKnown), "", { t: "Incomplete", cls: "fail" }],
+  ["Peak cumulative cash requirement, M USD", nf(-X.peak), "Year " + X.peakYear, ""],
+]);
+$("r-sum-after").innerHTML = `The largest single influences on the levelized cost are fixed capital (${nf(torRun[0].low)} to ${nf(torRun[0].high)} USD/kg for ±20 %), fixed operating cost and the electrolyser electricity price (Section 8). Of the inputs in Table 8, none moved by 20 % brings the levelized cost down to the offtake price. The run\'s sensitivity set does not test plant utilisation; recomputed with a replica of the run model, a utilisation 20 % below plan raises the levelized cost to ${nf(UTIL20.low)} USD/kg. The funding requirement excludes four items that have not been entered (Section 4).`;
+
+$("r-scope").innerHTML = `The plant is a ${RUN.plant.electrolyserMW} MW electrolyser producing ${nf(RUN.plant.h2kgph, 0)} kg/h of hydrogen (${int(RUN.plant.h2kgpa / 1000)} t a year at full production), with oxygen sold as a by-product. The assessment covers the streams crossing the system boundary in Table 2; costs outside the boundary, including grid connection and hydrogen transport beyond the offtake gate, are not included unless they appear in the capital cost.`;
+streamTable("r-t2", true);
+$("r-cap").innerHTML = `Fixed capital is ${nf(X.fc)} M USD, estimated by the factor method from the direct cost of three equipment items. The electrolyser accounts for ${pct(RUN.equipment[0].direct / RUN.capital[0].usd)} of inside-battery-limits cost and is based on a 2023 supplier quote; the currency conversion and escalation basis are not reported by the run.`;
+capTable("r-t3");
+eqTable("r-t4");
+$("r-fund").innerHTML = `The funding requirement from entered items is ${nf(X.fundKnown)} M USD. ${X.fundMissing.length} items have not been entered and the figure is therefore understated. Interest during construction is as computed by the run; the debt share it assumes is not reported.`;
+fundTable("r-t5");
+$("r-op").innerHTML = `At full production, revenue is ${nf(X.revT)} M USD a year and operating cost ${nf(X.opexT)} M USD a year, leaving an operating margin (EBITDA) of ${nf(X.ebitda)} M USD, ${pct(X.ebitda / X.revT)} of revenue. Electricity for the electrolyser is ${pct(M(X.opexVar[0].usd) / X.opexT)} of operating cost.`;
+table("r-t6", [{ t: "Item" }, { t: "Basis" }, { t: "M USD/yr", r: true }], [
+  ...X.revenue.map((r) => [r.item, r.basis, acc(M(r.usd))]),
+  { cls: "sub", cells: ["Revenue", "", acc(X.revT)] },
+  ...X.opexVar.map((r) => [r.item, r.basis, acc(-M(r.usd))]),
+  { cls: "sub", cells: ["Variable operating cost", "", acc(-X.opexVarT)] },
+  ...RUN.opexFixed.map((r) => [r.item, (r.factor ? r.factor + " " : "") + r.basis, acc(-M(r.usd))]),
+  { cls: "sub", cells: ["Fixed operating cost", "", acc(-X.opexFixT)] },
+  { cls: "total", cells: ["Operating margin (EBITDA)", "", acc(X.ebitda)] },
+], { caption: "Costs in brackets." });
+$("r-lcoh").innerHTML = `The levelized cost of hydrogen is the price at which the discounted revenue from hydrogen, together with revenue from oxygen sales, equals the discounted capital and operating cost. It is ${nf(R.lcoh)} USD/kg before tax: capital contributes ${nf(L.capital)} USD/kg and operating cost ${nf(L.operating)} USD/kg, less oxygen sales revenue of ${nf(-L.oxygenSales)} USD/kg.`;
+waterfall($("r-c-lcoh"), { items: lcohItems, w: 680, h: 205, unit: "USD/kg", label: "Levelized cost build-up", ref: { value: A.offtakePrice, label: `Offtake price ${nf(A.offtakePrice)}` } });
+$("r-cf").innerHTML = `Cumulative cash reaches its lowest point of ${nf(X.peak)} M USD at the end of year ${X.peakYear}. Undiscounted, it stays negative until year ${X.n}, when the release of ${nf(X.wc)} M USD working capital lifts it to ${nf(X.cumFinal)} M USD; excluding working capital altogether, fixed capital is recovered after ${nf(X.pbFC, 1)} years. Discounted at ${nf(A.rate * 100, 1)} %, cumulative cash ends at ${nf(X.cumD[X.n - 1])} M USD.`;
+cashChart($("r-c-cash"), "both", { w: 680, h: 255 });
+table("r-t7", [{ t: "Measure" }, { t: "Unit" }, { t: "Value", r: true }, { t: "Basis" }], returnsRows());
+$("r-sens").innerHTML = `Table 8 shows the levelized cost when one input at a time is moved 20 % down and up. Fixed capital has the largest effect, followed by fixed operating cost and the electrolyser electricity price. The lowest result in the table, ${nf(Math.min(...torRun.map((t) => Math.min(t.low, t.high))))} USD/kg, remains above the offtake price of ${nf(A.offtakePrice)} USD/kg. Plant utilisation is not part of the run's sensitivity set. Recomputed with a replica of the run model (note 10), utilisation 20 % below plan raises the levelized cost to ${nf(UTIL20.low)} USD/kg, which would rank ${["","first","second","third","fourth","fifth"][UTILRANK] || "#" + UTILRANK} in Table 8; utilisation above plan is not modelled.`;
+tornadoChart($("r-c-tor"), { rows: torRun, base: R.lcoh, fmt: (v) => nf(v, 2), unit: "Levelized cost (USD/kg)", label: "Sensitivity of levelized cost", w: 680, labelW: 210 });
+table("r-t8", [{ t: "Input" }, { t: "−20 %", r: true }, { t: "+20 %", r: true }, { t: "Swing", r: true }, { t: "Gap to offtake at best case", r: true }],
+  torRun.map((t) => [t.label, nf(t.low), nf(t.high), nf(t.span), nf(Math.min(t.low, t.high) - A.offtakePrice)]), { caption: "USD/kg. Values as supplied by the run." });
+
+$("r-notes").innerHTML = [
+  `<b>Scope.</b> This report presents the results of model run ${meta.runRef} for variation ${meta.variation}, evaluated ${meta.evaluated}. Inputs were unchanged at the time of preparation. Figures are in ${meta.currency} and are rounded; totals may not add exactly.`,
+  `<b>Method.</b> Capital cost by the factor method: inside-battery-limits cost is the sum of equipment direct cost; outside battery limits ${nf(PLANT.osblF * 100, 0)} % of ISBL; design and engineering ${nf(PLANT.deF * 100, 0)} % and contingency ${nf(PLANT.contF * 100, 0)} % of ISBL plus OSBL. Operating cost: variable cost from the gate streams at entered prices; fixed cost by factors on ISBL, labour and cash cost of production. Results by discounted cash flow with annual periods and end-of-year discounting.`,
+  `<b>Timing.</b> Life ${A.life} years from start of construction. Construction ${A.constructionYears} years with fixed capital phased ${A.capexSplit.map((v) => nf(v * 100, 0)).join(" / ")} %. Production starts in year 3 at 40 % utilisation, 80 % in year 4 and 100 % from year 5. Working capital of ${nf(A.wcFactor * 100, 0)} % of fixed capital is invested in year 3 and released in year ${X.n}.`,
+  `<b>Prices.</b> Electricity 60 USD/MWh, process water 2 USD/m³, hydrogen ${nf(A.offtakePrice)} USD/kg (as entered on the main fuel offtake gate), oxygen 0.05 USD/kg. Prices and costs are held constant over the life; no escalation is applied. The run does not state whether the ${nf(A.rate * 100, 1)} % discount rate is real or nominal.`,
+  `<b>Equipment cost.</b> Electrolyser from a supplier quote of 16.0 M EUR (2023), stated in the run as ${nf(M(RUN.equipment[0].purchased))} M USD purchased cost; the exchange rate and escalation applied are not reported. Compressor cost from a published correlation (Seider, 2013); storage tank from a supplier quote. An installation factor of 3.2 is applied to purchased cost.`,
+  `<b>Levelized cost</b> is pre-tax: discounted capital (including working capital) plus discounted operating cost, less discounted revenue from oxygen sales, divided by discounted hydrogen production.`,
+  `<b>Tax.</b> The annual tax series is as supplied by the run: nil to year ${X.taxFrom - 1} and ${nf(X.taxAmt)} M USD a year from year ${X.taxFrom}. The tax rate and depreciation schedule are not reported, so depreciation is not shown.`,
+  `<b>Funding.</b> The funding requirement excludes ${X.fundMissing.map((f) => f.item.toLowerCase()).join(", ")}, which have not been entered. Interest during construction is as computed by the run; the debt share is not reported. Returns in this report are project-level and before financing.`,
+  `<b>Capital recovery</b> is reported on three bases: discounted at ${nf(A.rate * 100, 1)} %; undiscounted including working capital, which turns positive only on the release of working capital in year ${X.n}; and undiscounted on fixed capital only.`,
+  `<b>Sensitivity.</b> One input at a time, ±20 %, values as supplied by the run (Table 8). The interactive dashboard recomputes sensitivities with a replica of the run model, which reproduces the base case to within ${nf(Math.abs(BASE.lcoh - R.lcoh), 4)} USD/kg and ${nf(Math.abs(BASE.npv - R.npv), 2)} M USD. In that replica utilisation is capped at 100 % of nameplate and tax is held at the run's series.`,
+  `<b>Not included.</b> Uncertainty (Monte Carlo) analysis and scenario comparisons are preview features whose inputs have not been reviewed or reconciled to this run; they are excluded from this report.`,
+].map((t) => `<li>${t}</li>`).join("");
+
+$("r-appx").innerHTML = `M USD unless stated; outflows in brackets. Discount factor at ${nf(A.rate * 100, 1)} %, end of year.`;
+cashTable("r-ta");
+
+/* =====================================================================
+   VIEWS, TABS, PRINT, EXPORT
+   ===================================================================== */
+function setView(v) {
+  const rep = v === "report";
+  document.body.classList.toggle("view-report", rep);
+  $("v-dash").setAttribute("aria-pressed", String(!rep)); $("v-report").setAttribute("aria-pressed", String(rep));
+  try { history.replaceState(null, "", rep ? "#report" : location.pathname + location.search); } catch (e) {}
+  tip.hidden = true;
+}
+$("v-dash").onclick = () => setView("dash");
+$("v-report").onclick = () => setView("report");
+if (location.hash === "#report") setView("report");
+$("btn-print").onclick = () => window.print();
+
+const tabs = [...document.querySelectorAll(".tab")];
+function showTab(t, focus) {
+  tabs.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; $(x.getAttribute("aria-controls")).hidden = !on; });
+  if (focus) t.focus();
+  try { localStorage.setItem("gex-tea-tab", t.id); } catch (e) {}
+}
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => showTab(t));
+  t.addEventListener("keydown", (e) => {
+    const k = e.key; let j = null;
+    if (k === "ArrowRight") j = (i + 1) % tabs.length; else if (k === "ArrowLeft") j = (i - 1 + tabs.length) % tabs.length; else if (k === "Home") j = 0; else if (k === "End") j = tabs.length - 1;
+    if (j !== null) { e.preventDefault(); showTab(tabs[j], true); }
+  });
+});
+try { const saved = localStorage.getItem("gex-tea-tab"); const t = saved && $(saved); if (t && tabs.includes(t)) showTab(t); } catch (e) {}
+
+$("btn-export").addEventListener("click", () => {
+  const out = {
+    exported: new Date().toISOString(),
+    note: "Run inputs and outputs as supplied, plus figures derived for presentation. Scenario and uncertainty data are preview and unreviewed.",
+    run: RUN,
+    derived: { irrPct: X.irr * 100, lcohGapUsdPerKg: X.gap, fixedCapitalMUSD: X.fc, fundingEnteredMUSD: X.fundKnown, fundingNotEntered: X.fundMissing.map((f) => f.item),
+      revenueMUSDpa: X.revT, operatingCostMUSDpa: X.opexT, ebitdaMUSDpa: X.ebitda, peakCumulativeMUSD: X.peak, peakYear: X.peakYear,
+      recoveryYears: { discounted: X.pbDisc, undiscountedInclWorkingCapital: X.pbUndisc, undiscountedFixedCapitalOnly: X.pbFC },
+      annual: S.cf.map((v, i) => ({ year: i + 1, netCashFlow: v, cumulative: X.cum[i], discountFactor: X.df[i], discountedCashFlow: X.dcf[i], cumulativeDiscounted: X.cumD[i] })) },
+    viewerModelReconciliation: { lcoh: BASE.lcoh, npv: BASE.npv, irrPct: BASE.irr * 100 },
+  };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+  a.download = `${meta.runRef}_results.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+</script>
+</body>
+</html>

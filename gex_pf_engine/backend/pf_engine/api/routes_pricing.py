@@ -34,7 +34,6 @@ from pf_engine.core.model_governance import (
     challenger_assessment,
     check_invariants,
     governance_stamp,
-    log_param_change,
     param_change_history,
     recent_runs,
     validate_params,
@@ -300,7 +299,7 @@ async def list_molecules():
 
 @router.post(
     "/calibrate",
-    summary="Fit the molecule curve to market observations (replaces SEED priors)",
+    summary="Fit the molecule curve to market observations, for this request only",
 )
 async def calibrate(req: CalibrateRequest):
     """
@@ -314,14 +313,14 @@ async def calibrate(req: CalibrateRequest):
     5. Update the long-run equilibrium μ from ≥24-month observations
     6. Apply the CAPEX floor constraint
 
-    Pass an EMPTY `observations` list to (re)apply seed parameters — useful
-    for patching only the CAPEX floor from a new Plant Builder run.
+    Pass an EMPTY `observations` list to fit the seed parameters with another
+    CAPEX floor. The answer is this request's only.
 
     Response: fitted parameters (see `docs/GABILLON_MODEL.md` §3 for what
     each one means), the implied spot, mean-reversion half-life in months,
     seasonal amplitude %, fit error % (`calibration_error_pct`), and the
-    full 1M–60M term curve. `n_observations > 0` flips every downstream
-    endpoint from SEED to MARKET status.
+    full 1M–60M term curve. The fit is NOT stored: every other endpoint keeps
+    reading the engine's reference parameters (F4, 26 Nov 2026).
     """
     molecule = normalize_molecule(req.molecule)
     if molecule not in SUPPORTED_MOLECULES:
@@ -357,20 +356,17 @@ async def calibrate(req: CalibrateRequest):
             "violations": bounds_violations,
         })
 
-    # Append-only parameter change register (old → new per field).
-    old = _calibrated.get(molecule)
-    old_params = _serialize_params(old.params) if old else None
-    change = log_param_change(
-        molecule, old_params, new_params,
-        n_observations=result.n_observations,
-        source="POST /calibrate" + (" (seed re-apply)" if not obs_objs else ""),
-    )
-    _calibrated[molecule] = result
-
+    # The fit answers THIS request only (JML, 26 Nov 2026, F4). It used to replace the
+    # engine's calibration for the molecule in a process-global dict, so one caller's floor
+    # or quotes became every later caller's reference, for every project, until a restart -
+    # including the market reference recorded with each TEA run. Nothing here changes what
+    # any other request reads, so nothing is logged as a parameter change either.
     return {
         "molecule": molecule,
-        "status": "calibrated",
-        "param_change": change,
+        "status": "calibrated_for_this_request",
+        "applied": False,
+        "applied_note": ("This fit is returned to the caller only. The engine's reference "
+                         "parameters for this molecule are unchanged."),
         "n_observations": result.n_observations,
         "spot_price_eur": result.spot_price_eur,
         "convenience_yield": result.convenience_yield,

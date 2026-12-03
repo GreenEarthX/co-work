@@ -1093,6 +1093,11 @@ async def update_evidence(request: EvidenceUpdateRequest,
                           if request.valid_until else None)
     if request.new_status in _REVIEWER_STATUSES:
         _require_independent_reviewer(actor, request.project_id, request.evidence_key)
+    if request.new_status == "REJECTED" and not (request.notes or "").strip():
+        # A rejection is a finding: the submitter must be told what to resolve (27 Nov 2026, JML).
+        raise HTTPException(status_code=422, detail={
+            "code": "FINDING_REQUIRED",
+            "message": "State the finding: what is wrong with this evidence and what would resolve it."})
     document = _document_on_file(request.project_id, request.evidence_key, request.new_status,
                                  request.document_sha256)
     _upsert_evidence(request.project_id, request.evidence_key, request.new_status, actor["user_id"],

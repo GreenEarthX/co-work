@@ -1,0 +1,8 @@
+DEMO — SYNTHETIC DOCUMENT FOR THE GEX INDIA DEMONSTRATION. NOT A REAL AGREEMENT, INSTRUCTION OR FINDING. ALL PARTIES ARE FICTIONAL.
+
+GHG METHODOLOGY MEMO — emissions assessment approach
+Method: Delegated Regulation 2023/1185 (RFNBO GHG), fossil comparator 94 g CO2e/MJ. Electricity: off-grid
+PV at zero emission intensity. CO2: delivered biogenic CO2 at 1.45 t/t methanol; SUPPLIER PENDING, origin
+and capture route not identified. No emissions value is calculated in this memo.
+
+DEMO — END OF DOCUMENT

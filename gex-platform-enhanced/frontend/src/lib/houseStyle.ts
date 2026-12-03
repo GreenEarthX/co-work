@@ -14,3 +14,14 @@ export const statusLine = 'flex flex-wrap items-baseline gap-x-2 gap-y-1 border-
 
 export const nf = (n: number | null | undefined, d = 0) =>
   n == null || !Number.isFinite(n) ? '—' : n.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d })
+
+/** A total with the accounting rules: a single rule above (tdt) and a double rule below. */
+export const tdtt = `${tdt} border-b-[3px] border-b-slate-700 [border-bottom-style:double]`
+
+/** Accounting figures: negatives in brackets, never a minus sign, in tables. */
+export const acc = (n: number | null | undefined, d = 0) =>
+  n == null || !Number.isFinite(n) ? '—' : n < 0 ? `(${nf(-n, d)})` : nf(n, d)
+
+/** Colour roles, one per meaning (TEA results brief, 26 Nov 2026): cost and outflow, revenue and
+ *  inflow, results. A colour-blind-safe pair (orange / blue); the accent is never a data colour. */
+export const ROLE = { outflow: '#b5651d', inflow: '#2f6690', result: '#0f172a' } as const

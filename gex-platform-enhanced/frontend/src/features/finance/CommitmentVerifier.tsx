@@ -9,6 +9,7 @@
  *          POST /api/v1/commitments/{id}/countersign
  */
 import { useState, useEffect } from 'react'
+import { formatTime } from './teaDisplay'
 import { Shield, CheckCircle, XCircle, Search, Users } from 'lucide-react'
 import { commitmentsAPI } from '@/api'
 import { useSelectedProject } from '@/contexts/ProjectContext'
@@ -158,7 +159,7 @@ export function CommitmentVerifier({ projectId: projectIdProp }: { projectId?: s
             </div>
             <div>
               <span className="text-gray-500">Signed at:</span>
-              <div className="font-medium mt-0.5">{new Date(selected.initiator_timestamp).toLocaleString()}</div>
+              <div className="font-medium mt-0.5">{formatTime(selected.initiator_timestamp)}</div>
             </div>
             {selected.counterparty_user_id && (
               <div>
@@ -253,7 +254,7 @@ export function CommitmentVerifier({ projectId: projectIdProp }: { projectId?: s
                   {c.status}
                 </div>
                 <div className="text-xs text-gray-400 shrink-0">
-                  {new Date(c.created_at || c.initiator_timestamp).toLocaleDateString()}
+                  {String(c.created_at || c.initiator_timestamp).slice(0, 10)}
                 </div>
               </div>
             ))}

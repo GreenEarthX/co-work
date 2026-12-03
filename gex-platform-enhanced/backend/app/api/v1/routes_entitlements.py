@@ -92,6 +92,7 @@ def require_finance_entitlement(route_name: str):
                 status_code=403,
                 detail={
                     "error": "forbidden",
+                    "message": "Verify your rights and permissions status.",   # JML, 25 Nov 2026
                     "route": route_name,
                     "reason": reason,
                     "required": "finance role (Finance/Exec/Bank/DFI/Insurer) or project-scoped FINANCE_REVIEW grant",

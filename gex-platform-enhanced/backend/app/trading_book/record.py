@@ -552,6 +552,12 @@ def _f(v) -> Optional[float]:
     return float(v) if v is not None else None
 
 
+def tenor_years(days: Optional[int]) -> Optional[float]:
+    """Years covered by an inclusive delivery window of `days` days, to one decimal (27 Nov 2026: truncating to a
+    whole year showed 1 Jan 2029 - 31 Dec 2038 as 9 years)."""
+    return round(days / 365.25, 1) if days else None
+
+
 def market_view(conn, contract_id: str) -> Optional[dict]:
     """A record contract in the shape the market screens read from `contracts`
     (063). Phase 3 replaces this with views; until then nothing is typed twice:
@@ -586,7 +592,7 @@ def market_view(conn, contract_id: str) -> Optional[dict]:
         "volume_mtpd": _f(total / days) if days else None,
         "price_eur_kg": _f(priced[0]["unit_price"] / 1000) if priced else None,
         "start_date": start.isoformat() if start else None, "end_date": end.isoformat() if end else None,
-        "tenor_years": max(0, int(days / 365.25)) if days else None,
+        "tenor_years": tenor_years(days),
         "pricing_basis": " | ".join(x for x in (cl.get("delivery"), cl.get("payment")) if x) or None,
         "delivery_terms": cl.get("delivery"), "payment_terms": cl.get("payment"), "credit_rating": None,
         "status": c["trade_status"], "verification_state": c["verification_state"],

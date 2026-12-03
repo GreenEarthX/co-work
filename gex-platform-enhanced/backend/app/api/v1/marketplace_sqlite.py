@@ -83,6 +83,8 @@ class OfferCreate(BaseModel):
     token_id: str
     volume_mtpd: float
     price_eur_kg: float
+    # ISO code of the price, never converted (D1); not stated: the project's evaluation basis, else EUR.
+    currency: Optional[str] = None
     delivery_start: str
     delivery_end: str
     location: Optional[str] = None
@@ -112,6 +114,7 @@ class OfferResponse(BaseModel):
     molecule: str
     volume_mtpd: float
     price_eur_kg: float
+    currency: Optional[str] = None
     delivery_start: str
     delivery_end: str
     location: Optional[str] = None
@@ -207,7 +210,7 @@ def _create_offer(offer: OfferCreate, request: Request):
                             certification_pathway_required=offer.certification_pathway_required,
                             min_order_kg=offer.min_order_kg, esg_tier=offer.esg_tier,
                             open_now=(offer.listing_state or "DRAFT").upper() == "OPEN",
-                            incoterm=offer.incoterm, named_place=offer.named_place,
+                            incoterm=offer.incoterm, named_place=offer.named_place, currency=offer.currency,
                             shipment_point=offer.shipment_point, valid_until=offer.valid_until)
     except HTTPException:
         raise

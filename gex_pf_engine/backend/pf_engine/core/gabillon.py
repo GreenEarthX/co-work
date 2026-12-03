@@ -15,8 +15,9 @@ References:
   Lacoste-Bouchet & Wirjanto (2025). Applications of LSS Processes to Storable Commodities.
 """
 import math
+from datetime import datetime, timezone
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Optional
 
 logger = logging.getLogger("gex.gabillon")
@@ -465,10 +466,18 @@ class GabillonModel:
 
         With few observations, falls back to SEED_PARAMS and patches CAPEX floor.
         """
-        now_str = "2026-03-22"
+        # The date a calibration carries (F9, 26 Nov 2026). It was the literal "2026-03-22" for
+        # every fit, so every molecule read "calibrated 2026-03-22" whatever its seed date and
+        # whenever it was fitted. Now: a fit to market observations carries the day it was made
+        # (UTC); a seed-only fit fitted nothing, so it keeps the date stated on its seed.
+        fitted_on = datetime.now(timezone.utc).date().isoformat()
 
-        # ── Start from seed params ──
-        params = SEED_PARAMS.get(molecule)
+        # ── Start from a COPY of the seed params ──
+        # The pipeline below writes the floor, capacity, mu, theta and dates into `params`.
+        # Taking SEED_PARAMS[molecule] itself made every calibration rewrite the seed for
+        # every later caller (26 Nov 2026, with F4): a fit belongs to its request only.
+        seed = SEED_PARAMS.get(molecule)
+        params = replace(seed) if seed is not None else None
         if params is None:
             params = GabillonParams(
                 molecule=molecule, alpha=0.8, mu_base=math.log(1000),
@@ -496,7 +505,7 @@ class GabillonModel:
                 seasonal_amplitude_pct=season_amp,
                 capex_floor_eur=capex_floor_eur,
                 calibration_error_pct=0.0,
-                last_calibrated=now_str,
+                last_calibrated=params.last_calibrated,      # the seed's own date: nothing was fitted
                 n_observations=0,
             )
 
@@ -557,7 +566,7 @@ class GabillonModel:
         cal_error = round(100 * sum(errors) / len(errors), 2) if errors else 0.0
         params.calibration_error_pct = cal_error
         params.n_observations = len(observations)
-        params.last_calibrated = now_str
+        params.last_calibrated = fitted_on
 
         # ── Build result curve ──
         curve = self.term_structure(params, spot, delta, [1, 3, 6, 12, 24, 36, 60])
@@ -575,7 +584,7 @@ class GabillonModel:
             seasonal_amplitude_pct=season_amp,
             capex_floor_eur=capex_floor_eur,
             calibration_error_pct=cal_error,
-            last_calibrated=now_str,
+            last_calibrated=fitted_on,
             n_observations=len(observations),
         )
 

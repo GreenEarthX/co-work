@@ -8,12 +8,12 @@
  *
  * Out of GEX: `downloadTeaWorkbook` gives one TEA run as a frozen workbook.
  */
+import { ccyOf, millions } from '@/lib/money'
 import { useRef, useState } from 'react'
 import { getAuthHeader } from '@/lib/authToken'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const button = 'rounded border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)] disabled:opacity-40'
-const eur = (n: number | null | undefined) => n == null ? 'unknown' : `€${(n / 1e6).toLocaleString('en-GB', { maximumFractionDigits: 1 })}M`
 const TONE: Record<string, string> = { ACCEPTED: 'text-emerald-800', CONVERTED: 'text-sky-800', MISSING: 'text-amber-800',
   CONFLICTING: 'text-red-800', UNSUPPORTED: 'text-red-800' }
 const ORDER = ['CONFLICTING', 'UNSUPPORTED', 'MISSING', 'CONVERTED', 'ACCEPTED']
@@ -34,8 +34,10 @@ export async function download(path: string, fallbackName: string) {
   URL.revokeObjectURL(url)
 }
 
-export function downloadTeaWorkbook(projectId: string, claimId: string) {
-  return download(`/api/v1/calculation-chain/${encodeURIComponent(projectId)}/tea/${encodeURIComponent(claimId)}/workbook`,
+export function downloadTeaWorkbook(projectId: string, claimId: string, timeZone?: string) {
+  // the viewer's zone lets the workbook show its times as the screen does, beside the UTC value
+  const tz = timeZone ? `?tz=${encodeURIComponent(timeZone)}` : ''
+  return download(`/api/v1/calculation-chain/${encodeURIComponent(projectId)}/tea/${encodeURIComponent(claimId)}/workbook${tz}`,
     `GEX_TEA_${claimId}.xlsx`)
 }
 
@@ -51,7 +53,7 @@ async function upload(path: string, file: File, form: Record<string, string> = {
 /** Sources and uses of ONE financing case (core/funding.reconcile). Pipeline shown apart, never counted. */
 export function FundingSummary({ f }: { f: any }) {
   if (!f) return null
-  const m = (n: number | null | undefined) => n == null ? 'unknown' : `€${(n / 1e6).toLocaleString('en-GB', { maximumFractionDigits: 1 })}M`
+  const m = (n: number | null | undefined) => millions(n, ccyOf(f), 1, 'unknown')     // D1: the run's currency
   return (
     <div className="space-y-0.5 rounded border border-[var(--border)] p-2" data-testid="funding-summary">
       <div className="font-semibold">Sources and uses of this case</div>
@@ -79,6 +81,7 @@ function TabPreview({ name, t, busy, onSave }: { name: string; t: any; busy: boo
   const rows: any[] = [...t.report].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status))
   const problems = rows.filter(r => r.status !== 'ACCEPTED')
   const v = t.versus_current
+  const eur = (n: number | null | undefined) => millions(n, ccyOf(t), 1, 'unknown')  // D1: the tab's currency
   const unchanged = t.unchanged || v?.unchanged
   const res = t.result_preview
   return (

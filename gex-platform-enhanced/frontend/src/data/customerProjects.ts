@@ -28,6 +28,10 @@ export interface CustomerProject {
   capacity_mtpd: number;
   /** Null when not recorded — never 0, which reads as a costless plant. */
   capex_eur: number | null;
+  /** Where capex_eur and capacity_mtpd come from (server, core/project_figures.py; 24 Nov 2026). */
+  capex_source?: import('@/lib/projectFigures').FigureSource | null;
+  capacity_source?: import('@/lib/projectFigures').FigureSource | null;
+  declared?: { capex_eur?: number | null; capacity_mtpd?: number | null } | null;
   /**
    * Currency the CAPEX figure is denominated in. Decoupled from the field
    * name so users can keep the number and switch the unit without losing
@@ -89,7 +93,7 @@ export interface CustomerProject {
   viewer_is_owner?: boolean;
   /** Set when the project is listed only because its owner shared something
    *  with this user: what was shared. Nothing else of the project is known. */
-  disclosure?: { basis: "owner_share"; shared: string[] } | null;
+  disclosure?: { basis: "owner_share" | "appointment"; shared: string[] } | null;
   /** Molecule-specific regulatory and hazard gating — shown alongside standard bankability gates. */
   molecule_gating?: MoleculeGating;
   /** Structured offtake agreements — replaces unstructured description text for bankability analysis. */

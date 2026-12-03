@@ -4,6 +4,7 @@
 // Market Discovery; the buyer's name is revealed to a seller only once matched.
 // Before 2026-10-23 this screen was unrouted and called the API without a
 // bearer token, so every request answered 401 (gap register G-04).
+import { LEGACY_CURRENCY, MARKET_CURRENCIES, ccyOf, perKg } from '@/lib/money'
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { Plus, CheckCircle, XCircle, Clock, FileText } from 'lucide-react';
 import { marketAPI, type Commodity, type MarketRFQ, type RfqRequirements } from '@/api';
@@ -20,6 +21,7 @@ const EMPTY_FORM = {
   molecule: '',
   volume_mtpd: '',
   max_price_eur_kg: '',
+  currency: LEGACY_CURRENCY as string,       // D1: the buyer states it; a listing in another one is Incompatible
   delivery_start: '',
   delivery_end: '',
   location: '',
@@ -103,6 +105,7 @@ const RFQManagementPage: React.FC = () => {
         molecule: formData.molecule,
         volume_mtpd: parseFloat(formData.volume_mtpd),
         max_price_eur_kg: formData.max_price_eur_kg ? parseFloat(formData.max_price_eur_kg) : null,
+        currency: formData.currency,
         delivery_start: formData.delivery_start,
         delivery_end: formData.delivery_end,
         location: formData.location || null,
@@ -236,7 +239,7 @@ const RFQManagementPage: React.FC = () => {
                       <div>
                         <span className="text-gray-500">Max Price:</span>
                         <div className="font-medium text-gray-900">
-                          {rfq.max_price_eur_kg != null ? `€${rfq.max_price_eur_kg.toFixed(2)}/kg` : 'Not specified'}
+                          {rfq.max_price_eur_kg != null ? perKg(rfq.max_price_eur_kg, ccyOf(rfq)) : 'Not specified'}
                         </div>
                       </div>
                       <div>
@@ -312,8 +315,8 @@ const RFQManagementPage: React.FC = () => {
                   <input
                     id="rfq-volume"
                     type="number"
-                    step="0.1"
-                    min="0.1"
+                    step="any"
+                    min="0"
                     value={formData.volume_mtpd}
                     onChange={(e) => setFormData({ ...formData, volume_mtpd: e.target.value })}
                     className="w-full px-3 py-2 border rounded-lg"
@@ -322,7 +325,14 @@ const RFQManagementPage: React.FC = () => {
                 </div>
               </div>
               <div>
-                <label htmlFor="rfq-price" className="block text-sm font-medium text-gray-700 mb-1">Max Price (€/kg) - Optional</label>
+                <label htmlFor="rfq-currency" className="block text-sm font-medium text-gray-700 mb-1">Currency (stated, never converted)</label>
+                <select id="rfq-currency" value={formData.currency}
+                  onChange={(e) => setFormData({ ...formData, currency: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
+                  {MARKET_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="rfq-price" className="block text-sm font-medium text-gray-700 mb-1">Max Price ({formData.currency}/kg) - Optional</label>
                 <input
                   id="rfq-price"
                   type="number"

@@ -1,8 +1,19 @@
 // Screen: Shared component — Finance / cooperation screens
 /**
- * CooperationHandoffFeed — live cross-functional knowledge transfer feed.
- * Shows insurance sign-offs, OFFTAKER EXECUTIVE decisions, HAZOP events,
- * commitment signings, and engineer-to-banker handoffs in chronological order.
+ * CooperationHandoffFeed — the project's activity, as GET /api/v1/project-activity
+ * returns it, newest first.
+ *
+ * Recorded events only (25 Nov 2026). The component used to carry a hand-written
+ * list of events (named people, firms and dates) and showed it with no project
+ * selected and whenever the read failed, as if it had been recorded. Now:
+ *   no project       -> a prompt to select one
+ *   read failed      -> "Activity could not be read" (never empty, never invented)
+ *   empty response   -> "No recorded event"
+ * Events with source 'project_truth' are computed from the project's current
+ * state when the server answers, and stamped with that moment: they are labelled
+ * "Derived, not recorded" and their time is shown as the time of the read.
+ * A recorded event whose row carries no time arrives with timestamp null and
+ * reads "No time recorded"; the server no longer stamps it with the read time.
  */
 import { useEffect, useState } from 'react'
 import {
@@ -10,7 +21,6 @@ import {
   CheckCircle2, AlertTriangle, Clock, FileText,
 } from 'lucide-react'
 import { projectActivityAPI } from '@/api'
-import { useVisibleProjects } from '@/hooks/useVisibleProjects'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -29,7 +39,7 @@ interface HandoffEvent {
   id: string
   type: HandoffType
   status: HandoffStatus
-  timestamp: string        // ISO
+  timestamp: string | null // ISO; null when the record carries no time
   title: string
   actor: string
   actorRole: string
@@ -39,13 +49,14 @@ interface HandoffEvent {
   projectName: string
   details: string
   knowledgeLossRisk?: 'LOW' | 'MEDIUM' | 'HIGH'
+  source?: string
 }
 
 interface ApiHandoffEvent {
   id: string
   type: HandoffType
   status: HandoffStatus
-  timestamp: string
+  timestamp: string | null
   title: string
   actor: string
   actor_role: string
@@ -55,108 +66,12 @@ interface ApiHandoffEvent {
   project_name: string
   details: string
   knowledge_loss_risk?: 'LOW' | 'MEDIUM' | 'HIGH'
+  source?: string
 }
 
-// ─── Static demo data ─────────────────────────────────────────────────────────
-
-const FALLBACK_EVENTS: HandoffEvent[] = [
-  {
-    id: 'H001',
-    type: 'INSURANCE_SIGNOFF',
-    status: 'COMPLETED',
-    timestamp: '2026-03-25T14:22:00Z',
-    title: 'Insurance Risk Engineer Sign-Off',
-    actor: 'Dr. Claire Hoffmann',
-    actorRole: 'Risk Engineer · Munich Re',
-    target: 'GEX Finance Team',
-    targetRole: 'Project Finance',
-    projectName: 'Le Havre EMEOH',
-    details: 'CAR/EAR policy bound. DSU conditional on 90-day waiting period. Workflow advanced to INSURANCE_REVIEWED.',
-    knowledgeLossRisk: 'LOW',
-  },
-  {
-    id: 'H002',
-    type: 'OFFTAKER_DECISION',
-    status: 'COMPLETED',
-    timestamp: '2026-03-24T09:45:00Z',
-    title: 'Offtaker Executive PPA Approval',
-    actor: 'Jean-Pierre Moreau',
-    actorRole: 'Executive VP · Engie Trading',
-    target: 'Structuring Team',
-    targetRole: 'Finance / Legal',
-    projectName: 'Le Havre EMEOH',
-    details: 'Board approval granted for 10-year PPA at €4.20/kg RED III certified H₂. Volume: 18,000 MTPA. Minimum floor: 75%.',
-    knowledgeLossRisk: 'LOW',
-  },
-  {
-    id: 'H003',
-    type: 'HAZOP_EVENT',
-    status: 'BLOCKED',
-    timestamp: '2026-03-22T11:00:00Z',
-    title: 'HAZOP Study — Session 3 Incomplete',
-    actor: 'NovADes Engineering',
-    actorRole: 'Lead HAZOP Facilitator',
-    target: 'Project Engineer',
-    targetRole: 'Engineering / CISO',
-    projectName: 'Rotterdam NH₃',
-    details: 'Node 4 (synthesis loop) review incomplete — P&ID revision R3 not available. Next session postponed 3 weeks.',
-    knowledgeLossRisk: 'HIGH',
-  },
-  {
-    id: 'H004',
-    type: 'COMMITMENT_SIGNED',
-    status: 'COMPLETED',
-    timestamp: '2026-03-20T16:30:00Z',
-    title: 'DFI Guarantee Commitment Signed',
-    actor: 'Isabel Ferreira',
-    actorRole: 'Investment Officer · EIB',
-    target: 'CFO',
-    targetRole: 'Executive / Finance',
-    projectName: 'Helios e-Methanol',
-    details: 'EKF Denmark indicative mandate signed. €55M ECA/DFI guarantee, 15-year tenor. Credit approval conditional on IFC E&S due diligence.',
-    knowledgeLossRisk: 'LOW',
-  },
-  {
-    id: 'H005',
-    type: 'ENGINEER_TO_BANKER',
-    status: 'COMPLETED',
-    timestamp: '2026-03-18T10:00:00Z',
-    title: 'Technical Due Diligence Package Transferred',
-    actor: 'Dr. Ahmed Al-Rashidi',
-    actorRole: 'Lead Process Engineer · GreenEarthX',
-    target: 'ING / Rabobank Technical Adviser',
-    targetRole: 'Technical Advisor · Lender',
-    projectName: 'Rotterdam NH₃',
-    details: 'FEED report, HAZOP Part 1, electrolyser stack OEM warranties, and CAPEX base estimate (±15%) shared via GEX Data Room.',
-    knowledgeLossRisk: 'MEDIUM',
-  },
-  {
-    id: 'H006',
-    type: 'WORKFLOW_ADVANCE',
-    status: 'COMPLETED',
-    timestamp: '2026-03-15T08:00:00Z',
-    title: 'Workflow Advanced: DRAFT → COMPUTED',
-    actor: 'GEX Platform Engine',
-    actorRole: 'Automated · GEX PF Engine',
-    projectName: 'Celtic SAF',
-    details: 'Bankability score engine ran: 7/10 gates green. Blocking: G7_INSURANCE_BOUND, G10_FINANCIAL_CLOSE_CP. Promotion to REVIEWED gated on 2 blockers.',
-    knowledgeLossRisk: 'LOW',
-  },
-  {
-    id: 'H007',
-    type: 'OFFTAKER_DECISION',
-    status: 'PENDING',
-    timestamp: '2026-03-26T00:00:00Z',
-    title: 'Offtaker Board Decision Pending',
-    actor: 'Ryanair Procurement Committee',
-    actorRole: 'Executive · OFFTAKER',
-    target: 'GreenEarthX Origination',
-    targetRole: 'Finance',
-    projectName: 'Celtic SAF',
-    details: 'SAF offtake term sheet under board review. Decision expected by 2026-04-10. Minimum volume 8,000 MTPA.',
-    knowledgeLossRisk: 'MEDIUM',
-  },
-]
+/** Sources the server computes at read time rather than reads from a record. */
+const DERIVED_SOURCES = new Set(['project_truth'])
+export const isDerived = (e: { source?: string }) => !!e.source && DERIVED_SOURCES.has(e.source)
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -178,8 +93,10 @@ const STATUS_CONFIG: Record<HandoffStatus, { Icon: React.ElementType; color: str
 
 const RISK_COLORS = { LOW: 'text-green-600', MEDIUM: 'text-amber-600', HIGH: 'text-red-600' }
 
-function formatTimestamp(iso: string): string {
+function formatTimestamp(iso: string | null): string {
+  if (!iso) return 'No time recorded'
   const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return `${iso} (unreadable time)`
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
@@ -198,6 +115,7 @@ function normalizeEvent(event: ApiHandoffEvent): HandoffEvent {
     projectName: event.project_name,
     details: event.details,
     knowledgeLossRisk: event.knowledge_loss_risk,
+    source: event.source,
   }
 }
 
@@ -205,6 +123,7 @@ function normalizeEvent(event: ApiHandoffEvent): HandoffEvent {
 
 interface CooperationHandoffFeedProps {
   compact?: boolean
+  /** Deprecated, ignored: every event returned is for `projectId`. */
   projectFilter?: string
   projectId?: string
   maxItems?: number
@@ -212,29 +131,21 @@ interface CooperationHandoffFeedProps {
 
 export function CooperationHandoffFeed({
   compact = false,
-  projectFilter,
   projectId,
   maxItems = 20,
 }: CooperationHandoffFeedProps) {
   const [typeFilter, setTypeFilter] = useState<HandoffType | 'ALL'>('ALL')
   const [events, setEvents] = useState<HandoffEvent[]>([])
   const [loading, setLoading] = useState(false)
-
-  const { projects: visibleProjects } = useVisibleProjects()
-  const resolvedProjectName = projectFilter ?? (projectId ? visibleProjects.find(p => p.id === projectId)?.name : undefined)
+  const [readFailed, setReadFailed] = useState(false)
 
   useEffect(() => {
     let cancelled = false
-
-    if (!projectId) {
-      setEvents(FALLBACK_EVENTS)
-      return () => {
-        cancelled = true
-      }
-    }
+    setEvents([])
+    setReadFailed(false)
+    if (!projectId) return () => { cancelled = true }
 
     setLoading(true)
-
     projectActivityAPI
       .listForProject(projectId, { limit: Math.max(maxItems * 3, 12) })
       .then((data: { events?: ApiHandoffEvent[] }) => {
@@ -242,11 +153,7 @@ export function CooperationHandoffFeed({
         setEvents((data.events || []).map(normalizeEvent))
       })
       .catch(() => {
-        if (cancelled) return
-        const fallback = resolvedProjectName
-          ? FALLBACK_EVENTS.filter((event) => event.projectName === resolvedProjectName)
-          : FALLBACK_EVENTS
-        setEvents(fallback)
+        if (!cancelled) setReadFailed(true)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -255,12 +162,19 @@ export function CooperationHandoffFeed({
     return () => {
       cancelled = true
     }
-  }, [projectId, resolvedProjectName, maxItems])
+  }, [projectId, maxItems])
 
   const displayed = events
-    .filter(e => !resolvedProjectName || e.projectName === resolvedProjectName)
     .filter(e => typeFilter === 'ALL' || e.type === typeFilter)
     .slice(0, maxItems)
+
+  if (!projectId) {
+    return (
+      <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-6 text-sm text-gray-500">
+        Select a project to see its recorded activity.
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-3">
@@ -291,6 +205,12 @@ export function CooperationHandoffFeed({
 
       {/* Event timeline */}
       <div className="space-y-2">
+        {readFailed && (
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-sm text-red-700">
+            Activity could not be read. Nothing is shown in its place.
+          </div>
+        )}
+
         {loading && displayed.length === 0 && (
           <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-6 text-sm text-gray-500">
             Loading project activity…
@@ -302,6 +222,7 @@ export function CooperationHandoffFeed({
           const statusCfg = STATUS_CONFIG[event.status]
           const TypeIcon = typeCfg.Icon
           const StatusIcon = statusCfg.Icon
+          const derived = isDerived(event)
 
           return (
             <div
@@ -327,9 +248,19 @@ export function CooperationHandoffFeed({
                         <span className="text-sm font-bold text-gray-900">{event.title}</span>
                         <StatusIcon className={`w-3.5 h-3.5 ${statusCfg.color}`} />
                         <span className={`text-xs font-semibold ${statusCfg.color}`}>{statusCfg.label}</span>
+                        {derived && (
+                          <span
+                            className="text-[10px] font-semibold uppercase tracking-wide rounded px-1.5 py-0.5 bg-gray-100 text-gray-600 border border-gray-200"
+                            title="Computed from the project's current state when the server answered. No record holds this event."
+                          >
+                            Derived, not recorded
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-xs text-gray-400">{formatTimestamp(event.timestamp)}</span>
+                        <span className="text-xs text-gray-400">
+                          {derived ? `Computed at read, ${formatTimestamp(event.timestamp)}` : formatTimestamp(event.timestamp)}
+                        </span>
                         <span className="text-gray-300">·</span>
                         <span className="text-xs font-medium text-gray-500">{event.projectName}</span>
                       </div>
@@ -368,8 +299,11 @@ export function CooperationHandoffFeed({
         })}
       </div>
 
-      {!loading && displayed.length === 0 && (
-        <div className="text-center py-8 text-gray-400 text-sm">No handoff events match the selected filter.</div>
+      {!loading && !readFailed && events.length === 0 && (
+        <div className="text-center py-8 text-gray-400 text-sm">No recorded event</div>
+      )}
+      {!loading && !readFailed && events.length > 0 && displayed.length === 0 && (
+        <div className="text-center py-8 text-gray-400 text-sm">No recorded event of this type.</div>
       )}
     </div>
   )

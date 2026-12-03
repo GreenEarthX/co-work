@@ -5,7 +5,8 @@
  * DSCR is judged only against an APPROVED policy value (lib/decisionPolicy).
  */
 import { judge, outcomeTone, policyLine, MESSAGES, useDecisionTests } from '@/lib/decisionPolicy'
-import { fmtEur, fmtPct, type DebtMetrics, type Downside, type Provenance } from './returnsModel'
+import { fmtMoney, fmtPct, type DebtMetrics, type Downside, type Provenance } from './returnsModel'
+import { formatTime } from './teaDisplay'
 
 const card = 'rounded border border-[var(--border)] bg-[var(--surface)]'
 const title = 'mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]'
@@ -42,7 +43,7 @@ export function DebtMetricsPanel({ dm }: { dm?: DebtMetrics }) {
   )
 }
 
-export function DownsideTable({ d }: { d?: Downside }) {
+export function DownsideTable({ d, ccy }: { d?: Downside; ccy: string }) {
   if (!d) return null
   return (
     <div className={`${card} p-4`}>
@@ -61,7 +62,7 @@ export function DownsideTable({ d }: { d?: Downside }) {
                 {r.error ? <td colSpan={7} className="font-sans text-red-700">{r.error}</td> : (<>
                   <td>{fmtPct(r.unlevered_irr)}</td><td>{bps(r.delta_unlevered_irr_bps)}</td>
                   <td>{fmtPct(r.levered_irr)}</td><td>{bps(r.delta_levered_irr_bps)}</td>
-                  <td>{fmtEur(r.npv_unlevered_eur)}</td><td>{x(r.dscr_min)}</td><td>{x(r.llcr)}</td>
+                  <td>{fmtMoney(r.npv_unlevered_eur, ccy)}</td><td>{x(r.dscr_min)}</td><td>{x(r.llcr)}</td>
                 </>)}
               </tr>
             ))}
@@ -85,7 +86,7 @@ export function ProvenancePanel({ p }: { p?: Provenance }) {
         <dd>{tea?.claim_id ? `claim ${tea.claim_id}` : `${tea?.status ?? '—'}${tea?.note ? ` — ${tea.note}` : ''}`}</dd>
         <dt className="text-[var(--text-muted)]">Boundary · scenario</dt><dd>{p.valuation_boundary} · {p.scenario}</dd>
         <dt className="text-[var(--text-muted)]">Inputs sha256</dt><dd className="font-mono text-xs break-all">{p.inputs_sha256}</dd>
-        <dt className="text-[var(--text-muted)]">Computed</dt><dd>{new Date(p.calculation.computed_at).toLocaleString('en-GB')}</dd>
+        <dt className="text-[var(--text-muted)]">Computed</dt><dd>{formatTime(p.calculation.computed_at)}</dd>
       </dl>
       {p.assumptions.length > 0 && (
         <ul className="mt-2 list-disc pl-5 text-[var(--text-secondary)]">

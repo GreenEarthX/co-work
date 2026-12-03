@@ -1,0 +1,72 @@
+{
+  "_about": "GEX app design tokens as the app renders them, read from the tree on 29 Nov 2026 (branch india-demo-v4). For the film's title cards and note column. Source of each group in its _source field. Light mode only: the app has a .dark override but the recorded screens are light.",
+  "fonts": {
+    "_source": "frontend/src/index.css (Google Fonts import), frontend/tailwind.config.js fontFamily",
+    "sans": { "family": "Inria Sans", "weights": [300, 400, 700], "italic": true, "fallback": "system-ui, sans-serif", "licence": "SIL Open Font License 1.1", "use": "all body, headings, top bar" },
+    "mono": { "family": "JetBrains Mono", "weights": [400, 500, 600], "fallback": "'Fira Code', monospace", "licence": "SIL Open Font License 1.1", "use": "figures in tables (tabular-nums), status lines" }
+  },
+  "type_scale_px": {
+    "_source": "frontend/tailwind.config.js fontSize (size / line height)",
+    "2xs": [10, 14], "xs": [11, 16], "sm": [13, 20], "base": [14, 22], "lg": [16, 24],
+    "xl": [18, 26], "2xl": [20, 28], "3xl": [24, 32], "4xl": [32, 40],
+    "label": "10 px, semibold, uppercase, letter-spacing 0.08em, colour text_muted (houseStyle.label)"
+  },
+  "top_bar": {
+    "_source": "frontend/src/components/TopBar.tsx (the live shell: Layout.tsx renders it)",
+    "band_background": "#EFEFE8",
+    "band_border": "rgba(0,0,0,0.10)",
+    "title_text": "#14524A",
+    "title_style": "uppercase, letter-spacing 0.06em, medium weight, 20-24 px",
+    "organisation_text": "#1a1a1a",
+    "role_text": "#3d3d3d",
+    "menu_band_gradient": ["#005B4C 0%", "#004A55 55%", "#003A52 100%"],
+    "menu_text": "rgba(255,255,255,0.74)",
+    "menu_text_active": "#ffffff",
+    "menu_active_background": "rgba(255,255,255,0.10)",
+    "test_badge": { "text": "#92400e", "background": "#fffbeb", "border": "#fcd34d" }
+  },
+  "neutral": {
+    "_source": "frontend/src/index.css :root, frontend/tailwind.config.js colors.neutral",
+    "canvas": "#f8fafc", "surface": "#ffffff", "surface_muted": "#f1f5f9", "hover": "#e2e8f0",
+    "border": "#cbd5e1", "border_strong": "#94a3b8",
+    "text_primary": "#0f172a", "text_secondary": "#334155", "text_muted": "#64748b"
+  },
+  "brand": {
+    "_source": "frontend/src/index.css :root --brand*; tailwind colors.brand",
+    "primary": "#0f766e", "dark": "#115e59", "light": "#ccfbf1", "border": "#5eead4",
+    "ring": "rgba(15,118,110,0.22)",
+    "_note": "The logout button and some legacy marks use #0ea5a0 / #0d9488, a lighter teal not in the token set. The film should use the token values above."
+  },
+  "status": {
+    "_source": "frontend/src/index.css :root --status-*",
+    "blocker": { "base": "#b91c1c", "light": "#fee2e2", "border": "#fecaca", "text": "#7f1d1d" },
+    "warning": { "base": "#b45309", "light": "#fef3c7", "border": "#fde68a", "text": "#78350f" },
+    "success": { "base": "#15803d", "light": "#dcfce7", "border": "#bbf7d0", "text": "#14532d" }
+  },
+  "data_roles": {
+    "_source": "frontend/src/lib/houseStyle.ts ROLE (TEA results brief, 26 Nov 2026): one colour per meaning, colour-blind-safe pair; the brand accent is never a data colour",
+    "outflow_cost": "#b5651d", "inflow_revenue": "#2f6690", "result": "#0f172a"
+  },
+  "tables": {
+    "_source": "frontend/src/lib/houseStyle.ts",
+    "header_rule": "#94a3b8 (slate-400)", "row_rule": "#e2e8f0 (slate-200)", "total_rule": "#334155 (slate-700), double rule below a grand total",
+    "numbers": "right-aligned, JetBrains Mono tabular figures, negatives in brackets, missing shown as an em dash, never 0"
+  },
+  "shape": {
+    "_source": "frontend/tailwind.config.js",
+    "radius_px": 8, "radius_small_px": 6,
+    "shadow_panel": "0 1px 2px rgba(15,23,42,0.04)",
+    "shadow_dropdown": "0 8px 24px rgba(15,23,42,0.12)"
+  },
+  "spacing": {
+    "_source": "Tailwind default 4 px scale; tailwind.config.js spacing",
+    "unit_px": 4, "header_px": 56, "sidebar_px": 72
+  },
+  "logo": {
+    "file": "gex_logo.png",
+    "_source": "frontend/public/GreenEarthX-updated.png, shown by TopBar.tsx and the login page",
+    "size_px": [460, 384],
+    "colours_sampled": "wordmark blue, teal-to-green butterfly X; not tokenised in the app",
+    "svg": "No vector source exists in the repository or on this Mac. gex_logo.svg is NOT supplied: a trace of this raster would not be the logo. Ask for the designer's vector file."
+  }
+}

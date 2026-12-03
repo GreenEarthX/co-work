@@ -5,6 +5,7 @@
 // GEX screens no one. Until 2026-10-23 this page filtered and scored invented
 // companies on credit, logistics, certificates, carbon and tenor; matches carry
 // none of those, so the comparison uses only what a match records.
+import { ccyOf, perKg } from '@/lib/money'
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Target } from 'lucide-react';
@@ -129,7 +130,7 @@ export function MatchingPage() {
                            onChange={() => setSelected((cur) => cur.includes(m.id) ? cur.filter((x) => x !== m.id) : [...cur, m.id])} />
                     <span>
                       <span className="block text-sm font-semibold text-gray-900">
-                        {m.molecule} · {m.volume_mtpd} MTPD · €{m.price_eur_kg}/kg
+                        {m.molecule} · {m.volume_mtpd} MTPD · {perKg(m.price_eur_kg, ccyOf(m))}
                       </span>
                       <span className="block text-xs text-gray-500">
                         {side === 'buyer' ? 'From' : 'To'} {(side === 'buyer' ? m.seller_company_name : m.buyer_name) ?? '—'}
@@ -171,7 +172,7 @@ export function MatchingPage() {
                     <PolarAngleAxis dataKey="dim" tick={{ fontSize: 11 }} />
                     <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
                     {compared.map((m, i) => (
-                      <Radar key={m.id} name={`${m.volume_mtpd} MTPD @ €${m.price_eur_kg}`} dataKey={m.id}
+                      <Radar key={m.id} name={`${m.volume_mtpd} MTPD @ ${perKg(m.price_eur_kg, ccyOf(m))}`} dataKey={m.id}
                              stroke={RADAR_COLORS[i]} fill={RADAR_COLORS[i]} fillOpacity={0.15} />
                     ))}
                     <Legend />

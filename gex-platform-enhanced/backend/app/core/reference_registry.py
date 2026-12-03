@@ -288,9 +288,41 @@ def _policy_fields(p: dict) -> dict:
             "policy_reference": reference}
 
 
+def _check_index_forward(conn, parameter_key: str) -> None:
+    """An `index_forward_<CODE>_<PERIOD>` key must name a registered index, at its own frequency.
+
+    The catalogue admits this family by shape and cannot check the code: it must import without a
+    database. Here there is a connection, so this is where the question is asked. Without it,
+    `index_forward_TYPO_2030` would validate and sit in the registry describing nothing.
+    """
+    from app.core.reference_catalog import INDEX_FORWARD_RE
+    m = INDEX_FORWARD_RE.match(parameter_key or "")
+    if not m:
+        return                                   # not this family (the deprecated key included)
+    code, period = m.group(1), m.group(2)
+    # Probe for the table with a query that CANNOT fail. Selecting from a missing table would
+    # raise, and on PostgreSQL that leaves the whole transaction aborted -- so swallowing the
+    # exception would turn a pre-136 database into "every later statement fails", which is far
+    # worse than not checking. to_regclass returns NULL instead of raising.
+    probe = conn.execute("SELECT to_regclass('public.cost_index') IS NOT NULL AS present").fetchall()
+    if not probe or not probe[0]["present"]:
+        return                                   # pre-136 database: nothing to check against
+    rows = conn.execute("SELECT frequency FROM cost_index WHERE index_code = ?", (code,)).fetchall()
+    if not rows:
+        raise RegistryError(
+            f"{parameter_key}: no cost index {code!r} is registered. Register it in cost_index "
+            "(migration 136) before proposing a forward for it.")
+    freq = rows[0]["frequency"]
+    shape = {"ANNUAL": r"^\d{4}$", "QUARTERLY": r"^\d{4}-Q[1-4]$",
+             "MONTHLY": r"^\d{4}-(0[1-9]|1[0-2])$"}.get(freq)
+    if shape and not re.match(shape, period):
+        raise RegistryError(f"{parameter_key}: {code} is {freq}; its period must match {shape}")
+
+
 def propose(conn, proposal: dict, actor: str) -> dict:
     """Insert a `proposed` row. Nothing reads it until it is approved."""
     row = validate_proposal(proposal)
+    _check_index_forward(conn, row.get("parameter_key"))
     row.update(ref_id=str(uuid.uuid4()), state="proposed", proposed_by=actor,
                proposed_at=_now())
     cols = list(row)

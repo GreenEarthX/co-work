@@ -25,6 +25,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from app.core import entitlements as ent
+from app.core import financial_plans as fp
 from app.core import pre_fid_access, returns_cases as rc
 from app.core.devex_share import PRODUCER_FUNCTIONS, normalise_expiry
 from app.core.request_tenant import payload_from_request
@@ -42,6 +43,13 @@ class PublishRequest(BaseModel):
     tea_case: Optional[dict] = None          # {"claim_id", "pathway_id", ...}
     input_versions: Optional[dict] = None
     assumptions: list[dict] = []             # [{name, value, source, verification_status}]
+
+
+class ReviewRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+    decision: str                            # CONDITIONS | QUESTIONS | DECLINED (core/returns_review)
+    conditions: list[str] = []
+    note: Optional[str] = None
 
 
 class ShareRequest(BaseModel):
@@ -116,6 +124,24 @@ def _returns_shares(access: pre_fid_access.Access) -> tuple[set, set]:
     return rc.shared_targets(caps)
 
 
+def _appointed_engineer(access: pre_fid_access.Access, payload: dict) -> bool:
+    """The independent engineer appointed on the project reads its published returns versions
+    (JML, 26 Nov 2026), as a reader, never the owner's working cases."""
+    if access.basis == "owner" or not payload.get("user_id"):
+        return False
+    from app.api.v1.routes_calculation_chain import _appointed_ie
+    return _appointed_ie(payload["user_id"], access.project_id)
+
+
+def _readable(access: pre_fid_access.Access, payload: dict):
+    """version -> bool for a non-owner reader: the appointed engineer reads every version, anyone
+    else what a RETURNS share names."""
+    if _appointed_engineer(access, payload):
+        return lambda v: True
+    shared_v, shared_c = _returns_shares(access)
+    return lambda v: rc.readable_by_share(v, shared_v, shared_c)
+
+
 def _owner_finance(access: pre_fid_access.Access, payload: dict) -> bool:
     return access.basis == "owner" and payload.get("business_function") in PRODUCER_FUNCTIONS
 
@@ -162,11 +188,20 @@ def _no_store(response: Response) -> None:
     response.headers["Cache-Control"] = "no-store"
 
 
-@router.post("/{project_id}", status_code=201)
+CHAIN_ONLY = ("A returns version is published from the calculation chain only (Finance > Calculation Chain, "
+              "step 4): its figures then come from a reviewed TEA run and an eligible financing case, never "
+              "typed. JML, 24 Nov 2026.")
+
+
+@router.post("/{project_id}", status_code=409)
 async def publish(project_id: str, body: PublishRequest, request: Request, response: Response):
+    """Retired as a way in (JML, 24 Nov 2026): one source for every returns figure. The owner check stays
+    first, so a non-owner still learns nothing about the project; the owner is sent to the chain."""
     _no_store(response)
-    access, payload = _require_owner_finance(request, project_id)
-    return await publish_version(access, payload, request, body)
+    _require_owner_finance(request, project_id)
+    raise HTTPException(status_code=409, detail={
+        "code": "CHAIN_REQUIRED", "message": CHAIN_ONLY,
+        "publish_at": f"/api/v1/calculation-chain/{project_id}/returns"})
 
 
 async def publish_version(access: pre_fid_access.Access, payload: dict, request: Request,
@@ -211,44 +246,46 @@ async def publish_version(access: pre_fid_access.Access, payload: dict, request:
 @router.get("/{project_id}")
 async def list_cases(project_id: str, request: Request, response: Response):
     _no_store(response)
-    _payload(request)
+    payload = _payload(request)
     access = pre_fid_access.resolve(request, project_id)
-    full = access.basis == "owner"
+    full = fp.reads_financial_plans(access.basis, payload)      # the owner's CEO, CFO, COO (25 Nov 2026)
     versions = _versions(access.project_id, access.owner_tenant)
     withdrawn = _withdrawals(access.project_id, access.owner_tenant)
     if not full:
-        shared_v, shared_c = _returns_shares(access)
-        versions = [v for v in versions if v["version_id"] not in withdrawn
-                    and rc.readable_by_share(v, shared_v, shared_c)]
+        readable = _readable(access, payload)
+        versions = [v for v in versions if v["version_id"] not in withdrawn and readable(v)]
         if not versions:
             raise HTTPException(status_code=403, detail={
-                "code": "RETURNS_NOT_SHARED",
-                "message": "No returns case of this project has been shared with you. You may run the "
-                           "calculator on inputs you enter yourself; they are not the owner's case."})
+                "code": "RETURNS_NOT_SHARED", "message": fp.NO_RIGHTS})
     out = []
     for v in versions:
         out.append({**rc.identity(v), "review": await _review(v, access.owner_tenant),
                     "withdrawal": withdrawn.get(v["version_id"])})
-    return {"project_id": access.project_id, "disclosure": "OWNER" if full else "RETURNS_SHARE", "versions": out}
+    from app.core import tea_display        # people by name and organisation, never by id (P3.1)
+    people = tea_display.read_people([v.get("published_by") for v in out]
+                                     + [(v.get("withdrawal") or {}).get("withdrawn_by") for v in out]
+                                     + [x.get("user_id") for v in out
+                                        for x in ((v.get("withdrawal") or {}).get("shares_revoked") or [])])
+    return {"project_id": access.project_id, "disclosure": "OWNER" if full else "RETURNS_SHARE", "versions": out,
+            "people": people}
 
 
 async def _one(project_id: str, version_id: str, request: Request) -> dict:
-    _payload(request)
+    payload = _payload(request)
     access = pre_fid_access.resolve(request, project_id)
     version = next((v for v in _versions(access.project_id, access.owner_tenant)
                     if v["version_id"] == version_id), None)
-    full = access.basis == "owner"
+    full = fp.reads_financial_plans(access.basis, payload)
     withdrawn = _withdrawals(access.project_id, access.owner_tenant)
     if version is not None and not full:
-        shared_v, shared_c = _returns_shares(access)
-        if version["version_id"] in withdrawn or not rc.readable_by_share(version, shared_v, shared_c):
+        if version["version_id"] in withdrawn or not _readable(access, payload)(version):
             version = None
             pre_fid_access._audit(allowed=False, user_id=access.user_id, project_id=access.project_id,
                                   basis=access.basis, route="returns_case", reason=f"version={version_id}")
     if version is None:
         raise HTTPException(status_code=403 if not full else 404, detail={
             "code": "RETURNS_NOT_SHARED" if not full else "NO_SUCH_VERSION",
-            "message": "This returns case has not been shared with you." if not full else "No such case version."})
+            "message": fp.NO_RIGHTS if not full else "No such case version."})
     return {**rc.disclose(version, full=full, devex_sections=access.sections),
             "review": await _review(version, access.owner_tenant),
             "withdrawal": withdrawn.get(version["version_id"])}
@@ -294,8 +331,12 @@ def list_shares(project_id: str, request: Request, response: Response):
     _no_store(response)
     access, _ = _require_owner_finance(request, project_id)
     rows = ent.list_entitlements(project_id=access.project_id)
-    return {"project_id": access.project_id,
-            "shares": [_share_row(r) for r in rows if r["capability"].startswith(rc.CAPABILITY_PREFIX)]}
+    shares = [_share_row(r) for r in rows if r["capability"].startswith(rc.CAPABILITY_PREFIX)]
+    from app.core import tea_display
+    revoked = [x.get("user_id") for w in _withdrawals(access.project_id, access.owner_tenant).values()
+               for x in (w.get("shares_revoked") or [])]
+    return {"project_id": access.project_id, "shares": shares,
+            "people": tea_display.read_people([x["user_id"] for x in shares] + [x["granted_by"] for x in shares] + revoked)}
 
 
 @router.post("/{project_id}/shares", status_code=201)
@@ -339,6 +380,100 @@ def revoke_share(project_id: str, entitlement_id: str, request: Request, respons
 
 class WithdrawRequest(BaseModel):
     reason: str = Field(..., min_length=10)
+
+
+# ── A reader's review of a published version (alembic 132, E4) ────────────────────
+
+def _reviews(project_id: str, tenant: str) -> list[dict]:
+    """The reviews this tenant may read (RLS: the owner all, a reviewing company its own)."""
+    try:
+        conn = _conn(tenant)
+        try:
+            rows = conn.execute("SELECT * FROM returns_case_review WHERE project_id = ? ORDER BY reviewed_at",
+                                [project_id]).fetchall()
+        finally:
+            conn.close()
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        raise pre_fid_access.unavailable("The reviews of published returns cases") from exc
+    out = []
+    for r in rows:
+        d = dict(r)
+        d["reviewed_at"] = str(d["reviewed_at"])
+        if isinstance(d.get("conditions"), str):
+            d["conditions"] = json.loads(d["conditions"])
+        out.append(d)
+    return out
+
+
+@router.post("/{project_id}/versions/{version_id}/reviews", status_code=201)
+def record_review(project_id: str, version_id: str, body: ReviewRequest, request: Request, response: Response):
+    """A reader the owner shared this version with records its decision and conditions on it."""
+    _no_store(response)
+    from app.core import returns_review as rr
+    payload = _payload(request)
+    access = pre_fid_access.resolve(request, project_id)
+    if access.basis in ("owner", "platform_admin"):
+        raise HTTPException(status_code=403, detail={"code": "READER_REVIEWS_ONLY",
+                            "message": "A review is a reader's: the owner and GEX staff do not review a case."})
+    version = next((v for v in _versions(access.project_id, access.owner_tenant) if v["version_id"] == version_id), None)
+    withdrawn = _withdrawals(access.project_id, access.owner_tenant)
+    shared_v, shared_c = _returns_shares(access)
+    if version is None or version_id in withdrawn or not rc.readable_by_share(version, shared_v, shared_c):
+        raise HTTPException(status_code=403, detail={"code": "RETURNS_NOT_SHARED", "message": fp.NO_RIGHTS})
+    company = payload.get("company_id")
+    try:
+        row = rr.record(version=version, reviewer_user_id=payload["user_id"], reviewer_company_id=company,
+                        decision=body.decision, conditions=body.conditions, note=body.note)
+    except rr.ReviewRefused as e:
+        raise HTTPException(status_code=422, detail={"code": e.code, "message": e.message})
+    conn = _conn(company)                     # written as the reviewing company: RLS checks it is its own
+    try:
+        cols = list(row)
+        conn.execute(f"INSERT INTO returns_case_review ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})",
+                     [json.dumps(row[c]) if c == "conditions" else row[c] for c in cols])
+        conn.commit()
+    finally:
+        conn.close()
+    try:
+        from app.core.event_store import append_event
+        append_event(event_type="returns_case.reviewed", aggregate_type="project", aggregate_id=access.project_id,
+                     data={"review_id": row["review_id"], "version_id": version_id, "decision": row["decision"],
+                           "reviewer_company_id": company}, user_id=payload["user_id"])
+    except Exception:  # noqa: BLE001 — the record stands; the trace failure is logged by the store
+        pass
+    return {**row, "basis": rr.basis_status(row, _versions(access.project_id, access.owner_tenant), withdrawn)}
+
+
+@router.get("/{project_id}/reviews")
+def list_reviews(project_id: str, request: Request, response: Response):
+    """The owner reads every review of its cases; a reviewing company reads its own; nobody else any."""
+    _no_store(response)
+    from app.core import returns_review as rr
+    from app.core import tea_display
+    payload = _payload(request)
+    access = pre_fid_access.resolve(request, project_id)
+    owner = fp.reads_financial_plans(access.basis, payload)        # the owner's CEO, CFO, COO
+    if not owner:
+        if access.basis == "owner":                                 # the owner's other functions
+            raise HTTPException(status_code=403, detail=fp.refusal())
+        shared_v, shared_c = _returns_shares(access)                # a reader: only with a share
+        if not (shared_v or shared_c):
+            raise HTTPException(status_code=403, detail={"code": "RETURNS_NOT_SHARED", "message": fp.NO_RIGHTS})
+    tenant = access.owner_tenant if owner else payload.get("company_id")
+    reviews = _reviews(access.project_id, tenant)
+    versions = _versions(access.project_id, access.owner_tenant)
+    withdrawn = _withdrawals(access.project_id, access.owner_tenant)
+    by_id = {v["version_id"]: v for v in versions}
+    out = [{**r, "version_number": (by_id.get(r["version_id"]) or {}).get("version_number"),
+            "case_id": (by_id.get(r["version_id"]) or {}).get("case_id"),
+            "basis": rr.basis_status(r, versions, withdrawn)} for r in reviews]
+    return {"project_id": access.project_id, "reviews": out,
+            "people": tea_display.read_people([r["reviewer_user_id"] for r in reviews]),
+            "decisions": list(rr.DECISIONS),
+            "meaning": "A review records a reader's position on one published version. GEX records no approval "
+                       "and no financing commitment."}
 
 
 def _withdrawals(project_id: str, tenant: str) -> dict:
@@ -407,3 +542,74 @@ def withdraw_version(project_id: str, version_id: str, body: WithdrawRequest, re
     return {"withdrawal": _withdrawals(access.project_id, access.owner_tenant)[version_id],
             "note": "Withdrawn from reliance. Access is revoked; copies already obtained cannot be recalled. "
                     "Tell each recipient through an authorised communication."}
+
+
+# ── The financing view: what the Capital Stack and the Debt Waterfall show (JML, 24 Nov 2026) ──
+# One read, two screens. Figures are STORED ones only: the published returns version's results
+# (built from the calculation chain), and for the owner its working financing cases with their one
+# standing. No screen computes, assumes or falls back to a project-record figure.
+
+PUBLISHED_FIGURES = ("fci_eur", "idc_eur", "debt_eur", "grant_eur", "equity_at_fid_eur", "total_investment_eur",
+                     "construction", "debt_metrics", "timeline", "flows", "levered_irr", "unlevered_irr",
+                     "valuation_boundary_label",
+                     # The TEA run report's returns section (JML, 26 Nov 2026). Never the hurdle or its test:
+                     # a verdict against a hurdle is not shown on any results screen.
+                     "npv_unlevered_eur", "npv_levered_eur", "payback_years", "equity_payback_years",
+                     # D2: the rate the project NPV is at (the owner's stated rate, or the derived hurdle).
+                     "evaluation_rate", "cash_profile",
+                     "schedule", "case", "case_label", "timing")
+
+
+def _discount_rates(h: Optional[dict]) -> Optional[dict]:
+    if not h:
+        return None
+    return {"project_wacc_after_tax": h.get("wacc_after_tax"), "cost_of_equity": h.get("cost_of_equity"),
+            "cost_of_equity_basis": h.get("cost_of_equity_basis")}
+
+
+@router.get("/{project_id}/financing-view")
+async def financing_view(project_id: str, request: Request, response: Response):
+    _no_store(response)
+    payload = _payload(request)
+    access = pre_fid_access.resolve(request, project_id)
+    owner = fp.reads_financial_plans(access.basis, payload)    # the owner's CEO, CFO, COO (25 Nov 2026)
+    withdrawn = _withdrawals(access.project_id, access.owner_tenant)
+    live = [v for v in _versions(access.project_id, access.owner_tenant)
+            if (v.get("input_versions") or {}).get("chain") and v["version_id"] not in withdrawn]
+    if not owner:
+        readable = _readable(access, payload)
+        live = [v for v in live if readable(v)]
+    if not owner and not live:
+        raise HTTPException(status_code=403, detail=fp.refusal("RETURNS_NOT_SHARED"))
+    published = None
+    if live:
+        v = max(live, key=lambda x: str(x.get("published_at")))
+        shown = rc.disclose(v, full=owner, devex_sections=access.sections)
+        res = shown["results"]
+        terms = (shown.get("provenance") or {}).get("inputs") or {}
+        chain = (v.get("input_versions") or {}).get("chain") or {}
+        published = {"identity": shown["identity"], "currency": shown["identity"]["currency"],
+                     "review": await _review(v, access.owner_tenant),
+                     "figures": {k: res.get(k) for k in PUBLISHED_FIGURES if k in res},
+                     "terms": {k: terms.get(k) for k in ("interest_rate", "debt_tenor_years", "operating_years")},
+                     "source_versions": chain.get("source_versions"),
+                     "tea_claim_id": ((chain.get("source_versions") or {}).get("tea_base_case") or {}).get("claim_id"),
+                     # The rates the NPVs are discounted at, as stated on the case: the basis of a figure,
+                     # not a test. The hurdle comparison itself (`hurdle_test`) is never sent.
+                     "discount_rates": _discount_rates(res.get("hurdle")),
+                     "remaining_assumptions": chain.get("remaining_assumptions") or [],
+                     "withheld": shown.get("withheld") or []}
+    out = {"project_id": access.project_id,
+           "disclosure": "OWNER" if owner else ("APPOINTED_ENGINEER" if _appointed_engineer(access, payload)
+                                                else "RETURNS_SHARE"),
+           "published": published,
+           "published_none": None if published else (
+               "No returns version has been published from the calculation chain." if owner else fp.NO_RIGHTS)}
+    ids = [published["identity"].get("published_by")] if published else []
+    if owner:
+        from app.api.v1.routes_calculation_chain import working_financing
+        out["working_cases"] = working_financing(access)
+        ids += [c.get("saved_by") for c in out["working_cases"]]
+    from app.core import tea_display
+    out["people"] = tea_display.read_people(ids)
+    return out

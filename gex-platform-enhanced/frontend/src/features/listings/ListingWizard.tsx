@@ -15,6 +15,8 @@
  * (core/market_policy, D-B), read through useMarketPolicy: a step the server would refuse is not
  * offered, and says who does it instead.
  */
+import { MARKET_CURRENCIES, ccyOf, perKg } from '@/lib/money'
+import { getAuthHeader } from '@/lib/authToken'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
@@ -30,7 +32,7 @@ interface Capacity {
 }
 interface Draft {
   id: string; token_id: string; capacity_project_id?: string; listing_state: string; volume_mtpd: number
-  price_eur_kg: number; delivery_start: string; delivery_end: string
+  price_eur_kg: number; delivery_start: string; delivery_end: string; currency?: string
 }
 interface Token {
   id: string; capacity_id: string; tokenised_mtpd: number; delivery_start: string; delivery_end: string
@@ -66,6 +68,7 @@ export interface Terms {
   volume_mtpd: string; price_eur_kg: string; price_basis: string; delivery_start: string; delivery_end: string
   incoterm: string; named_place: string; shipment_point: string; min_parcel_t: string; valid_until: string
   offer_type: 'firm' | 'indicative'
+  currency?: string        // D1: ISO code of the price; empty = the project's evaluation currency (the server decides)
 }
 
 /** The offer the API receives, from the terms as typed (exported for the tests). */
@@ -83,6 +86,7 @@ export function buildOffer(tokenId: string, t: Terms, publish: boolean) {
   }
   if (t.min_parcel_t) offer.min_order_kg = Number(t.min_parcel_t) * 1000
   if (t.valid_until) offer.valid_until = t.valid_until
+  if (t.currency) offer.currency = t.currency
   return offer
 }
 
@@ -131,6 +135,14 @@ export default function ListingWizard() {
   const loadDrafts = () => offersAPI.list({ listing_state: 'DRAFT' })
     .then(r => setDrafts((r.offers ?? []).filter((o: Draft) => o.capacity_project_id === projectId)))
     .catch(() => setDrafts([]))
+  // D1: the price is in the project's evaluation currency unless the producer picks another (never converted).
+  const [basisCcy, setBasisCcy] = useState<string | null>(null)
+  useEffect(() => {
+    setBasisCcy(null)
+    if (!projectId) return
+    fetch(`/api/v1/calculation-chain/${encodeURIComponent(projectId)}/evaluation-basis`, { headers: getAuthHeader() })
+      .then(r => (r.ok ? r.json() : null)).then(b => setBasisCcy(b?.basis?.currency ?? null)).catch(() => setBasisCcy(null))
+  }, [projectId])
   useEffect(() => {
     setCapacities([]); setCapacityId(''); setDrafts([])
     if (!projectId) return
@@ -204,6 +216,7 @@ export default function ListingWizard() {
                                 delivery_end: token.delivery_end }))
   }, [tokenId])   // eslint-disable-line react-hooks/exhaustive-deps
   const problems = termsProblems(terms, token)
+  const priceCcy = terms.currency || ccyOf({ currency: basisCcy })
   const set = (k: keyof Terms) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setTerms(t => ({ ...t, [k]: e.target.value }))
 
@@ -279,7 +292,7 @@ export default function ListingWizard() {
               <legend className="px-1 text-sm font-semibold text-gray-800">Saved drafts</legend>
               {drafts.map(d => (
                 <div key={d.id} className="mb-1 flex flex-wrap items-center gap-3 text-sm">
-                  <span>{d.volume_mtpd} MTPD · €{d.price_eur_kg}/kg · {d.delivery_start} to {d.delivery_end}</span>
+                  <span>{d.volume_mtpd} MTPD · {perKg(d.price_eur_kg, ccyOf(d))} · {d.delivery_start} to {d.delivery_end}</span>
                   {policy.can('listing.open') &&
                     <button className={primary} disabled={busy} onClick={() => moveDraft(d.id, 'OPEN')}>Publish</button>}
                   {policy.can('listing.withdraw') &&
@@ -450,7 +463,10 @@ export default function ListingWizard() {
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Volume (MTPD)" hint={token ? `Up to ${token.tokenised_mtpd} MTPD; the rest stays available.` : undefined}>
               <input className={input} type="number" min="0" value={terms.volume_mtpd} onChange={set('volume_mtpd')} /></Field>
-            <Field label="Price (€/kg)" hint={Number(terms.price_eur_kg) > 0 ? `= € ${(Number(terms.price_eur_kg) * 1000).toLocaleString()} per tonne` : undefined}>
+            <Field label={`Currency${basisCcy ? ` (project: ${basisCcy})` : ''}`} hint="The price is stated, never converted.">
+              <select className={input} aria-label="Currency" value={priceCcy} onChange={set('currency')}>
+                {[...new Set([priceCcy, ...MARKET_CURRENCIES])].map(c => <option key={c} value={c}>{c}</option>)}</select></Field>
+            <Field label={`Price (${priceCcy}/kg)`} hint={Number(terms.price_eur_kg) > 0 ? `= ${priceCcy} ${(Number(terms.price_eur_kg) * 1000).toLocaleString()} per tonne` : undefined}>
               <input className={input} type="number" min="0" step="0.01" value={terms.price_eur_kg} onChange={set('price_eur_kg')} /></Field>
             <Field label="Price basis">
               <select className={input} value={terms.price_basis} onChange={set('price_basis')}>
@@ -497,7 +513,7 @@ export default function ListingWizard() {
                 <td className="px-3 py-2"><CarbonCell product={preview ?? undefined} /></td>
                 <td className="px-3 py-2"><EvidenceCell product={preview ?? undefined} /></td>
                 <td className="px-3 py-2">{terms.volume_mtpd} MTPD</td>
-                <td className="px-3 py-2">€{terms.price_eur_kg}/kg</td>
+                <td className="px-3 py-2">{perKg(Number(terms.price_eur_kg), priceCcy)}</td>
                 <td className="px-3 py-2">{terms.incoterm ? `${terms.incoterm} ${terms.named_place}`.trim() : 'not stated'}</td>
                 <td className="px-3 py-2">{terms.delivery_start} to {terms.delivery_end}</td>
                 <td className="px-3 py-2">{terms.offer_type === 'firm' ? 'Firm' : 'Indicative'}{terms.valid_until ? ` · valid to ${terms.valid_until}` : ''}</td>

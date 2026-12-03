@@ -12,12 +12,19 @@
  *
  *  Every figure is the stored version's. Nothing here recomputes a case.
  */
+import { ccyOf } from '@/lib/money'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ReturnsReviews } from './ReturnsReviews'
 import { getAuthHeader } from '@/lib/authToken'
-import { BOUNDARY_LABEL, fmtEur, fmtPct, type Boundary, type ReturnsInputs } from './returnsModel'
+import { BOUNDARY_LABEL, fmtMoney, fmtPct, type Boundary } from './returnsModel'
 import { DebtMetricsPanel, DownsideTable, ProvenancePanel } from './ReturnsDetail'
 import { ChainTrace, type Chain } from './ChainTrace'
+import { formatTime, personLabel } from './teaDisplay'
+import { TeaRunReport } from './TeaRunReport'
+
+type People = Record<string, { name: string; organisation?: string }>
 
 interface Identity {
   version_id: string; case_id: string; case_name: string; version_number: number; scenario: string
@@ -29,7 +36,7 @@ interface Identity {
 interface Review { needs_review: boolean; changes: { what: string; detail?: string }[] }
 interface Withdrawal { reason: string; withdrawn_by: string; withdrawn_at: string; shares_revoked: { user_id: string }[] }
 interface CaseRow extends Identity { review: Review; withdrawal?: Withdrawal | null }
-interface CaseList { project_id: string; disclosure: 'OWNER' | 'RETURNS_SHARE'; versions: CaseRow[] }
+interface CaseList { project_id: string; disclosure: 'OWNER' | 'RETURNS_SHARE' | 'APPOINTED_ENGINEER'; versions: CaseRow[]; people?: People }
 interface ShareRow { entitlement_id: string; user_id: string; version_id: string | null; case_id: string | null;
   status: string; expires_at: string | null }
 
@@ -49,20 +56,20 @@ const card = 'rounded border border-[var(--border)] bg-[var(--surface)]'
 const title = 'mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]'
 const button = 'rounded border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)]'
 
-function IdentityLine({ v }: { v: Identity }) {
+function IdentityLine({ v, people }: { v: Identity; people?: People }) {
   return (
     <div className="text-xs text-[var(--text-secondary)]">
       {v.case_name} v{v.version_number} · {v.scenario} · {BOUNDARY_LABEL[v.valuation_boundary]} · model {v.model_version}
       {' '}· rules {v.rules_version ?? '—'} · evidence {v.evidence_fingerprint?.slice(0, 10) ?? '—'}
       {' '}· TEA {String((v.tea_case as { claim_id?: string })?.claim_id ?? 'not named')}
-      {' '}· published {new Date(v.published_at).toLocaleString('en-GB')} · sha256 {v.content_sha256.slice(0, 12)}
+      {' '}· published {formatTime(v.published_at)}{people ? ` by ${personLabel(people, (v as Identity & { published_by?: string }).published_by)}` : ''} · sha256 {v.content_sha256.slice(0, 12)}
       {' '}· {v.chain_traced ? <span className="font-semibold text-emerald-800">traced to a saved chain</span>
         : <span className="text-amber-800">inputs typed, not traced</span>}
     </div>
   )
 }
 
-function VersionView({ projectId, versionId }: { projectId: string; versionId: string }) {
+function VersionView({ projectId, versionId, people }: { projectId: string; versionId: string; people?: People }) {
   const q = useQuery({
     queryKey: ['returns-case', projectId, versionId],
     queryFn: () => api<any>(`/api/v1/returns-cases/${encodeURIComponent(projectId)}/versions/${versionId}`), // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -72,10 +79,12 @@ function VersionView({ projectId, versionId }: { projectId: string; versionId: s
   if (q.error) return <div className="text-sm text-red-700">{(q.error as Error).message}</div>
   const v = q.data
   const r = v.results
+  const ccy = ccyOf(v, v.identity as { currency?: string })        // D1: the version's own currency
+  const fmtEur = (n: number | null | undefined) => fmtMoney(n, ccy)
   return (
     <div className="space-y-3">
-      <IdentityLine v={v.identity} />
-      {v.withdrawal && <Withdrawn w={v.withdrawal} />}
+      <IdentityLine v={v.identity} people={people} />
+      {v.withdrawal && <Withdrawn w={v.withdrawal} people={people} />}
       {v.review?.needs_review && (
         <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           Needs review — {v.review.changes.map((c: { what: string; detail?: string }) => c.detail ?? c.what).join('; ')}.
@@ -95,8 +104,9 @@ function VersionView({ projectId, versionId }: { projectId: string; versionId: s
       </div>
       {v.withheld && <div className="text-xs text-[var(--text-muted)]">Withheld from this view: {v.withheld.join('; ')}.</div>}
       <ChainTrace chain={v.identity.input_versions?.chain} />
+      <CitedTeaReport projectId={projectId} versionId={versionId} />
       <DebtMetricsPanel dm={r.debt_metrics} />
-      <DownsideTable d={v.sensitivities ?? r.downside} />
+      <DownsideTable d={v.sensitivities ?? r.downside} ccy={ccy} />
       <ProvenancePanel p={v.provenance} />
       <div className="text-xs text-[var(--text-secondary)]">{v.validity}</div>
       <button type="button" className="text-xs text-[var(--brand)] hover:underline" onClick={async () => {
@@ -111,11 +121,36 @@ function VersionView({ projectId, versionId }: { projectId: string; versionId: s
   )
 }
 
-function Withdrawn({ w }: { w: Withdrawal }) {
+/** The TEA run this version cites, as its report shows it: for whoever may read this version
+ *  (JML, 26 Nov 2026, Q7 a). The owner's cost basis and the rest of the chain are not opened. */
+function CitedTeaReport({ projectId, versionId }: { projectId: string; versionId: string }) {
+  const [open, setOpen] = useState(false)
+  const q = useQuery({
+    queryKey: ['returns-tea-report', projectId, versionId], enabled: open, retry: false,
+    queryFn: () => api<any>(`/api/v1/calculation-chain/${encodeURIComponent(projectId)}/returns/${versionId}/tea-report`), // eslint-disable-line @typescript-eslint/no-explicit-any
+  })
+  return (
+    <div data-testid="cited-tea-report">
+      <Link className={`${button} mr-2 inline-block bg-[#0f3f3b] text-white`} data-testid="open-cited-results"
+        to={`/finance/tea-results?project=${encodeURIComponent(projectId)}&version=${encodeURIComponent(versionId)}&view=committee`}>
+        TEA results and committee report</Link>
+      <button type="button" className={button} onClick={() => setOpen(!open)} aria-expanded={open}>
+        {open ? 'Hide the TEA report' : 'TEA report this version cites'}</button>
+      {open && (q.isLoading ? <div className="text-xs text-[var(--text-muted)]">Reading the TEA run…</div>
+        : q.error ? <div className="text-xs text-red-700">{(q.error as Error).message}</div>
+        : q.data && <div className="mt-2 space-y-1">
+            {q.data.withheld && <div className="text-xs text-[var(--text-muted)]">{q.data.withheld}</div>}
+            <TeaRunReport b={{ ...q.data.run, project_name: q.data.run.project_name }} />
+          </div>)}
+    </div>
+  )
+}
+
+function Withdrawn({ w, people }: { w: Withdrawal; people?: People }) {
   return (
     <div data-testid="withdrawn" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
-      <span className="font-semibold">WITHDRAWN from reliance</span> on {new Date(w.withdrawn_at).toLocaleString('en-GB')} by {w.withdrawn_by}.
-      {' '}{w.reason}{w.shares_revoked?.length ? ` Access revoked for: ${w.shares_revoked.map(s => s.user_id).join(', ')}.` : ''}
+      <span className="font-semibold">WITHDRAWN from reliance</span> on {formatTime(w.withdrawn_at)} by {personLabel(people, w.withdrawn_by)}.
+      {' '}{w.reason}{w.shares_revoked?.length ? ` Access revoked for: ${w.shares_revoked.map(s => personLabel(people, s.user_id)).join('; ')}.` : ''}
       {' '}The figures below are kept unchanged as the record; do not rely on them.
     </div>
   )
@@ -140,7 +175,7 @@ function WithdrawButton({ projectId, versionId, onDone }: { projectId: string; v
 function SharePanel({ projectId, versions }: { projectId: string; versions: CaseRow[] }) {
   const qc = useQueryClient()
   const base = `/api/v1/returns-cases/${encodeURIComponent(projectId)}`
-  const shares = useQuery({ queryKey: ['returns-shares', projectId], queryFn: () => api<{ shares: ShareRow[] }>(`${base}/shares`), retry: false })
+  const shares = useQuery({ queryKey: ['returns-shares', projectId], queryFn: () => api<{ shares: ShareRow[]; people?: People }>(`${base}/shares`), retry: false })
   const templates = useQuery({ queryKey: ['returns-shares', projectId, 'templates'],
     queryFn: () => api<{ status: string; templates: Record<string, { label: string; metrics: string[]; returns: boolean; why: string }> }>(`${base}/audience-templates`), retry: false })
   const [user, setUser] = useState('')
@@ -188,7 +223,7 @@ function SharePanel({ projectId, versions }: { projectId: string; versions: Case
         <tbody>
           {(shares.data?.shares ?? []).map(s => (
             <tr key={s.entitlement_id} className="border-t border-[var(--border)]">
-              <td className="py-1">{s.user_id}</td>
+              <td className="py-1">{personLabel(shares.data?.people, s.user_id)}</td>
               <td>{s.version_id ? `version ${s.version_id.slice(0, 8)}` : `case ${s.case_id} and later`}</td>
               <td>{s.status}{s.expires_at ? ` · until ${s.expires_at.slice(0, 10)}` : ''}</td>
               <td>{s.status === 'active' && <button type="button" className={button} onClick={() => revoke(s.entitlement_id)}>Revoke</button>}</td>
@@ -210,9 +245,7 @@ function SharePanel({ projectId, versions }: { projectId: string; versions: Case
   )
 }
 
-export function PublishedCases({ projectId, inputs, isOwnerFinance }: {
-  projectId: string; inputs: () => ReturnsInputs; isOwnerFinance: boolean
-}) {
+export function PublishedCases({ projectId, isOwnerFinance }: { projectId: string; isOwnerFinance: boolean }) {
   const qc = useQueryClient()
   const list = useQuery({
     queryKey: ['returns-cases', projectId],
@@ -220,23 +253,6 @@ export function PublishedCases({ projectId, inputs, isOwnerFinance }: {
     retry: false,
   })
   const [open, setOpen] = useState<string | null>(null)
-  const [name, setName] = useState('Base case')
-  const [scenario, setScenario] = useState('BASE')
-  const [boundary, setBoundary] = useState<Boundary>('FULL_PROJECT')
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<string | null>(null)
-
-  async function publish() {
-    setBusy(true); setMsg(null)
-    try {
-      const v = await api<{ identity: Identity }>(`/api/v1/returns-cases/${encodeURIComponent(projectId)}`, {
-        method: 'POST', body: JSON.stringify({ case_name: name, scenario, valuation_boundary: boundary, inputs: inputs() }) })
-      setMsg(`Published ${v.identity.case_name} v${v.identity.version_number}.`)
-      setOpen(v.identity.version_id)
-      qc.invalidateQueries({ queryKey: ['returns-cases', projectId] })
-    } catch (e) { setMsg((e as Error).message) } finally { setBusy(false) }
-  }
-
   const status = (list.error as HttpError | null)?.status
   const versions = list.data?.versions ?? []
   return (
@@ -246,8 +262,8 @@ export function PublishedCases({ projectId, inputs, isOwnerFinance }: {
         {list.isLoading && <div className="text-sm text-[var(--text-muted)]">Loading…</div>}
         {status === 403 && (
           <div className="text-sm text-[var(--text-secondary)]">
-            No returns case of this project has been shared with you. The calculator below runs on inputs you enter
-            yourself: they are not the owner's case.
+            Verify your rights and permissions status. The calculator below runs on inputs you enter yourself:
+            they are not the owner's case.
           </div>
         )}
         {list.error && status !== 403 && <div className="text-sm text-red-700">{(list.error as Error).message}</div>}
@@ -262,29 +278,22 @@ export function PublishedCases({ projectId, inputs, isOwnerFinance }: {
               {v.withdrawal ? <span className="rounded bg-red-100 px-2 py-0.5 text-xs text-red-900">withdrawn</span>
                 : v.review.needs_review && <span className="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">needs review</span>}
             </div>
-            <IdentityLine v={v} />
+            <IdentityLine v={v} people={list.data?.people} />
             {isOwnerFinance && !v.withdrawal && <WithdrawButton projectId={projectId} versionId={v.version_id}
               onDone={() => { qc.invalidateQueries({ queryKey: ['returns-cases', projectId] }); qc.invalidateQueries({ queryKey: ['returns-shares', projectId] }) }} />}
-            {open === v.version_id && <div className="mt-3"><VersionView projectId={projectId} versionId={v.version_id} /></div>}
+            {open === v.version_id && <div className="mt-3"><VersionView projectId={projectId} versionId={v.version_id} people={list.data?.people} /></div>}
           </div>
         ))}
         {isOwnerFinance && (
-          <div className="flex flex-wrap items-end gap-2 border-t border-[var(--border)] pt-3 text-xs">
-            <label>Case name<input className="ml-1 rounded border px-2 py-1" value={name} onChange={e => setName(e.target.value)} /></label>
-            <label>Scenario<input className="ml-1 rounded border px-2 py-1" value={scenario} onChange={e => setScenario(e.target.value)} /></label>
-            <label>Boundary
-              <select className="ml-1 rounded border px-2 py-1" value={boundary} onChange={e => setBoundary(e.target.value as Boundary)}>
-                {(Object.keys(BOUNDARY_LABEL) as Boundary[]).map(b => <option key={b} value={b}>{BOUNDARY_LABEL[b]}</option>)}
-              </select>
-            </label>
-            <button type="button" className={button} disabled={busy || !name || !scenario} onClick={publish}>
-              Publish the calculator's inputs as a new version
-            </button>
-            {msg && <span className="text-[var(--text-secondary)]">{msg}</span>}
+          <div className="border-t border-[var(--border)] pt-3 text-xs text-[var(--text-secondary)]" data-testid="publish-from-chain">
+            A version is published from the <Link className="text-[var(--brand)] underline" to="/finance/calculation-chain">Calculation Chain</Link>,
+            step 4, never from typed inputs: its figures come from a reviewed TEA run and an eligible financing case.
           </div>
         )}
       </div>
       {isOwnerFinance && versions.length > 0 && <SharePanel projectId={projectId} versions={versions} />}
+      {(isOwnerFinance || list.data?.disclosure === 'RETURNS_SHARE') && versions.length > 0 &&
+        <ReturnsReviews projectId={projectId} versions={versions} isReader={list.data?.disclosure === 'RETURNS_SHARE'} />}
     </div>
   )
 }

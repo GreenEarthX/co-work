@@ -26,6 +26,7 @@ class RFQCreate(BaseModel):
     molecule: str
     volume_mtpd: float
     max_price_eur_kg: Optional[float] = None
+    currency: Optional[str] = None            # ISO code of the price, never converted (D1); EUR when not stated
     delivery_start: str
     delivery_end: str
     location: Optional[str] = None

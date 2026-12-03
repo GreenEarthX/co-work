@@ -127,3 +127,41 @@ describe('evidence review controls', () => {
     expect(body).not.toHaveProperty('submitted_by')
   })
 })
+
+describe('a rejection is a finding (27 Nov 2026)', () => {
+  it('Reject asks for the finding and sends it as the notes; nothing is sent while it is blank', async () => {
+    const mock = serve([underReview(true)])
+    await openG0()
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject' }))
+    const record = screen.getByRole('button', { name: 'Record finding' })
+    expect(record).toBeDisabled()
+    expect(posts(mock, '/bankability/evidence').filter(i => String(i.body).includes('REJECTED'))).toHaveLength(0)
+    fireEvent.change(screen.getByLabelText('Finding'), { target: { value: 'No P90: five weather years only' } })
+    fireEvent.click(record)
+    await waitFor(() => {
+      const sent = posts(mock, '/bankability/evidence').map(i => JSON.parse(String(i.body)))
+        .filter(b => b.new_status === 'REJECTED')
+      expect(sent).toHaveLength(1)
+      expect(sent[0].notes).toBe('No P90: five weather years only')
+    })
+  })
+
+  it('a rejected item shows its finding', async () => {
+    serve([{ ...underReview(false), status: 'REJECTED', notes: 'CO2 supplier not identified' }])
+    await openG0()
+    expect(await screen.findByTestId('evidence-finding')).toHaveTextContent('Finding: CO2 supplier not identified')
+  })
+})
+
+describe('the document dialog rejects through the finding too', () => {
+  it("the dialog's Reject sends nothing and asks for the finding on the item", async () => {
+    const mock = serve([underReview(true)])
+    await openG0()
+    fireEvent.click(await screen.findByRole('button', { name: 'Document' }))
+    const dialogReject = (await screen.findAllByRole('button', { name: 'Reject' })).at(-1)!
+    fireEvent.click(dialogReject)
+    expect(await screen.findByLabelText('Finding')).toBeInTheDocument()
+    expect(posts(mock, '/bankability/evidence').map(i => JSON.parse(String(i.body)))
+      .filter(b => b.new_status === 'REJECTED')).toHaveLength(0)
+  })
+})

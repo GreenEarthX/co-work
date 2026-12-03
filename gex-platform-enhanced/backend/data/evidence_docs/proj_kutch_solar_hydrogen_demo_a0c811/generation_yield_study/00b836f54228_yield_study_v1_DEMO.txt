@@ -1,0 +1,7 @@
+DEMO — SYNTHETIC DOCUMENT FOR THE GEX INDIA DEMONSTRATION. NOT A REAL AGREEMENT, INSTRUCTION OR FINDING. ALL PARTIES ARE FICTIONAL.
+
+GENERATION YIELD STUDY v1 — Kutch Solar Hydrogen Demo
+PV 12 MWp DC, fixed 23 deg tilt, south; PVGIS ERA5 hourly 2019-2023 (5 weather years), 14 % system loss.
+Mean PV available 19,499.8 MWh/yr; hydrogen-train electricity 14,741.1 MWh/yr; 2,948 full-load hours.
+
+DEMO — END OF DOCUMENT

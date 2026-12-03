@@ -52,10 +52,14 @@ export interface ProjectCreateInput {
   location: string;
   country: string;
   capacity_mtpd: number;
-  capex_eur: number;
+  /** EUR. null = not stated (a project in another currency, or not known yet); never 0 for unknown. */
+  capex_eur: number | null;
   power_model: "OFF_GRID_BTM" | "GRID_CONNECTED" | "HYBRID";
   financing_model: "PROJECT_FINANCE" | "BALANCE_SHEET";
   phase: "development" | "construction" | "commissioning" | "operating";
+  /** Map position: both or neither (the server refuses one alone). */
+  lat?: number;
+  lng?: number;
 }
 
 export const projectsAPI = {
@@ -260,6 +264,7 @@ export interface OfferListing {
   molecule: string;
   volume_mtpd: number;
   price_eur_kg: number;
+  currency?: string;   // D1: the price's currency (the `_eur` name is historical)
   delivery_start: string;
   delivery_end: string;
   delivery_type?: string | null;
@@ -350,6 +355,7 @@ export interface RFQListing {
   molecule: string;
   volume_mtpd: number;
   max_price_eur_kg: number | null;
+  currency?: string;   // D1: the price's currency (the `_eur` name is historical)
   delivery_start: string;
   delivery_end: string;
   compliance_requirements?: string | null;
@@ -380,6 +386,7 @@ export interface MarketMatch {
   molecule: string;
   volume_mtpd: number;
   price_eur_kg: number;
+  currency?: string;   // D1: the price's currency (the `_eur` name is historical)
   delivery_start: string;
   delivery_end: string;
   seller_company_name?: string | null;
@@ -410,6 +417,7 @@ export interface MarketContract {
   molecule: string;
   volume_mtpd: number;
   price_eur_kg: number;
+  currency?: string;   // D1: the price's currency (the `_eur` name is historical)
   counterparty?: string | null;
   status: string;
   seller_company_id: string;
@@ -552,6 +560,7 @@ export const marketAPI = {
     delivery_start: string;
     delivery_end: string;
     max_price_eur_kg?: number | null;
+    currency?: string;                      // D1: ISO code of the price, never converted
     location?: string | null;
     buyer_contact?: string | null;
     compliance_requirements?: string[] | null;
@@ -669,6 +678,22 @@ export const financeAPI = {
 // Bankability API — prefix: /api/v1/bankability
 // Live engine integration (platform proxies to gex_pf_engine)
 // ═══════════════════════════════════════════════════════════════
+/** One row of `evidence_events`, exactly as GET /bankability/evidence/events returns it. */
+export interface EvidenceEvent {
+  evidence_key: string;
+  old_status: string | null;
+  new_status: string;
+  actor: string;
+  at: string;
+  document_sha256: string | null;
+  old_maturity?: string | null;
+  new_maturity?: string | null;
+  old_assignee?: string | null;
+  new_assignee?: string | null;
+  old_due_date?: string | null;
+  new_due_date?: string | null;
+}
+
 export const bankabilityAPI = {
   evaluate: (projectId: string = "default") =>
     fetchAPI(`/bankability/evaluate?project_id=${projectId}`),
@@ -773,6 +798,11 @@ export const bankabilityAPI = {
 
   listEvidence: (projectId: string = "default") =>
     fetchAPI(`/bankability/evidence?project_id=${projectId}`),
+
+  // The append-only evidence trail (`evidence_events`, FORCED RLS): who changed
+  // which item's status, maturity, assignee or due date, and when, as recorded.
+  listEvidenceEvents: (projectId: string): Promise<{ project_id: string; events: EvidenceEvent[] }> =>
+    fetchAPI(`/bankability/evidence/events?project_id=${encodeURIComponent(projectId)}`),
 
   checkRegression: (projectId: string = "default") =>
     fetchAPI(`/bankability/regression/check?project_id=${projectId}`),
@@ -1161,6 +1191,10 @@ export interface ReviewerAppointment {
   company_name: string;
   role: string;
   gates: string[];
+  /** The reviewer firm's identity (migration 130), null when not registered or not on PostgreSQL. */
+  firm?: { name: string; kind: string; services: string[]; description: string; is_test: boolean; label: string } | null;
+  /** Who instructed the appointment; the owner may (JML, 24 Nov 2026), and it says so. */
+  instruction?: { by: string; by_owner: boolean; label: string } | null;
 }
 
 export interface ProjectReviewers {

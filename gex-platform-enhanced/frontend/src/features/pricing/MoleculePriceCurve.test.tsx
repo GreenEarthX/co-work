@@ -68,6 +68,8 @@ describe('MoleculePriceCurve', () => {
     engineResponds(ENGINE_TERM_CURVE)
     render(<MoleculePriceCurve molecule="E_METHANOL" />)
     expect(await screen.findByText('Seed params')).toBeInTheDocument()
+    // F9 (26 Nov 2026): a seed curve was never calibrated, so it never says "Calibrated".
+    expect(screen.getByTestId('curve-dated')).toHaveTextContent(/^Seed parameters dated .* never calibrated to market data$/)
   })
 
   it('still renders a curve published by the Pricing Admin page (the other shape)', async () => {
@@ -104,5 +106,32 @@ describe('MoleculePriceCurve', () => {
     expect(await screen.findByText('560 €/t')).toBeInTheDocument()
     expect(localStorage.getItem('gex_forward_curve_E_METHANOL')).toBeNull()
     expect(screen.queryByText('Published')).not.toBeInTheDocument()
+  })
+})
+
+// F6 (26 Nov 2026): with no engine answer the card drew a synthetic curve from a per-fuel
+// spot table typed into the component. Now it draws nothing and says why.
+describe('MoleculePriceCurve without an engine answer', () => {
+  it('draws no curve when the engine cannot be reached, and says so', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    render(<MoleculePriceCurve molecule="E_METHANOL" showTable />)
+    const box = await screen.findByTestId('curve-unavailable')
+    expect(box).toHaveTextContent('could not be reached')
+    expect(box).toHaveTextContent('rather than an invented one')
+    expect(document.body.textContent).not.toMatch(/€\/t/)          // no price at all
+  })
+
+  it('names the engine status instead of inventing a curve', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({}) }))
+    render(<MoleculePriceCurve molecule="SAF" />)
+    expect(await screen.findByTestId('curve-unavailable')).toHaveTextContent('answered 503')
+  })
+
+  it('holds no price table of its own', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { resolve } = await import('node:path')
+    const src = readFileSync(resolve(__dirname, 'MoleculePriceCurve.tsx'), 'utf8')
+    expect(src).not.toMatch(/buildFallbackCurve|spotMap/)
+    expect(src).not.toMatch(/\b[A-Z][A-Z0-9_]*\s*:\s*\d{3,}/)       // no "FUEL: 800" literals
   })
 })

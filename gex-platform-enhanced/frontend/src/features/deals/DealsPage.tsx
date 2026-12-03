@@ -3,6 +3,7 @@
 // on the thread are revealed to each other, and the consent is recorded) or Decline (nothing is).
 // A firm proposal is a separate, binding act: from here it goes through Market Discovery or the RFQ's
 // supply list, never by typing in a thread.
+import { ccyOf, perKg } from '@/lib/money'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
@@ -26,7 +27,9 @@ function StatusChip({ status }: { status: Enquiry['status'] }) {
 
 function subjectLine(e: Enquiry) {
   const s = e.subject
-  const price = s.kind === 'listing' ? `€${s.price_eur_kg}/kg` : s.max_price_eur_kg != null ? `up to €${s.max_price_eur_kg}/kg` : ''
+  // D1: the listing's or RFQ's own currency, never converted
+  const ccy = ccyOf(s as { currency?: string })
+  const price = s.kind === 'listing' ? perKg(Number(s.price_eur_kg), ccy) : s.max_price_eur_kg != null ? `up to ${perKg(Number(s.max_price_eur_kg), ccy)}` : ''
   return `${s.kind === 'listing' ? 'Listing' : 'RFQ'} · ${s.molecule} · ${s.volume_mtpd} MTPD${price ? ` · ${price}` : ''} · ${s.delivery_start} to ${s.delivery_end}`
 }
 

@@ -97,7 +97,7 @@ export function ReviewersPanel({ projectId }: { projectId: string }) {
       {data && reviewers.length === 0 && (
         <p className="mt-3 rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
           No reviewer is appointed yet, so no evidence on this project can be verified. GEX appoints reviewers on
-          the instruction of the lender, grant body, investor or insurer whose decision relies on the gate.
+          the instruction of any party (a lender, grant body, investor, insurer, or the owner itself, which is then shown).
         </p>
       )}
 
@@ -106,9 +106,10 @@ export function ReviewersPanel({ projectId }: { projectId: string }) {
           <thead>
             <tr className="text-left text-slate-500">
               <th className="py-1 pr-2 font-medium">Reviewer</th>
-              <th className="py-1 pr-2 font-medium">Company</th>
+              <th className="py-1 pr-2 font-medium">Firm</th>
               <th className="py-1 pr-2 font-medium">Role</th>
               <th className="py-1 pr-2 font-medium">Verifies</th>
+              <th className="py-1 pr-2 font-medium">Instructed by</th>
               {data?.can_appoint && <th className="py-1" />}
             </tr>
           </thead>
@@ -116,9 +117,11 @@ export function ReviewersPanel({ projectId }: { projectId: string }) {
             {reviewers.map(r => (
               <tr key={`${r.user_id}-${r.role}`} className="border-t border-slate-100">
                 <td className="py-1 pr-2 text-slate-900">{r.user_name}</td>
-                <td className="py-1 pr-2 text-slate-700">{r.company_name}</td>
+                <td className="py-1 pr-2 text-slate-700" data-testid="reviewer-firm">{r.firm?.label ?? `${r.company_name} (not registered as a reviewer firm)`}</td>
                 <td className="py-1 pr-2 text-slate-700">{ROLE_LABEL[r.role] || r.role}</td>
                 <td className="py-1 pr-2 font-mono text-slate-700">{r.gates.join(", ")}</td>
+                <td className={`py-1 pr-2 ${r.instruction?.by_owner ? "text-amber-800" : "text-slate-700"}`} data-testid="reviewer-instruction">
+                  {r.instruction?.label ?? "instruction not recorded"}</td>
                 {data?.can_appoint && (
                   <td className="py-1 text-right">
                     <button onClick={() => revoke(r.user_id, r.role)}
@@ -153,7 +156,7 @@ export function ReviewersPanel({ projectId }: { projectId: string }) {
             <label className="text-xs text-slate-700">Instructed by
               <input value={form.instructed_by} onChange={e => setForm({ ...form, instructed_by: e.target.value })}
                 className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1"
-                placeholder="The lender, grant body, investor or insurer" />
+                placeholder="The lender, insurer, certifier, investor, or the owner" />
             </label>
             <label className="text-xs text-slate-700">Instruction document
               <input type="file" onChange={pickDoc} className="mt-0.5 w-full text-xs" />
@@ -161,8 +164,9 @@ export function ReviewersPanel({ projectId }: { projectId: string }) {
             </label>
           </div>
           <p className="mt-2 text-[11px] text-slate-500">
-            The document is hashed in your browser and only its sha256 is recorded. The project owner cannot instruct
-            its own verifier, and no GEX account can be appointed.
+            The document is hashed in your browser and only its sha256 is recorded. Any party may instruct, the owner
+            included: an owner's instruction is recorded and shown as "instructed by the owner". The appointee's firm must
+            be registered and offer the role; no GEX account can be appointed.
           </p>
           <button onClick={appoint} disabled={!canSubmit}
             className={`mt-2 rounded px-3 py-1 text-xs font-semibold ${canSubmit

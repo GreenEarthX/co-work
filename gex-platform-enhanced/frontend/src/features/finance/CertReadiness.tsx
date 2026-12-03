@@ -333,7 +333,9 @@ function moleculeToFuelId(molecule: string | undefined): string {
   return 'E_SAF'
 }
 
-function LiveCertGatePanel({ projectId, molecule }: { projectId: string; molecule?: string }) {
+// The US credit line (45V) is printed only for a US project: the engine names it for every
+// fuel, and an Indian or EU project shown "credit: 45V clean-H2 PTC" reads as if it applied.
+export function LiveCertGatePanel({ projectId, molecule, country }: { projectId: string; molecule?: string; country?: string }) {
   const [data, setData] = useState<CertificationGateResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -410,7 +412,8 @@ function LiveCertGatePanel({ projectId, molecule }: { projectId: string; molecul
             </p>
           )}
           <p className="text-xs text-slate-400 mt-2">
-            GHG method: {data.gate.ghg_method ?? '—'} · credit: {data.gate.us_credit ?? '—'}
+            GHG method: {data.gate.ghg_method ?? '—'}
+            {country === 'US' && <> · credit: {data.gate.us_credit ?? '—'}</>}
           </p>
         </>
       )}
@@ -444,6 +447,7 @@ export function CertReadiness() {
           <LiveCertGatePanel
             projectId={selectedProjectId || project?.id || ''}
             molecule={project?.molecule}
+            country={project?.country}
           />
         ) : (
           <p className="text-sm" style={{ color: 'var(--text-muted, #64748b)' }}>
@@ -570,7 +574,7 @@ export function CertReadiness() {
       </div>
 
       {/* ── Certification gate (regime-forked, live — all projects) ── */}
-      <LiveCertGatePanel projectId={selectedProjectId} molecule={project.molecule} />
+      <LiveCertGatePanel projectId={selectedProjectId} molecule={project.molecule} country={project.country} />
 
       {/* ── US 45V Track (shown for US-jurisdiction projects) ── */}
       {project?.country === 'US' && (

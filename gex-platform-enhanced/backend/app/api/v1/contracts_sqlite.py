@@ -39,7 +39,7 @@ def _party(request: Request) -> me.Party:
 def _shape(row: dict) -> dict:
     return {k: row.get(k) for k in (
         "id", "project_id", "contract_id_external", "counterparty", "molecule", "volume_mtpd",
-        "price_eur_kg", "start_date", "end_date", "tenor_years", "pricing_basis", "credit_rating",
+        "price_eur_kg", "currency", "start_date", "end_date", "tenor_years", "pricing_basis", "credit_rating",
         "status", "created_at", "project_name", "correlation_id", "match_id", "token_id",
         "seller_company_id", "buyer_company_id", "delivery_terms", "payment_terms")}
 

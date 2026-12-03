@@ -69,16 +69,23 @@ describe('TeaRunReport', () => {
     expect(screen.getByText('Vendor quote Q-17')).toBeInTheDocument()
     const build = screen.getByTestId('capital-build-up')
     expect(within(build).getByText(/^30.0% of ISBL$/)).toBeInTheDocument()
-    expect(within(build).getAllByText(/OpenPyTEA default for Fluids plants/).length).toBe(2)
-    expect(within(build).getByText('STATED on the cost basis')).toBeInTheDocument()
+    expect(within(build).getAllByText('Factor for Fluids plants').length).toBeGreaterThan(0)
+    expect(build.textContent).not.toMatch(/OpenPyTEA default|\(default /)          // said once, in the footnote
+    expect(screen.getByTestId('default-note-capital')).toHaveTextContent("DEFAULT = OpenPyTEA's value")
+    expect(within(build).getByText('On the cost basis')).toBeInTheDocument()
+    expect(build.textContent).not.toMatch(/STATED[: ]+on|STATED: /)          // Standing says STATED; the basis does not
   })
 
   it('marks the fixed costs that are only a percentage of capital', () => {
     render(<TeaRunReport b={run} />)
     fireEvent.click(screen.getByRole('tab', { name: 'Operating costs' }))
     expect(within(screen.getByTestId('fixed-opex')).getByText('Maintenance †')).toBeInTheDocument()
-    expect(screen.getByText(/STATED: 3 operators × 40.00 EUR\/h/)).toBeInTheDocument()
+    expect(screen.getByText('3 operators × 40.00 EUR/h')).toBeInTheDocument()
     expect(screen.getByText(/94% of fixed cost/)).toBeInTheDocument()
+    const fx = screen.getByTestId('fixed-opex')
+    expect(within(fx).getByText('0.05 x ISBL')).toBeInTheDocument()
+    expect(fx.textContent).not.toMatch(/OpenPyTEA default/)
+    expect(screen.getByTestId('default-note-opex')).toBeInTheDocument()
   })
 
   it('shows the cost by year and how it divides into the LCOP', () => {
@@ -148,6 +155,85 @@ describe('TeaRunReport', () => {
     expect(g).toHaveTextContent('Required 12.500')
     expect(g).toHaveTextContent('Levelised 0.716')
     expect(g).toHaveTextContent('not a market quote')
+  })
+
+  it('capital lines: the line in words, the quantity once, the source as the kind of price; the cost basis version once', () => {
+    const r = structuredClone(run)
+    r.tea_inputs.request.quote_plant.equipment = [{ name: 'PEM_ELEC_120MW x1', installed_cost: 80e6, cost_year: 2024,
+      source: 'cost basis v1: catalogue PEM_ELEC_120MW x1' }]
+    r.tea_inputs.analysis.breakdown.equipment = [{ name: 'PEM_ELEC_120MW x1', category: 'Vendor quote', cost_year: 2024, target_year: 2026, purchased_cost: 83e6, direct_cost: 83e6 }]
+    const cb = { version_number: 1, content_sha256: '5a0a40fb10abcdef', result: { equipment_lines: [
+      { equipment_id: 'PEM_ELEC_120MW', name: 'PEM Electrolyser Stack — 120 MW', quantity: 1, oem: 'Plug Power' }] } }
+    render(<TeaRunReport b={r} cb={cb} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Capital' }))
+    expect(screen.getByTestId('priced-from')).toHaveTextContent('cost basis v1 · 5a0a40fb10')
+    const lines = screen.getByTestId('capital-lines')
+    expect(within(lines).getByText('PEM Electrolyser Stack — 120 MW')).toBeInTheDocument()
+    expect(within(lines).getByText('Catalogue PEM_ELEC_120MW (Plug Power)')).toBeInTheDocument()
+    expect(lines.textContent).not.toMatch(/cost basis v\d|x1/)
+    expect(within(lines).getByText('Price as stated, M EUR')).toBeInTheDocument()
+  })
+
+  it('status line: CEPCI basis in words with the row on hover, the reference at the end', () => {
+    const r = structuredClone(run)
+    r.tea_inputs.analysis.cost_basis.cepci_basis = 'CEPCI 2026 (Gabillon forward, row 317b8568-9a55-4700-b850-dbbcd004d481)'
+    render(<TeaRunReport b={r} />)
+    const c = screen.getByTestId('cepci-basis')
+    expect(c).toHaveTextContent('GEX index 2026 (forward, Gabillon P-forward, approved)')
+    expect(c.getAttribute('title')).toContain('317b8568-9a55-4700-b850-dbbcd004d481')
+    const line = screen.getByTestId('status-line')
+    expect(line.firstElementChild?.textContent).toContain('OpenPyTEA')       // the reference no longer leads
+    expect(line.textContent).toMatch(/ref GEX-TEA-abc-1234abcd/)
+  })
+
+  it('no forward index value is rendered as CEPCI, on any tab', () => {
+    const r = structuredClone(run)
+    r.tea_inputs.analysis.cost_basis.cepci_basis = 'CEPCI 2026 (Gabillon forward, row 317b8568-9a55-4700-b850-dbbcd004d481)'
+    render(<TeaRunReport b={r} />)
+    expect(screen.getByTestId('status-line').textContent).not.toMatch(/CEPCI/)
+    fireEvent.click(screen.getByRole('tab', { name: 'Gabillon' }))
+    const band = screen.getByTestId('index-band')
+    expect(band.textContent).not.toMatch(/CEPCI/)
+    expect(within(band).getByText('GEX index 5%')).toBeInTheDocument()
+  })
+
+  it('operating costs: utilisation shown, prices to three decimals, each row reproducible from the screen', () => {
+    const r = structuredClone(run)
+    r.tea_inputs.request.quote_plant.variable_opex = {
+      electricity: { consumption: 2978.0, unit: 'MWh/day', price: 55, source: 'cost basis v1: power use and price' },
+      co2: { consumption: 36149.2, unit: 'kg/day', price: 0.208, source: 'Shortfall 11,875 t/yr bought at registry co2_feedstock_price DE EUR 208/t, approved (fd2aaca2-0b53-418a-a8e7-874c07b5caea)' } }
+    r.tea_inputs.analysis.breakdown.plant_utilization = 0.9
+    r.tea_inputs.analysis.breakdown.variable_opex = { streams: { electricity: 2978.0 * 55 * 365 * 0.9, co2: 36149.2 * 0.208 * 365 * 0.9 }, total: 0 }
+    r.tea_inputs.feedstock_balance = [{ feedstock: 'co2', required_t_per_year: 61875, on_site_t_per_year: 50000, purchased_t_per_year: 11875 }]
+    r.registry_refs = { 'fd2aaca2-0b53-418a-a8e7-874c07b5caea': { parameter_key: 'co2_feedstock_price', region: 'DE', value_base: 208, unit: 'EUR/t',
+      approved_by: 'jean-marie_greenearthx_com', approved_at: '2026-11-18T16:02:11+00:00' } }
+    r.people = { 'jean-marie_greenearthx_com': { name: 'Jean-Marie Lamay', organisation: 'GreenEarthX' } }
+    render(<TeaRunReport b={r} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Operating costs' }))
+    expect(screen.getByTestId('utilisation')).toHaveTextContent('Plant utilisation 0.900')
+    const t = screen.getByTestId('variable-opex')
+    expect(within(t).getByText('Variable, at 90.0% utilisation')).toBeInTheDocument()
+    expect(within(t).getByText('0.208')).toBeInTheDocument()
+    expect(within(t).getByText(/required 61,875 t\/yr · self-supplied 50,000 · purchased 11,875 \(shortfall\) · price: registry co2_feedstock_price DE 208 EUR\/t, approved JML 2026-11-18 \(fd2aaca2\)/)).toBeInTheDocument()
+    for (const row of Array.from(t.querySelectorAll('tbody tr')).slice(0, 2)) {
+      const c = Array.from(row.querySelectorAll('td')).map(x => x.textContent ?? '')
+      const num = (s: string) => Number(s.replace(/,/g, ''))
+      const fromScreen = num(c[1]) * num(c[3]) * 365 * 0.9 / 1e6
+      expect(Math.abs(fromScreen - num(c[5]))).toBeLessThanOrEqual(0.005)
+    }
+    expect(screen.getByTestId('variable-note')).toHaveTextContent('per day × price × 365 × utilisation 0.900')
+  })
+
+  it('run identity by name and organisation, time in the viewer zone, version as stored', () => {
+    const r = { ...structuredClone(run), created_at: '2026-11-20T23:07:30.521835+00:00', run_by: 'lisa_friedrich_hamburgone_com',
+      people: { lisa_friedrich_hamburgone_com: { name: 'Lisa Friedrich', organisation: 'HamburgOne.com' } } }
+    render(<TeaRunReport b={r} />)
+    const who = screen.getByTestId('run-by')
+    expect(who).toHaveTextContent('Lisa Friedrich, HamburgOne.com')
+    expect(who.textContent).not.toMatch(/lisa_friedrich_hamburgone_com/)
+    expect(who.textContent).toMatch(/\(UTC[+-]\d{2}:\d{2}\)/)
+    render(<TeaRunReport b={{ ...structuredClone(run), engine_version: null }} />)
+    expect(screen.getAllByTestId('engine-version').at(-1)).toHaveTextContent('OpenPyTEA version not recorded')
   })
 
   it('says plainly when a run predates recorded results', () => {

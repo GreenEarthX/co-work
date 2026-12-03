@@ -65,6 +65,12 @@ class VisibleProject(BaseModel):
     # (projects.owner_tenant_id). Screens show write controls on it alone
     # (JML, 2026-11-18); the server still decides every write.
     viewer_is_owner: bool = False
+    # Where capex_eur and capacity_mtpd come from (JML, 24 Nov 2026; core/project_figures.py):
+    # {value, kind TEA_RUN | COST_BASIS | PUBLISHED_RETURNS | PROJECT_RECORD, ref, label}. The record's
+    # own figures stay in `declared`, labelled, never shown as the plant's figure when the chain has one.
+    capex_source: Optional[dict] = None
+    capacity_source: Optional[dict] = None
+    declared: Optional[dict] = None
     # None: the caller sees the project through its own relationship to it.
     # Otherwise the project is listed ONLY because its owner shared something
     # with this user, and this says what (JML, 2026-11-18, finding A):
@@ -517,10 +523,16 @@ class ProjectCreate(BaseModel):
     location: str
     country: str
     capacity_mtpd: float
-    capex_eur: float
+    # EUR (the record's unit). Optional: a project priced in another currency (D1), or one whose CapEx
+    # is not known yet, states none, and a missing CapEx is null end to end, never 0.
+    capex_eur: Optional[float] = None
     power_model: str       # OFF_GRID_BTM | GRID_CONNECTED | HYBRID
     financing_model: str   # PROJECT_FINANCE | BALANCE_SHEET
     phase: str             # development | construction | commissioning | operating
+    # Optional map position (27 Nov 2026). Both or neither: one coordinate alone is not a place,
+    # and a missing one is never 0 (0/0 is a pin in the Gulf of Guinea).
+    lat: Optional[float] = None
+    lng: Optional[float] = None
 
 
 @router.post("", response_model=VisibleProject, status_code=201)
@@ -554,8 +566,12 @@ async def create_project_endpoint(
         raise HTTPException(status_code=422, detail=f"financing_model must be one of {VALID_FINANCING_MODELS}")
     if body.phase not in VALID_PHASES:
         raise HTTPException(status_code=422, detail=f"phase must be one of {VALID_PHASES}")
-    if body.capacity_mtpd < 0 or body.capex_eur < 0:
+    if body.capacity_mtpd < 0 or (body.capex_eur is not None and body.capex_eur < 0):
         raise HTTPException(status_code=422, detail="capacity_mtpd and capex_eur must be non-negative")
+    if (body.lat is None) != (body.lng is None):
+        raise HTTPException(status_code=422, detail="State both lat and lng, or neither")
+    if body.lat is not None and not (-90 <= body.lat <= 90 and -180 <= body.lng <= 180):
+        raise HTTPException(status_code=422, detail="lat must be within -90..90 and lng within -180..180")
 
     project_id = create_project(
         name=name,
@@ -569,6 +585,8 @@ async def create_project_endpoint(
         financing_model=body.financing_model,
         phase=body.phase,
         created_by=payload.get("email", "unknown"),
+        lat=body.lat,
+        lng=body.lng,
     )
 
     return VisibleProject(
@@ -577,8 +595,10 @@ async def create_project_endpoint(
         molecule=body.molecule.strip(),
         location=body.location.strip(),
         country=body.country.strip().upper(),
-        # lat/lng omitted deliberately: the on-ramp does not collect
-        # coordinates, and 0.0/0.0 is a map pin in the Gulf of Guinea.
+        # Coordinates only when the creator stated them: 0.0/0.0 is a map pin in
+        # the Gulf of Guinea, so a missing position stays None.
+        lat=body.lat,
+        lng=body.lng,
 
         capacity_mtpd=body.capacity_mtpd,
         capacity_mt_year=capacity_mtpd_to_mt_year(body.capacity_mtpd),
@@ -641,14 +661,56 @@ async def get_visible_projects(
         if vp:
             vp.bankability = await _engine_bankability(pid, payload, by_id[pid].owner_company_id)
             vp.viewer_is_owner = _is_owner(pid, caller)
+            _apply_figures(vp, by_id[pid].owner_company_id)
             result.append(vp)
     listed = {vp.id for vp in result}
-    for pid, items in shared_projects(payload).items():
+    shared = shared_projects(payload)
+    appointed = appointed_projects(payload)
+    for pid in [*shared, *(p for p in appointed if p not in shared)]:
         if pid not in listed:
-            vp = _shared_listing(pid, items, by_id.get(pid))
+            vp = _shared_listing(pid, shared.get(pid, []) + appointed.get(pid, []), by_id.get(pid))
             if vp:
+                if pid in appointed and pid not in shared:
+                    vp.disclosure = {"basis": "appointment", "shared": appointed[pid]}
                 result.append(vp)
     return result
+
+
+from app.core.vocabulary import REVIEWER_ROLE_LABELS  # noqa: E402  (labels live in the vocabulary)
+
+
+def appointed_projects(payload: dict) -> dict[str, list[str]]:
+    """{project_id: ["Appointed: <role>", ...]} for the projects this user reviews (27 Nov 2026).
+
+    An appointed reviewer must find its project in its list: before, a reviewer appointed by GEX staff saw no
+    project at all, so it could not reach the gates it is appointed to review. Taken from the token, exactly as
+    ABAC takes it ("assigned" = the reviewer role on the project AND the project in assigned_audits); the listing
+    discloses the name and the appointment only, like an owner share. What it may read is decided per route."""
+    roles = payload.get("actor_type_per_project") or {}
+    audits = set(payload.get("assigned_audits") or [])
+    out: dict[str, list[str]] = {}
+    for pid, raw in roles.items():
+        if pid not in audits:
+            continue
+        for r in (raw if isinstance(raw, list) else [raw]):
+            name = getattr(r, "value", r)
+            label = REVIEWER_ROLE_LABELS.get(name)
+            if label:
+                out.setdefault(pid, []).append(f"Appointed: {label}")
+    return out
+
+
+def _apply_figures(vp: VisibleProject, owner_tenant: str) -> None:
+    """CAPEX and capacity from the chain for the owner, with their source; the record's, labelled, else."""
+    from app.core import project_figures
+    f = project_figures.read(vp.id, owner_tenant=owner_tenant, viewer_is_owner=vp.viewer_is_owner,
+                             record_capex=vp.capex_eur, record_capacity_mtpd=vp.capacity_mtpd or None)
+    vp.capex_eur = f["capex"]["value"]
+    if f["capacity"]["value"] is not None:
+        vp.capacity_mtpd = float(f["capacity"]["value"])
+        t_yr = f["capacity"].get("t_per_year")
+        vp.capacity_mt_year = int(round(t_yr)) if t_yr else capacity_mtpd_to_mt_year(vp.capacity_mtpd)
+    vp.capex_source, vp.capacity_source, vp.declared = f["capex"], f["capacity"], f["declared"]
 
 
 # ── Projects listed because their owner shared something (finding A) ────────
@@ -657,6 +719,8 @@ def _share_label(capability: str) -> Optional[str]:
         return "Published returns case"
     if capability.startswith("DEVEX_SHARE:"):
         return f"DEVEX brief: {capability.split(':', 1)[1]}"
+    if capability == "TECHNICAL_EDIT":              # core/technical_delegate (E2)
+        return "Technical edit (cost basis and TEA)"
     return None
 
 

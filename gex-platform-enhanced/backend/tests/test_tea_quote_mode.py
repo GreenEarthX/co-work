@@ -307,3 +307,67 @@ def test_the_index_band_leaves_no_forward_behind():
     assert published_cepci() == before
     with pytest.raises(ValueError, match="cepci_forward_2026"):
         run_tea(_top(_req(), cost_base_year=2026))
+
+
+def test_a_purchase_that_on_site_supply_covers_in_full_is_refused_as_a_typing_mistake():
+    """JML, 26 Nov 2026: the TEST project stated CO2 capture at full rating (50,000 t/yr) at 60% run
+    time, so on-site supply covered the need and 45 t/day were bought too. Refused, figures named."""
+    on_site = {"co2": {"t_per_year": 70_000, "basis": "capture unit rating"}}          # need 61,875 at 90%
+    bought = {"co2": {"consumption": 45, "unit": "t/day", "price": 208, "source": "registry"}}
+    with pytest.raises(ValueError) as e:
+        run_tea(_req(on_site_supply=on_site, variable_opex=bought))
+    msg = str(e.value)
+    assert msg.startswith("PURCHASE_NOT_NEEDED: co2: made on site 70,000 t/yr (capture unit rating) covers the 61,875")
+    assert "typing mistake" in msg and "Nothing was priced" in msg
+    # the balance itself names it, so any caller of feedstock_balance sees the same status
+    assert next(b for b in qp.feedstock_balance(_req(on_site_supply=on_site, variable_opex=bought))
+                if b["feedstock"] == "co2")["status"] == "PURCHASE_NOT_NEEDED"
+
+
+def test_a_purchase_beside_partial_on_site_supply_still_runs():
+    on_site = {"co2": {"t_per_year": 50_000, "basis": "capture unit rating at run time"}}
+    bought = {"co2": {"consumption": 11_875 / (365 * 0.9), "unit": "t/day", "price": 208, "source": "registry"}}
+    r = run_tea(_req(on_site_supply=on_site, variable_opex=bought))
+    assert next(b for b in r.feedstock_balance if b["feedstock"] == "co2")["status"] == "COVERED_WITH_PURCHASE"
+
+
+# ── E3 (India demo, 27 Nov 2026): the design & engineering factor and the fixed-OPEX
+#    components can be STATED with their basis, as OSBL already could. ─────────────────────
+
+def test_a_stated_de_factor_replaces_the_default_and_needs_its_basis():
+    r = run_tea(_req(osbl_factor=0.0, osbl_factor_basis="OSBL priced in the lines",
+                     de_factor=0.0, de_factor_basis="engineering is line H2-9 of cost basis v1"))
+    assert r.openpytea_config["fixed_capital_factors"] == {"contingency": 0.10, "osbl": 0.0, "de": 0.0}
+    names = {d["name"]: d for d in r.defaults_used}
+    assert "openpytea.de_factor" not in names
+    assert names["quote.de_factor"]["basis"] == "STATED: engineering is line H2-9 of cost basis v1"
+    isbl = 120_000_000
+    assert r.plant_summary.capex_eur == pytest.approx(isbl * 1.10, rel=1e-6)    # ISBL + contingency only
+    with pytest.raises(ValueError, match="de_factor needs its basis"):
+        run_tea(_req(de_factor=0.0))
+
+
+def test_stated_fixed_opex_components_replace_their_factors_and_are_declared_stated():
+    r = run_tea(_req(fixed_opex_components={"rent_of_land_costs": 0.0, "RnD_costs": 0.0},
+                     fixed_opex_basis={"rent_of_land_costs": "land in CAPEX (owned site)",
+                                       "RnD_costs": "no R&D charge in a demonstration plant"}))
+    names = {d["name"]: d for d in r.defaults_used}
+    assert "openpytea.rent_of_land" not in names and "openpytea.rnd" not in names
+    assert names["quote.fixed_opex.rent_of_land_costs"]["basis"] == "STATED: land in CAPEX (owned site)"
+    assert names["quote.fixed_opex.RnD_costs"]["value"] == 0.0
+    assert "openpytea.supervision" in names                         # an unstated factor is still listed
+
+
+def test_a_fixed_opex_basis_without_a_value_or_with_a_blank_is_refused():
+    with pytest.raises(ValueError, match="no value"):
+        run_tea(_req(fixed_opex_basis={"rent_of_land_costs": "owned"}))
+    with pytest.raises(ValueError, match="blank"):
+        run_tea(_req(fixed_opex_components={"rent_of_land_costs": 0.0}, fixed_opex_basis={"rent_of_land_costs": " "}))
+
+
+def test_the_hash_of_a_request_stating_nothing_new_leaves_out_the_new_fields():
+    from tea_engine.compute.openpytea_runner import _hashed_request, cost_basis_hash
+    assert not {"de_factor", "de_factor_basis", "fixed_opex_basis"} & set(_hashed_request(_req())["quote_plant"])
+    stated = _req(de_factor=0.0, de_factor_basis="in the lines")
+    assert _hashed_request(stated)["quote_plant"]["de_factor"] == 0.0
+    assert cost_basis_hash(stated) != cost_basis_hash(_req())
