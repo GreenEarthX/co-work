@@ -73,15 +73,15 @@ const unitLabelOf = (u: Unit, ccy: string) => ({ eur_m: `${ccy} M`, pct: '%', ye
 const toDisplay = (v: number, u: Unit) => +(u === 'eur_m' ? v / 1e6 : u === 'pct' ? v * 100 : v).toFixed(4)
 const fromDisplay = (v: number, u: Unit) => (u === 'eur_m' ? v * 1e6 : u === 'pct' ? v / 100 : v)
 
-const card = 'rounded border border-[var(--border)] bg-[var(--surface)]'
+const card = 'border border-[var(--border)] bg-[var(--surface)]'
 const inputClass =
-  'w-full rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-right font-mono text-sm text-[var(--text-primary)] focus:border-[var(--brand)] focus:outline-none'
+  'w-full border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-right font-mono text-sm text-[var(--text-primary)] focus:border-[var(--brand)] focus:outline-none'
 
 function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className={`${card} px-3 py-2.5`}>
+    <div className={`${card} px-3 py-1.5`}>
       <div className="text-[11px] uppercase tracking-wide text-[var(--text-muted)]">{label}</div>
-      <div className="mt-0.5 font-mono text-lg text-[var(--text-primary)]">{value}</div>
+      <div className="mt-0.5 font-mono text-[13px] text-[var(--text-primary)]">{value}</div>
       {sub && <div className="text-xs text-[var(--text-secondary)]">{sub}</div>}
     </div>
   )
@@ -142,7 +142,7 @@ function CaseComparison({ r, ccy }: { r: ReturnsResult; ccy: string }) {
   const head = 'px-2 py-1.5 text-right text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]'
 
   return (
-    <div className={`${card} space-y-4 p-4`}>
+    <div className={`${card} space-y-2 px-3 py-2`}>
       <div>
         <div className={groupTitle}>Screening case against scheduled case</div>
         <table className="w-full text-sm">
@@ -316,7 +316,7 @@ export function ReturnsPage() {
   }
 
   if (!selectedProjectId || selectedProjectId === 'all') {
-    return <div className="p-6 text-sm text-[var(--text-muted)]">Select a single project to see its returns.</div>
+    return <div className="p-3 text-sm text-[var(--text-muted)]">Select a single project to see its returns.</div>
   }
 
   const r = answer?.returns
@@ -326,9 +326,9 @@ export function ReturnsPage() {
     : 'none recorded'
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 pb-8">
+    <div className="mx-auto max-w-6xl space-y-2 pb-8">
       <div>
-        <h1 className="text-xl font-semibold text-[var(--text-primary)]">Returns and hurdle rate</h1>
+        <h1 className="text-[14px] font-semibold text-[var(--text-primary)]">Returns and hurdle rate</h1>
         <p className="text-sm text-[var(--text-secondary)]">
           {project?.name ?? selectedProjectId} · unlevered and levered IRR, NPV, ROI and ROE, computed by the PF engine.
         </p>
@@ -337,13 +337,13 @@ export function ReturnsPage() {
       <PublishedCases projectId={selectedProjectId} isOwnerFinance={isOwner} />
 
       {!brief.loading && !brief.data?.can_manage_shares && (
-        <div className="rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+        <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-secondary)]">
           Calculator: your own inputs, not the owner's case. A figure below is not this project's published return.
           {brief.denied && ' Pre-FID spend has not been shared with you, so none is prefilled.'}
         </div>
       )}
 
-      <div className="rounded border border-slate-300 bg-[var(--surface)] px-3 py-2 text-xs text-slate-700" data-testid="sandbox-status">
+      <div className="border border-slate-300 bg-[var(--surface)] px-3 py-2 text-xs text-slate-700" data-testid="sandbox-status">
         <div className="font-semibold">Sandbox: nothing here is published. Returns are published from the{' '}
           <Link className="text-[var(--brand)] underline" to="/finance/calculation-chain">Calculation Chain</Link>, step 4.</div>
         {isOwner && seed && (seed.publishable
@@ -354,7 +354,7 @@ export function ReturnsPage() {
         <div className="text-slate-500">Each field says where its value comes from: <span className="font-mono">chain</span> (with its source) or <span className="font-mono">what-if</span>.</div>
       </div>
 
-      <div className={`${card} space-y-4 p-4`}>
+      <div className={`${card} space-y-2 px-3 py-2`}>
         {GROUPS.map(g => (
           <div key={g.title}>
             <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">{g.title}</div>
@@ -431,7 +431,7 @@ export function ReturnsPage() {
         </label>
         <div className="flex items-center gap-3">
           <button type="button" onClick={calculate} disabled={busy}
-            className="inline-flex items-center gap-2 rounded bg-[var(--brand)] px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60">
+            className="inline-flex items-center gap-2 bg-[var(--brand)] px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Calculator className="h-4 w-4" />}
             Calculate
           </button>
@@ -500,14 +500,14 @@ export function ReturnsPage() {
           <DownsideTable d={r.downside} ccy={ccy} />
           <ProvenancePanel p={r.provenance} />
 
-          <div className={`${card} p-4`}>
+          <div className={`${card} px-3 py-2`}>
             <div className={groupTitle}>Timing assumptions</div>
             <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--text-secondary)]">
               {r.timing.assumptions.map(line => <li key={line}>{line}</li>)}
             </ul>
           </div>
 
-          <div className={`${card} p-4`}>
+          <div className={`${card} px-3 py-2`}>
             <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">Hurdle rate</div>
             <table className="w-full text-sm">
               <tbody className="font-mono text-[var(--text-primary)]">
@@ -529,7 +529,7 @@ export function ReturnsPage() {
             </table>
           </div>
 
-          <details className={`${card} p-4 text-sm`}>
+          <details className={`${card} px-3 py-2 text-sm`}>
             <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
               Definitions and limits of this calculation
             </summary>

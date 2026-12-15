@@ -79,7 +79,11 @@ def test_the_revenue_standing_comes_from_the_contract_record(contracts, status):
 def test_what_no_engine_computes_is_listed_and_open_items_come_from_the_records():
     out = _assemble(_version())
     assert set(out["not_computed"]) == {"shared_infrastructure_allocation", "contracted_revenue_split",
-                                        "consolidated_levelised_cost", "one_way_curves"}
+                                        "consolidated_levelised_cost", "one_way_curves",
+                                        # R7, 7 Dec 2026: the levered return at the top of the cost-index
+                                        # band is not computed, and the screen says so rather than leaving
+                                        # a reader to assume the published equity figures hold there.
+                                        "levered_return_at_the_index_band"}
     kinds = [o["kind"] for o in out["open_items"]]
     assert kinds == ["TEA", "REVIEW", "DEFAULTS"]
 

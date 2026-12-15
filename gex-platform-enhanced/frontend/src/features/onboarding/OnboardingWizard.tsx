@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle, AlertCircle, TrendingUp, DollarSign, Award,
   FileText, ArrowRight, ArrowLeft, Download, Sparkles
@@ -91,7 +91,9 @@ const ENTRY_OPTIONS: Array<{
   },
 ];
 
-const ENTRY_MOLECULES = ['e-Methane', 'e-Methanol', 'e-NH3', 'HVO', 'SAF', 'e-Gasoline', 'e-LG', 'e-Naphtha'] as const;
+// The ten molecules the landing page and FAQ name, hydrogen first; labels and order match the
+// fuel catalogue (gex_fuel_catalog.json 2026-12-14, migration 142).
+const ENTRY_MOLECULES = ['H2', 'NH3', 'e-NH3', 'e-Methanol', 'e-Methane', 'SAF', 'HVO', 'e-Naphtha', 'e-Gasoline', 'e-LG'] as const;
 
 // ── Step 1 professional intake: controlled jurisdictions + RFNBO-gating inputs ──
 const JURISDICTIONS: Array<{ group: string; countries: string[] }> = [
@@ -104,12 +106,39 @@ const JURISDICTIONS: Array<{ group: string; countries: string[] }> = [
 ];
 const EU_SET = new Set(JURISDICTIONS[0].countries);
 
-const POWER_BASIS_OPTIONS = [
-  { value: 'off_grid', label: 'Off-grid / behind-the-meter (dedicated renewables)' },
-  { value: 'ppa', label: 'Grid + additional-renewables PPA' },
-  { value: 'grid', label: 'Grid power (guarantees of origin)' },
-  { value: 'hybrid', label: 'Hybrid' },
+// Energy boundary — declared once, in step 1. A project may have several electricity supplies.
+const GRID_CONNECTION_OPTIONS = [
+  { value: 'off_grid', label: 'Off-grid / behind-the-meter' },
+  { value: 'grid_connected', label: 'Grid-connected' },
+  { value: 'both', label: 'Both (grid connection plus behind-the-meter supply)' },
 ];
+const SUPPLY_TYPE_OPTIONS = [
+  { value: 'dedicated_renewable', label: 'Dedicated renewable (own wind / solar / hydro)' },
+  { value: 'renewable_ppa', label: 'Renewable PPA (additional renewables)' },
+  { value: 'grid_goo', label: 'Grid power with guarantees of origin' },
+  { value: 'grid_mix', label: 'Grid mix' },
+  { value: 'nuclear', label: 'Nuclear' },
+];
+type PowerSupplyRow = { type: string; share_pct: string; supplier: string };
+const EMPTY_SUPPLY: PowerSupplyRow = { type: '', share_pct: '', supplier: '' };
+// For the note only. The backend (onboarding.energy_boundary) derives the reading every step uses.
+function boundaryBasis(gc: string, supplies: PowerSupplyRow[]): string {
+  if (gc === 'off_grid') return 'off_grid';
+  if (gc === 'both') return 'hybrid';
+  if (gc === 'grid_connected') return supplies.some((s) => s.type === 'renewable_ppa') ? 'ppa' : 'grid';
+  return '';
+}
+function suppliesPayload(supplies: PowerSupplyRow[]) {
+  return supplies.filter((s) => s.type).map((s) => ({
+    type: s.type,
+    share_pct: s.share_pct === '' ? null : parseFloat(s.share_pct),
+    supplier: s.supplier || null,
+  }));
+}
+type PathwayOption = {
+  pathway_id: string; label: string; origin_class: string; trl_min: number; trl_max: number;
+  typical_inputs: string[]; feedstock_origin: string;
+};
 
 const OFFTAKE_STATUS_OPTIONS = [
   { value: 'none', label: 'None yet — exploring' },
@@ -122,6 +151,8 @@ const OFFTAKE_STATUS_OPTIONS = [
 // specific, and a window into the depth behind the doorway (eligibility → gates
 // → capital release). Empty string => no clue yet.
 const MOLECULE_NOTES: Record<string, string> = {
+  'H2': 'Hydrogen is RFNBO under RED III only with additional renewable power and temporal and geographic correlation; in the US, 45V pays by GHG tier. GEX carries each as a gate.',
+  'NH3': 'Ammonia without an RFNBO claim is judged as low-carbon, not renewable: the evidence is its GHG intensity and the methodology behind it. GEX grades both.',
   'e-Methanol': 'e-Methanol is “organic basic chemicals” (NACE 20.14) — on the EU restricted-sector list, so EU public/concessional capital is available only via the EU-Taxonomy carve-out. GEX screens exactly this.',
   'e-NH3': 'Green ammonia is “fertilisers & nitrogen” (NACE 20.15) — restricted-sector by default; unlocked for EU capital through the EU-Taxonomy carve-out. GEX screens it for you.',
   'SAF': 'SAF runs through ReFuelEU / CORSIA and RFNBO (RED III). GEX tracks the certification chain and grades the evidence behind each claim.',
@@ -233,7 +264,7 @@ const OnboardingWizard: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const [entryStarted, setEntryStarted] = useState(false);
   const [entryObjective, setEntryObjective] = useState<EntryObjective>('PROJECT_REALITY');
-  const [entryMolecule, setEntryMolecule] = useState<(typeof ENTRY_MOLECULES)[number]>('e-Methane');
+  const [entryMolecule, setEntryMolecule] = useState<(typeof ENTRY_MOLECULES)[number]>('H2');
   const [loading, setLoading] = useState(false);
 
   // ── Offtaker intake state ──────────────────────────────────────────────────
@@ -259,6 +290,10 @@ const OnboardingWizard: React.FC = () => {
     capacity_mtpd: '',
     location: '',
     country: '',
+    grid_connection: '',
+    power_supplies: [{ ...EMPTY_SUPPLY }] as PowerSupplyRow[],
+    pathway_id: '',
+    feedstock_inputs: [] as string[],
     power_basis: '',
     offtake_status: '',
     production_start_year: 2027,
@@ -269,8 +304,6 @@ const OnboardingWizard: React.FC = () => {
     estimated_capex_eur: '',
     estimated_opex_eur_kg: '',
     target_offtake_price_eur_kg: '',
-    electricity_source: 'renewable',
-    feedstock_source: 'water'
   });
 
   const [step3Data, setStep3Data] = useState({
@@ -281,6 +314,23 @@ const OnboardingWizard: React.FC = () => {
   });
 
   const [contactEmail, setContactEmail] = useState('');
+  // Production pathways for the chosen product, and the input vocabulary (alembic 143).
+  const [pathways, setPathways] = useState<PathwayOption[]>([]);
+  const [inputLabels, setInputLabels] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/v1/onboarding/reference-data/pathways?product=${encodeURIComponent(step1Data.molecule)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (cancelled || !d) return;
+        setPathways(d.pathways || []);
+        setInputLabels(d.inputs || {});
+      })
+      .catch(() => { if (!cancelled) setPathways([]); });
+    return () => { cancelled = true; };
+  }, [step1Data.molecule]);
+  const selectedPathway = pathways.find((p) => p.pathway_id === step1Data.pathway_id);
+
   const [demandResult, setDemandResult] = useState<any>(null);
   const [bankabilityResult, setBankabilityResult] = useState<any>(null);
   const [certificationResult, setCertificationResult] = useState<any>(null);
@@ -403,6 +453,10 @@ const OnboardingWizard: React.FC = () => {
                     // Added when the step gained these fields; omitting them here
                     // both failed `tsc` (so `npm run build` was red) and would
                     // have left them undefined on a reset.
+                    grid_connection: '',
+                    power_supplies: [{ ...EMPTY_SUPPLY }],
+                    pathway_id: '',
+                    feedstock_inputs: [],
                     power_basis: '',
                     offtake_status: '',
                     production_start_year: 2027,
@@ -412,8 +466,6 @@ const OnboardingWizard: React.FC = () => {
                     estimated_capex_eur: '',
                     estimated_opex_eur_kg: '',
                     target_offtake_price_eur_kg: '',
-                    electricity_source: 'renewable',
-                    feedstock_source: 'water',
                   });
                   setStep3Data({
                     electricity_renewable_percentage: 100,
@@ -719,6 +771,7 @@ const OnboardingWizard: React.FC = () => {
         body: JSON.stringify({
           ...step1Data,
           capacity_mtpd: parseFloat(step1Data.capacity_mtpd),
+            power_supplies: suppliesPayload(step1Data.power_supplies),
           production_start_year: parseInt(step1Data.production_start_year.toString()),
           production_end_year: parseInt(step1Data.production_end_year.toString())
         })
@@ -746,6 +799,7 @@ const OnboardingWizard: React.FC = () => {
           basics: {
             ...step1Data,
             capacity_mtpd: parseFloat(step1Data.capacity_mtpd),
+            power_supplies: suppliesPayload(step1Data.power_supplies),
             production_start_year: parseInt(step1Data.production_start_year.toString()),
             production_end_year: parseInt(step1Data.production_end_year.toString())
           },
@@ -760,6 +814,14 @@ const OnboardingWizard: React.FC = () => {
       
       const data = await readJsonOrThrow(response);
       setBankabilityResult(data);
+      // Renewable share comes from the energy boundary when every supply carries a share.
+      const rows = step1Data.power_supplies.filter((r) => r.type);
+      if (rows.length && rows.every((r) => r.share_pct !== '')) {
+        const total = rows.reduce((a, r) => a + parseFloat(r.share_pct), 0);
+        const ren = rows.filter((r) => r.type === 'dedicated_renewable' || r.type === 'renewable_ppa')
+          .reduce((a, r) => a + parseFloat(r.share_pct), 0);
+        if (total > 0) setStep3Data((d) => ({ ...d, electricity_renewable_percentage: Math.round((1000 * ren) / total) / 10 }));
+      }
       setCurrentStep(3);
     } catch (error) {
       console.error('Error checking bankability:', error);
@@ -780,6 +842,7 @@ const OnboardingWizard: React.FC = () => {
           basics: {
             ...step1Data,
             capacity_mtpd: parseFloat(step1Data.capacity_mtpd),
+            power_supplies: suppliesPayload(step1Data.power_supplies),
             production_start_year: parseInt(step1Data.production_start_year.toString()),
             production_end_year: parseInt(step1Data.production_end_year.toString())
           },
@@ -817,6 +880,7 @@ const OnboardingWizard: React.FC = () => {
           step1: {
             ...step1Data,
             capacity_mtpd: parseFloat(step1Data.capacity_mtpd),
+            power_supplies: suppliesPayload(step1Data.power_supplies),
             production_start_year: parseInt(step1Data.production_start_year.toString()),
             production_end_year: parseInt(step1Data.production_end_year.toString())
           },
@@ -909,11 +973,11 @@ const OnboardingWizard: React.FC = () => {
                 {/* Molecule / pathway */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    What molecule / pathway are you producing?
+                    What are you producing?
                   </label>
                   <select
                     value={step1Data.molecule}
-                    onChange={(e) => setStep1Data({ ...step1Data, molecule: e.target.value })}
+                    onChange={(e) => setStep1Data({ ...step1Data, molecule: e.target.value, pathway_id: '', feedstock_inputs: [] })}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   >
                     {ENTRY_MOLECULES.map((molecule) => (
@@ -958,23 +1022,144 @@ const OnboardingWizard: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Power basis + offtake status — the RFNBO / bankability gates */}
-                <div className="grid grid-cols-2 gap-4">
+                {/* Production route — pathway and its inputs (multi-select, preset from the pathway) */}
+                <div className="rounded-lg border border-gray-200 p-4 space-y-4">
+                  <div className="text-sm font-semibold text-gray-800">Production route</div>
+                  {pathways.length > 0 && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Pathway <span className="text-gray-400 font-normal">— sets the origin (e- / bio- / fossil) and presets the inputs</span>
+                      </label>
+                      <select
+                        value={step1Data.pathway_id}
+                        onChange={(e) => {
+                          const p = pathways.find((x) => x.pathway_id === e.target.value);
+                          setStep1Data({ ...step1Data, pathway_id: e.target.value, feedstock_inputs: p ? [...p.typical_inputs] : step1Data.feedstock_inputs });
+                        }}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">Select pathway…</option>
+                        {pathways.map((p) => (
+                          <option key={p.pathway_id} value={p.pathway_id}>
+                            {p.label} · TRL {p.trl_min === p.trl_max ? p.trl_min : `${p.trl_min}–${p.trl_max}`}
+                          </option>
+                        ))}
+                      </select>
+                      {selectedPathway && (
+                        <p className="mt-2 text-xs text-gray-500">
+                          Feedstock origin: {selectedPathway.feedstock_origin}.
+                          {selectedPathway.origin_class === 'MIXED' && ' This route can be e- or bio-based: the origin follows the methanol or gas you declare.'}
+                          {' '}Inputs below are preset from this pathway — change them if your route differs.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {Object.keys(inputLabels).length > 0 && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Feedstock inputs <span className="text-gray-400 font-normal">— select all that apply</span>
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {Object.entries(inputLabels).map(([key, label]) => {
+                          const on = step1Data.feedstock_inputs.includes(key);
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() => setStep1Data({
+                                ...step1Data,
+                                feedstock_inputs: on
+                                  ? step1Data.feedstock_inputs.filter((k) => k !== key)
+                                  : [...step1Data.feedstock_inputs, key],
+                              })}
+                              className={`px-3 py-1.5 rounded-full border text-sm ${on ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-gray-300 text-gray-600 hover:bg-gray-50'}`}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Energy boundary — declared once; several suppliers allowed */}
+                <div className="rounded-lg border border-gray-200 p-4 space-y-4">
+                  <div className="text-sm font-semibold text-gray-800">
+                    Energy boundary <span className="text-gray-400 font-normal">— drives RFNBO status; asked only here</span>
+                  </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Power basis <span className="text-gray-400 font-normal">— drives RFNBO status</span>
-                    </label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Grid connection</label>
                     <select
-                      value={step1Data.power_basis}
-                      onChange={(e) => setStep1Data({ ...step1Data, power_basis: e.target.value })}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      value={step1Data.grid_connection}
+                      onChange={(e) => setStep1Data({ ...step1Data, grid_connection: e.target.value })}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                     >
-                      <option value="">Select power basis…</option>
-                      {POWER_BASIS_OPTIONS.map((o) => (
+                      <option value="">Select grid connection…</option>
+                      {GRID_CONNECTION_OPTIONS.map((o) => (
                         <option key={o.value} value={o.value}>{o.label}</option>
                       ))}
                     </select>
                   </div>
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-gray-700">Electricity supplies</label>
+                    {step1Data.power_supplies.map((row, i) => (
+                      <div key={i} className="grid grid-cols-12 gap-2">
+                        <select
+                          value={row.type}
+                          onChange={(e) => {
+                            const next = step1Data.power_supplies.map((r, j) => (j === i ? { ...r, type: e.target.value } : r));
+                            setStep1Data({ ...step1Data, power_supplies: next });
+                          }}
+                          className="col-span-6 px-3 py-2 border border-gray-300 rounded-lg"
+                        >
+                          <option value="">Supply type…</option>
+                          {SUPPLY_TYPE_OPTIONS.map((o) => (
+                            <option key={o.value} value={o.value}>{o.label}</option>
+                          ))}
+                        </select>
+                        <input
+                          type="number" min="0" max="100" placeholder="Share %"
+                          value={row.share_pct}
+                          onChange={(e) => {
+                            const next = step1Data.power_supplies.map((r, j) => (j === i ? { ...r, share_pct: e.target.value } : r));
+                            setStep1Data({ ...step1Data, power_supplies: next });
+                          }}
+                          className="col-span-2 px-3 py-2 border border-gray-300 rounded-lg"
+                        />
+                        <input
+                          type="text" placeholder="Supplier (optional)"
+                          value={row.supplier}
+                          onChange={(e) => {
+                            const next = step1Data.power_supplies.map((r, j) => (j === i ? { ...r, supplier: e.target.value } : r));
+                            setStep1Data({ ...step1Data, power_supplies: next });
+                          }}
+                          className="col-span-3 px-3 py-2 border border-gray-300 rounded-lg"
+                        />
+                        <button
+                          type="button"
+                          aria-label="Remove supply"
+                          disabled={step1Data.power_supplies.length === 1}
+                          onClick={() => setStep1Data({ ...step1Data, power_supplies: step1Data.power_supplies.filter((_, j) => j !== i) })}
+                          className="col-span-1 text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setStep1Data({ ...step1Data, power_supplies: [...step1Data.power_supplies, { ...EMPTY_SUPPLY }] })}
+                      className="text-sm text-blue-700 hover:underline"
+                    >
+                      + Add a supply
+                    </button>
+                  </div>
+                </div>
+
+                {/* Offtake status — the bankability anchor */}
+                <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
                       Offtake status <span className="text-gray-400 font-normal">— the bankability anchor</span>
@@ -1028,7 +1213,7 @@ const OnboardingWizard: React.FC = () => {
                 const clues = [
                   moleculeNote(step1Data.molecule),
                   jurisdictionNote(step1Data.country),
-                  powerNote(step1Data.power_basis),
+                  powerNote(boundaryBasis(step1Data.grid_connection, step1Data.power_supplies)),
                   offtakeNote(step1Data.offtake_status),
                 ].filter(Boolean);
                 return clues.length ? (
@@ -1218,37 +1403,9 @@ const OnboardingWizard: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Electricity Source
-                    </label>
-                    <select
-                      value={step2Data.electricity_source}
-                      onChange={(e) => setStep2Data({...step2Data, electricity_source: e.target.value})}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="renewable">Dedicated Renewable (Wind/Solar)</option>
-                      <option value="grid">Grid Mix</option>
-                      <option value="nuclear">Nuclear</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Feedstock Source
-                    </label>
-                    <select
-                      value={step2Data.feedstock_source}
-                      onChange={(e) => setStep2Data({...step2Data, feedstock_source: e.target.value})}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="water">Water (for electrolysis)</option>
-                      <option value="biomass">Biomass</option>
-                      <option value="waste">Waste/Residues</option>
-                      <option value="co2">Captured CO2</option>
-                    </select>
-                  </div>
-                </div>
+                <p className="text-xs text-gray-500">
+                  Electricity and feedstock come from step 1 (energy boundary and production route); they are not asked again.
+                </p>
               </div>
 
               <div className="flex gap-4 mt-8">

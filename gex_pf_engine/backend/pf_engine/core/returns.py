@@ -87,6 +87,32 @@ SENSITIVITY_BASIS = ("Each shock re-runs the whole model with one input changed 
                      "base figures). NPVs are taken at the BASE case's hurdle rates so the rows compare. "
                      "Shock sizes: GEX proposed analysis convention, not a policy threshold.")
 
+# The cost index's own band, carried into the return (GEX R7, 7 Dec 2026). The caller
+# states the capital the SAME plant costs at the top of its cost-index band — a figure the
+# TEA engine measured by pricing the plant again with every forward index year at its 95%
+# value, not a convention factor like the shock set above. Only the UNLEVERED return is
+# reported: project flows carry no financing, so a capital figure alone determines them.
+# The levered return would need the overrun's funding decided first, and nobody has
+# decided it; see INDEX_BAND_WITHHELD.
+INDEX_BAND_CASE_BASIS = (
+    "The same plant at the top of its cost-index band: construction capital is replaced by the "
+    "figure the caller states, every other input is unchanged, and the whole model is re-run. "
+    "Discounted at the BASE case's rate, so the only thing that moves is capital. Unlevered only.")
+INDEX_BAND_SCHEDULE_BASIS = (
+    "The construction schedule is scaled in proportion, so each year carries the same share of the "
+    "higher capital as it carried of the lower. The band is a total, not a schedule: a line whose "
+    "price falls in one particular year would move that year alone.")
+INDEX_BAND_WITHHELD = {
+    "figures": ("levered_irr", "npv_levered_eur", "equity_payback_years", "equity_invested_eur",
+                "equity_at_fid_eur", "idc_eur", "dscr_min", "llcr"),
+    "reason": ("Not computed, deliberately. Every levered figure needs the higher capital's FUNDING "
+               "decided -- more equity, more debt at this case's rate, or unfunded -- and that is a "
+               "decision for the owner and its lenders, not an arithmetic default. Taking it as "
+               "equity (the convention of the CAPEX shock rows above) would report a gearing, a DSCR "
+               "and an equity return that nobody has agreed. The funding question itself is answered "
+               "where it belongs: the plan's remaining need at the top of the band."),
+}
+
 CASE_SCREENING = "SCREENING_FCI_YEAR_0"
 CASE_SCHEDULED = "SCHEDULED"
 CASE_LABELS = {
@@ -316,6 +342,7 @@ def compute_returns(*, fci_eur: float, operating_years: int,
                     provenance_inputs: Optional[dict] = None,
                     _compare: bool = True, _downside: bool = True,
                     currency: Optional[str] = None, discount_rate: Optional[float] = None,
+                    index_high_fci: Optional[float] = None,
                     _fixed_hurdle: Optional[dict] = None, **hurdle_inputs) -> dict:
     """Return metrics for one project. See the module docstring for the two cases.
 
@@ -324,6 +351,10 @@ def compute_returns(*, fci_eur: float, operating_years: int,
     discount_rate              The owner's stated evaluation rate (GEX D2). When given, the unlevered NPV is
                                discounted at it and the unlevered IRR is compared with it; the after-tax WACC
                                is still derived and reported. Not given: both use the derived project hurdle.
+    index_high_fci         The FCI the same plant costs at the top of its cost-index band (GEX R7). Given,
+                               the result carries `index_band_case`: the UNLEVERED return at that capital, at
+                               this case's own rate. Every levered figure is withheld with its reason -- the
+                               overrun's funding is not decided here. It changes no base figure.
 
     construction_schedule_eur  CAPEX by year, year 0 (FID) first. It must total
                                the FCI and hold no pre-FID spend. Empty gives
@@ -639,6 +670,12 @@ def compute_returns(*, fci_eur: float, operating_years: int,
         }
     if _downside:
         result["downside"] = downside_sensitivities(stated, hurdle, result)
+    # `index_high_fci` is deliberately NOT in `stated`: it changes no base figure, so the
+    # provenance digest of the inputs that produced them keeps its meaning -- and a re-run carrying
+    # it would compute a band case of its own, once per shock row, for nothing. The band case states
+    # its own capital instead.
+    if index_high_fci is not None:
+        result["index_band_case"] = index_band_case(stated, hurdle, result, float(index_high_fci))
     result["provenance"] = _provenance(stated, result, provenance_inputs, len(capex) > 1)
     return result
 
@@ -700,6 +737,77 @@ def _shock(inputs: dict, change: dict) -> dict:
     return shocked
 
 
+def index_band_case(inputs: dict, base_hurdle: dict, base: dict, high_fci: float) -> dict:
+    """The UNLEVERED return at the top of the cost index's band (GEX R7, 7 Dec 2026).
+
+    One number is swapped -- construction capital -- and the whole model is re-run, at the BASE
+    case's hurdle so the discount rate cannot drift with the capital. That matters under a DERIVED
+    rate: the project hurdle is a WACC over the case's own equity, so a higher FCI would raise the
+    equity, move the rate, and the figure would then differ from the base for two reasons at once.
+
+    Unlevered flows carry no financing (see the module docstring), so this capital figure alone
+    determines them: `fcf_unlevered` is EBITDA less unlevered tax less maintenance, and the capital
+    enters as the outflow and through depreciation. No funding assumption is needed and none is
+    made. Every levered figure is withheld by name, with its reason.
+
+    A high capital equal to the base means no line in the plant is priced before the cost-base year,
+    so the index moves nothing: that is reported as a figure of zero, not as an error.
+
+    No field here carries a `_eur` suffix (GEX D1): the block states its own `currency`, and the
+    platform's guardrail refuses a new currency-suffixed name on exactly this reasoning. The two
+    `*_unlevered_eur` keys keep the engine's historical names so they match the published figure
+    a reader is comparing them with.
+    """
+    base_fci = float(inputs["fci_eur"])
+    if not base_fci > 0:
+        raise ValueError("the base FCI must be positive to price a cost-index band case")
+    if high_fci < base_fci:
+        raise ValueError(f"index_high_fci {high_fci:,.0f} is below this case's FCI "
+                         f"{base_fci:,.0f}: the top of a band is never below its base")
+    out = {"basis": INDEX_BAND_CASE_BASIS, "schedule_basis": INDEX_BAND_SCHEDULE_BASIS,
+           "withheld": INDEX_BAND_WITHHELD, "currency": inputs.get("currency"),
+           "construction_expected": base_fci,
+           "construction_at_index_high": high_fci,
+           "increase": high_fci - base_fci,
+           "increase_pct": (high_fci - base_fci) / base_fci}
+    if high_fci == base_fci:
+        return {**out, "applies": True, "moves_nothing": True,
+                "evaluation_rate": base.get("evaluation_rate"),
+                "reason": ("The band's top equals this case's capital: no line is priced before the "
+                           "cost-base year, so the index moves nothing and the unlevered return is "
+                           "the published one. A line whose real price year is earlier must state it, "
+                           "or this understates the exposure."),
+                "unlevered_irr": base.get("unlevered_irr"),
+                "npv_unlevered_eur": base.get("npv_unlevered_eur"),
+                "payback_years": base.get("payback_years"),
+                "delta_unlevered_irr_bps": 0.0, "delta_npv_unlevered": 0.0}
+    # The whole model again, at the base hurdle, with no nested comparison or shock set.
+    shocked = {k: v for k, v in inputs.items() if k != "index_high_fci"}
+    r = compute_returns(**_shock(shocked, {"capex_factor": high_fci / base_fci}),
+                        _compare=False, _downside=False, _fixed_hurdle=base_hurdle)
+    # The rate the RE-RUN used, never the base's copied across. Under a derived rate the project
+    # hurdle is a WACC over the case's own equity, so a higher FCI would move it -- `_fixed_hurdle`
+    # above prevents that, and this is the assertion that the prevention held. Reporting the base's
+    # rate beside a figure discounted at another one is worse than reporting no rate at all.
+    rate_high = (r.get("evaluation_rate") or {}).get("rate")
+    rate_base = (base.get("evaluation_rate") or {}).get("rate")
+    if rate_high != rate_base:
+        raise ValueError(f"the cost-index band case was discounted at {rate_high} and the published case "
+                         f"at {rate_base}: the two figures would differ for two reasons at once")
+    out["evaluation_rate"] = r["evaluation_rate"]
+    irr_high, irr_base = r["unlevered_irr"], base.get("unlevered_irr")
+    npv_high, npv_base = r["npv_unlevered_eur"], base.get("npv_unlevered_eur")
+    return {**out, "applies": True,
+            "fci_applied": r["fci_eur"],
+            "unlevered_irr": irr_high,
+            "npv_unlevered_eur": npv_high,
+            "payback_years": r["payback_years"],
+            "delta_unlevered_irr_bps": (None if irr_high is None or irr_base is None
+                                        else round((irr_high - irr_base) * 10_000, 1)),
+            "delta_npv_unlevered": (None if npv_high is None or npv_base is None
+                                        else npv_high - npv_base)}
+
+
 def downside_sensitivities(inputs: dict, base_hurdle: dict, base: dict) -> dict:
     rows = []
     for sid, label, change in SENSITIVITY_SET:
@@ -752,6 +860,13 @@ def _provenance(inputs: dict, result: dict, supplied: Optional[dict], scheduled:
     checks.append({"check": "LLCR validated against independent expectations",
                    "outcome": "PASS" if dm.get("llcr_validation", {}).get("status") == "VALIDATED" else "WARN",
                    "detail": LLCR_VALIDATION["against"]})
+    ib = result.get("index_band_case")
+    checks.append({"check": "cost-index band carried into the unlevered return",
+                   "outcome": "PASS" if ib else "NOT_APPLICABLE",
+                   "detail": (f"construction {ib['construction_expected']:,.0f} -> "
+                              f"{ib['construction_at_index_high']:,.0f} "
+                              f"({ib['increase_pct']:+.2%}); levered figures withheld"
+                              if ib else "the caller stated no index_high_fci")})
     tea = supplied.get("tea_case")
     assumptions = supplied.get("assumptions") or []
     return {

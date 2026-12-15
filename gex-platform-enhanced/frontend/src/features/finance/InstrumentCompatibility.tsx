@@ -128,7 +128,7 @@ export function InstrumentCompatibility({ compact = false }: { compact?: boolean
 
   if (loading) {
     return (
-      <div className="p-6 flex items-center justify-center gap-2 text-[var(--text-muted)]">
+      <div className="p-3 flex items-center justify-center gap-2 text-[var(--text-muted)]">
         <RefreshCw className="w-4 h-4 animate-spin" />
         Loading compatibility...
       </div>
@@ -136,7 +136,7 @@ export function InstrumentCompatibility({ compact = false }: { compact?: boolean
   }
 
   if (!data) return (
-    <div className="m-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+    <div className="m-6 border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
       Instrument compatibility unavailable{loadError ? `: ${loadError}` : ''}.
     </div>
   )
@@ -153,14 +153,14 @@ export function InstrumentCompatibility({ compact = false }: { compact?: boolean
     : 0
 
   return (
-    <div className={compact ? 'space-y-3' : 'p-6 space-y-5'}>
+    <div className={compact ? 'space-y-2' : 'mx-auto max-w-6xl space-y-2 px-2 py-2'}>
       {/* ── Header ── */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <h2 className={`font-display font-bold text-[var(--text-primary)] ${compact ? 'text-base' : 'text-xl'}`}>
             Instrument Compatibility
           </h2>
-          <span className="text-xs font-mono px-2 py-0.5 rounded bg-[#0ea5a0]/15 text-[#0ea5a0] font-semibold">
+          <span className="text-xs font-mono px-2 py-0.5 bg-[#0ea5a0]/15 text-[#0ea5a0] font-semibold">
             {data.project_state}
           </span>
         </div>
@@ -171,7 +171,7 @@ export function InstrumentCompatibility({ compact = false }: { compact?: boolean
 
       {/* ── Deal Killer Banner ── */}
       {data.active_killers && data.active_killers.length > 0 && (
-        <div className="rounded-lg border border-red-500/20 bg-red-500/5 px-4 py-3 space-y-2">
+        <div className="border border-red-500/20 bg-red-500/5 px-3 py-2 space-y-2">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-red-500" />
             <span className="text-xs font-semibold text-red-500 uppercase tracking-wider">
@@ -183,7 +183,7 @@ export function InstrumentCompatibility({ compact = false }: { compact?: boolean
           </div>
           {data.active_killers.slice(0, compact ? 2 : undefined).map(dk => (
             <div key={dk.id} className="flex items-start gap-2 pl-6">
-              <span className={`text-2xs font-mono px-1.5 py-0.5 rounded ${dk.severity === 'FATAL' ? 'bg-red-500/10 text-red-500' : 'bg-amber-500/10 text-amber-500'}`}>
+              <span className={`text-2xs font-mono px-1.5 py-0.5 ${dk.severity === 'FATAL' ? 'bg-red-500/10 text-red-500' : 'bg-amber-500/10 text-amber-500'}`}>
                 {dk.severity}
               </span>
               <span className="text-xs text-[var(--text-secondary)] flex-1">{dk.plain_language}</span>
@@ -194,15 +194,15 @@ export function InstrumentCompatibility({ compact = false }: { compact?: boolean
 
       {/* ── Summary strip ── */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-lg border border-green-500/20 bg-green-500/5 px-3 py-2">
+        <div className="border border-green-500/20 bg-green-500/5 px-3 py-2">
           <div className="text-xs text-[var(--text-muted)]">Eligible</div>
-          <div className="text-lg font-bold text-green-500">{data.eligible_count}</div>
+          <div className="text-[13px] font-bold text-green-500">{data.eligible_count}</div>
         </div>
-        <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2">
+        <div className="border border-amber-500/20 bg-amber-500/5 px-3 py-2">
           <div className="text-xs text-[var(--text-muted)]">Ineligible</div>
-          <div className="text-lg font-bold text-amber-500">{data.ineligible_count}</div>
+          <div className="text-[13px] font-bold text-amber-500">{data.ineligible_count}</div>
         </div>
-        <div className="rounded-lg border border-[#0ea5a0]/20 bg-[#0ea5a0]/5 px-3 py-2">
+        <div className="border border-[#0ea5a0]/20 bg-[#0ea5a0]/5 px-3 py-2">
           <div className="text-xs text-[var(--text-muted)]">Project</div>
           <div className="text-sm font-semibold text-[#0ea5a0] truncate">
             {project?.name ?? data.project_id}
@@ -212,7 +212,7 @@ export function InstrumentCompatibility({ compact = false }: { compact?: boolean
 
       {/* ── Price context strip ── */}
       {!compact && data.price_context && (
-        <div className="flex items-center gap-4 text-xs text-[var(--text-muted)] px-1">
+        <div className="flex items-center gap-3 text-xs text-[var(--text-muted)] px-1">
           <span>Forward: <strong className="text-[var(--text-primary)]">{'\u20AC'}{data.price_context.forward_price_eur_t.toLocaleString()}/t</strong></span>
           <span>Financing spread: <strong className="text-amber-500">{'\u20AC'}{data.price_context.financing_spread_eur_t}/t</strong></span>
           <span className="text-[#0ea5a0]">Remedy values show cost reduction per tonne</span>
@@ -228,11 +228,11 @@ export function InstrumentCompatibility({ compact = false }: { compact?: boolean
           const isEsgLinked = familyName === 'ESG-Linked (General Purpose)'
 
           return (
-            <div key={familyName} className="rounded-lg border border-[var(--border)] overflow-hidden">
+            <div key={familyName} className="border border-[var(--border)] overflow-hidden">
               {/* Family header */}
               <button
                 onClick={() => toggleFamily(familyName)}
-                className="w-full flex items-center justify-between px-4 py-2.5 bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] transition-colors text-left"
+                className="w-full flex items-center justify-between px-3 py-1.5 bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] transition-colors text-left"
               >
                 <div className="flex items-center gap-2">
                   <Icon className="w-4 h-4 text-[var(--text-muted)]" />
@@ -256,17 +256,17 @@ export function InstrumentCompatibility({ compact = false }: { compact?: boolean
               </button>
 
               {isOpen && (
-                <div className="px-4 py-3 space-y-3">
+                <div className="px-3 py-2 space-y-2">
                   {/* Callout for Green Bond fork */}
                   {isGreenBond && (
-                    <div className="border-l-4 border-[#0ea5a0] bg-[#0ea5a0]/5 px-3 py-2 rounded-r text-xs text-[var(--text-secondary)]">
+                    <div className="border-l-4 border-[#0ea5a0] bg-[#0ea5a0]/5 px-3 py-2 text-xs text-[var(--text-secondary)]">
                       <span className="font-semibold text-[#0ea5a0]">Use of Proceeds</span> — returns from project revenue. Requires predetermined allocation.
                     </div>
                   )}
 
                   {/* Callout for ESG-Linked fork */}
                   {isEsgLinked && (
-                    <div className="border-l-4 border-purple-500 bg-purple-500/5 px-3 py-2 rounded-r text-xs text-[var(--text-secondary)]">
+                    <div className="border-l-4 border-purple-500 bg-purple-500/5 px-3 py-2 text-xs text-[var(--text-secondary)]">
                       <span className="font-semibold text-purple-500">General Purpose</span> — returns dependent on ESG KPIs. No predetermined use of funds.
                     </div>
                   )}
@@ -321,7 +321,7 @@ export function InstrumentCompatibility({ compact = false }: { compact?: boolean
                           <div className="mt-1 space-y-1">
                             {inst.blocked_by_killers.map(dk => (
                               <div key={dk.id} className="flex items-start gap-1.5 text-xs">
-                                <span className={`shrink-0 font-mono px-1 py-0.5 rounded ${dk.severity === 'FATAL' ? 'bg-red-500/10 text-red-500' : 'bg-amber-500/10 text-amber-500'}`}>
+                                <span className={`shrink-0 font-mono px-1 py-0.5 ${dk.severity === 'FATAL' ? 'bg-red-500/10 text-red-500' : 'bg-amber-500/10 text-amber-500'}`}>
                                   {dk.gate}
                                 </span>
                                 <span className="text-red-400/80">{dk.plain_language}</span>

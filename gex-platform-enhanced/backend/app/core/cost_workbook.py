@@ -1054,7 +1054,12 @@ def compute_result(configuration: dict, catalogue: dict) -> dict:
             equipment=cfg["equipment"], power_price_eur_mwh=cfg["power_price_eur_mwh"],
             water_price_eur_m3=cfg.get("water_price_eur_m3") or 0.0, labour_count=cfg["labour_count"],
             labour_cost_eur_year=cfg["labour_cost_eur_year"], insurance_pct_capex=0.0,
-            contingency_pct=cfg["contingency_pct"], target_market_price_eur_t=cfg.get("target_market_price_eur_t") or 0,
+            contingency_pct=cfg["contingency_pct"],
+            # Pass it through, `or 0` removed: a stated 0 and an unstated price were the
+            # same value here, and 0 makes the gap the whole levelised cost. This caller
+            # reads only the equipment lines, so nothing here changes -- but the next one
+            # to read the gap would have inherited the lie.
+            target_market_price_eur_t=cfg.get("target_market_price_eur_t"),
             wacc_pct=cfg["wacc_pct"], project_life_years=cfg["project_life_years"],
             capacity_factor=cfg["capacity_factor"]))
         for l in b.equipment_lines:

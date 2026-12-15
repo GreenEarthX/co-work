@@ -514,3 +514,30 @@ def test_a_eur_project_capex_is_not_compared_with_a_usd_chain():
     c = next(c for c in out["checks"] if c["check"] == "Project record CAPEX vs reviewed TEA CAPEX")
     assert c["result"] == "REPORTED" and "difference" not in c
     assert c["detail"] == "Not compared: the project record states CapEx in EUR, this chain is in USD."
+
+
+# ── OSBL with a whole-plant total and a boundary that excludes a scope (Hydreen Punjab 1, 10 Dec 2026) ──
+
+def _whole_plant(boundary: dict) -> dict:
+    return {"version_number": 2, "configuration": {"plant_boundary": {k: {"value": v} for k, v in boundary.items()}},
+            "result": {"equipment_lines": [{"equipment_id": "HYD-01", "kind": "AGGREGATE", "scope": "WHOLE_PLANT",
+                                            "installed_cost_eur": 7.72e7}]}}
+
+
+@pytest.mark.parametrize("power", ["EXCLUDED", "NOT_APPLICABLE"])
+def test_a_whole_plant_total_with_a_scope_outside_the_boundary_adds_no_osbl_factor(power):
+    rule = cc.osbl_rule(_whole_plant({"scope.power_infrastructure": power, "scope.site_civil": "INCLUDED",
+                                      "scope.storage_logistics": "INCLUDED"}))
+    assert rule["factor"] == 0.0
+    assert "site civil, storage logistics INCLUDED" in rule["basis"] and "power infrastructure outside" in rule["basis"]
+
+
+@pytest.mark.parametrize("answer", ["UNKNOWN", None])
+def test_an_open_scope_keeps_openpyteas_default(answer):
+    b = {"scope.power_infrastructure": "INCLUDED", "scope.site_civil": answer, "scope.storage_logistics": "INCLUDED"}
+    assert cc.osbl_rule(_whole_plant({k: v for k, v in b.items() if v is not None})) is None
+
+
+def test_all_three_included_still_reads_as_inside_the_total():
+    rule = cc.osbl_rule(_whole_plant({k: "INCLUDED" for k in cc.OSBL_BOUNDARY_SCOPES}))
+    assert rule["factor"] == 0.0 and "outside" not in rule["basis"]

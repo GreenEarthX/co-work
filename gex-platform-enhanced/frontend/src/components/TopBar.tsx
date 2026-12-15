@@ -244,7 +244,8 @@ export function TopBar() {
               <span className="px-2 py-1.5 font-mono text-[10px] tracking-wide" style={{ color: "rgba(255,255,255,0.5)" }}>GEX</span>
               {([["/gex-console", "Console", "GEX staff console"],
                  ["/gex-console/gabillon", "Gabillon", "Gabillon parameters (PF engine) and CEPCI forward rows"],
-                 ["/gex-console/tea-parameters", "TEA parameters", "Cost correlations, equipment train and TEA reference values"]] as const)
+                 ["/gex-console/tea-parameters", "TEA parameters", "Cost correlations, equipment train and TEA reference values"],
+                 ["/gex-console/cost-indices", "Cost indices", "The cost index record, its calibrated forward curve against the rows in force, the estimation window and the calibration workbench"]] as const)
                 .map(([to, text, title]) => (
                   <button key={to} type="button" onClick={() => navigate(to)} title={title}
                     className="border-l px-2 py-1.5 transition-colors hover:bg-white/10"

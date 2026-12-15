@@ -41,4 +41,4 @@ export const unitLabel = (ccy: Currency, per?: string) => (per ? `${ccy}/${per}`
 export const millionsLabel = (ccy: Currency) => `M ${ccy}`
 
 /** Currencies a market price may be stated in (the backend takes any ISO code; these are the ones offered). */
-export const MARKET_CURRENCIES: Currency[] = ['USD', 'EUR']
+export const MARKET_CURRENCIES: Currency[] = ['USD', 'EUR', 'INR']

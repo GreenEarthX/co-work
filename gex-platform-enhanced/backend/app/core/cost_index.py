@@ -20,6 +20,8 @@ index is part of the figure). Writes are PLATFORM_ADMIN — GEX curation.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Any, Iterable
 
 KINDS = ("PUBLISHED", "DERIVED")
@@ -115,6 +117,46 @@ def published_series(conn, code: str, **kw) -> list[dict[str, Any]]:
     return annual_series(conn, code, kinds=("PUBLISHED",), **kw)
 
 
+def accepted_years(conn, code: str) -> dict[int, str]:
+    """Years whose DERIVED level a person has accepted: year -> the approving row's ref_id.
+
+    The acceptance is an approved `index_level_<CODE>_<YEAR>` reference row whose value equals
+    the level in force (`reference_registry._check_index_level` enforces that at proposal).
+    Unreadable registry -> {} and the caller withholds every derived year, which is the same
+    answer it gave before acceptances existed. None of this makes a level published.
+    """
+    from app.core.reference_catalog import parse_index_level
+    rows = conn.execute(
+        "SELECT parameter_key, ref_id, value_base FROM reference_parameter "
+        "WHERE state = 'approved' AND parameter_key LIKE ?", (f"index_level_{code}_%",)).fetchall()
+    out: dict[int, str] = {}
+    for r in rows:
+        parsed = parse_index_level(r["parameter_key"])
+        # The PARSE decides whose rows these are: a prefix LIKE also matches a sibling index whose
+        # code begins with this one's, and that index's acceptances are not this index's.
+        if parsed and parsed[0] == code:
+            out[int(parsed[1])] = str(r["ref_id"])
+    return out
+
+
+def priced_series(conn, code: str, *, accepted: dict[int, str] | None = None,
+                  **kw) -> list[dict[str, Any]]:
+    """The series a deflator may price with: every PUBLISHED level, plus the DERIVED levels a
+    person has accepted (JML, 4 Dec 2026).
+
+    An accepted year carries `accepted_ref` beside its unchanged `kind` of DERIVED, so a run that
+    prices on it records that it did. Nothing here relabels a derived level as published.
+    """
+    accepted = {} if accepted is None else accepted
+    out = []
+    for row in annual_series(conn, code, kinds=("PUBLISHED", "DERIVED"), **kw):
+        if row["kind"] == "PUBLISHED":
+            out.append(row)
+        elif row["year"] in accepted:
+            out.append({**row, "accepted_ref": accepted[row["year"]]})
+    return out
+
+
 def record(conn, obs: dict[str, Any], *, actor: str) -> dict[str, Any]:
     """Record one observation. The database enforces the period/frequency and revision rules."""
     code = obs.get("index_code")
@@ -132,3 +174,16 @@ def record(conn, obs: dict[str, Any], *, actor: str) -> dict[str, Any]:
         (code, obs["period"], obs["value"], kind, obs["source"], obs.get("published_at"),
          obs.get("revision_of"), obs.get("note"), actor)).fetchall()
     return {"obs_id": rows[0]["obs_id"]}
+
+
+def series_sha256(points: Iterable[dict[str, Any]]) -> str:
+    """The hash of a series as the PF engine hashes the one it fits.
+
+    MIRRORS `pf_engine/pricing/gabillon/history.series_sha256` byte for byte: sorted by year,
+    each value through json at full double precision, no whitespace, no rounding. It is here so a
+    caller that DERIVES a series -- a real-terms series, divided by a deflator -- can hash what it
+    is about to send and check the engine hashed the same thing (migration 138, R4). If the two
+    ever disagree, the engine is authoritative: it hashes what it actually fitted.
+    """
+    pairs = [[int(p["year"]), float(p["value"])] for p in sorted(points, key=lambda p: p["year"])]
+    return hashlib.sha256(json.dumps(pairs, separators=(",", ":")).encode()).hexdigest()

@@ -20,7 +20,7 @@ interface Delegate { entitlement_id: string; user_id: string; granted_by: string
   expires_at: string | null; revoked_at: string | null; reason: string | null; status: string }
 interface Listing { delegates: Delegate[]; can_manage: boolean; people: Record<string, unknown>; rights: string }
 
-const button = 'rounded border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)] disabled:opacity-40'
+const button = 'border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)] disabled:opacity-40'
 
 export function TechnicalDelegatesPanel({ projectId }: { projectId: string }) {
   const qc = useQueryClient()
@@ -42,7 +42,7 @@ export function TechnicalDelegatesPanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div data-testid="technical-delegates" className="rounded border border-[var(--border)] p-3 text-xs space-y-2">
+    <div data-testid="technical-delegates" className="border border-[var(--border)] p-3 text-xs space-y-2">
       <div className="font-semibold">Technical delegates</div>
       <div className="text-[var(--text-muted)]">{rights}</div>
       {active.length === 0 ? <div>No outside engineer holds technical edit rights.</div> : (
@@ -60,10 +60,10 @@ export function TechnicalDelegatesPanel({ projectId }: { projectId: string }) {
       {can_manage && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col">Engineer's user id
-            <input aria-label="Engineer's user id" className="rounded border px-1 py-0.5" value={userId}
+            <input aria-label="Engineer's user id" className="border px-1 py-0.5" value={userId}
               onChange={e => setUserId(e.target.value)} /></label>
           <label className="flex flex-col">Reason
-            <input aria-label="Reason" className="rounded border px-1 py-0.5" value={reason}
+            <input aria-label="Reason" className="border px-1 py-0.5" value={reason}
               onChange={e => setReason(e.target.value)} /></label>
           <button type="button" className={button} disabled={busy || !userId.trim()}
             onClick={() => act(() => call(`/api/v1/calculation-chain/${P}/technical-delegates`, { method: 'POST',

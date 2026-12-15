@@ -59,9 +59,10 @@ router = APIRouter()
 
 TEA_ENGINE_URL = os.getenv("TEA_ENGINE_URL", "http://localhost:8002")
 ENGINE_TIMEOUT = 30.0
-# Currencies GEX can convert OpenPyTEA's USD costs into — must match the benchmark
-# table in tea_engine.integrity.USD_TO_BASE.
-SUPPORTED_CURRENCIES = {"EUR", "USD"}
+# Currencies a project may be priced in = the engine's USD_TO_BASE (converted from OpenPyTEA's USD costs) plus its
+# QUOTE_ONLY_CURRENCIES (priced from the plant's own quoted lines only, nothing converted: INR, JML 10 Dec 2026).
+# The backend does not import the engine, so this is a literal; test_tea_inr pins it to the engine's two tables.
+SUPPORTED_CURRENCIES = {"EUR", "USD", "INR"}
 
 # Subset of the 9-state ClaimState machine this table uses, with legal forward
 # transitions (mirrors efuel_truth_stack.enums.CLAIM_STATE_TRANSITIONS).
@@ -549,6 +550,25 @@ def _tea_payload(project_id: str, body: "ComputeRequest") -> dict:
     }
 
 
+# The engine's `CepciForward` model is `extra="forbid"`, so the payload must carry exactly
+# these fields. R1 (3 Dec 2026) added `parameter_key`, `index_code` and `period` to
+# `approved_index_forward` for the platform's own use and they went straight through to the
+# engine, which answered 422 for every run needing a forward -- i.e. every run, since the
+# 2026 cost base has no published observation. Trim HERE rather than drop the fields: the
+# platform wants them, the engine's contract does not have them.
+_ENGINE_FORWARD_FIELDS = ("value", "low", "high", "ref_id", "basis")
+
+
+def _engine_forward(row: dict) -> dict:
+    """One forward row as the engine's `CepciForward` accepts it.
+
+    Nothing is renamed or recomputed, so this restores the pre-R1 payload exactly and no
+    stored `cost_basis_hash` moves -- a run carrying the wider shape was never stored,
+    because the engine refused it.
+    """
+    return {k: row[k] for k in _ENGINE_FORWARD_FIELDS if row.get(k) is not None}
+
+
 def _cost_base(body: "ComputeRequest") -> dict:
     """The run's cost base and the approved Gabillon forward rows it needs (JML, 20 Nov 2026):
     the cost base year and any quote's price year with a cepci_forward_<year> catalogue key.
@@ -556,8 +576,9 @@ def _cost_base(body: "ComputeRequest") -> dict:
     year with no approved row is simply not sent; the engine then refuses and names it."""
     year = int(settings.TEA_COST_BASE_YEAR)
     years = {year} | {e.get("cost_year") for e in ((body.quote_plant or {}).get("equipment") or [])}
+    fwd = {y: _engine_forward(r) for y, r in approved_cepci_forward(years).items()}
     return {"cost_base_year": year,
-            **({"cepci_forward": f} if (f := approved_cepci_forward(years)) else {}),
+            **({"cepci_forward": fwd} if fwd else {}),
             **_cost_index_history()}
 
 
@@ -572,13 +593,18 @@ def _cost_index_history(index_code: str = "CEPCI") -> dict:
     observation is recorded, and sending a subset would make the hash depend on which lines a
     run happens to carry.
 
-    PUBLISHED levels only. A DERIVED level -- one GEX computed from a publisher-reported rate of
-    change -- is history, but it is neither published nor approved, and the engine's rule for such
-    a year is to refuse and name the row to approve. Sending it would let it price a cost base
-    silently, which is the rule inverted. It is visible on the staff console and it may be
-    approved as an `index_forward_<CODE>_<PERIOD>` row; it does not reach the deflator. The
-    engine accepts a DERIVED observation and labels it, so the day a level is confirmed and the
-    row becomes PUBLISHED, nothing here has to change.
+    PUBLISHED levels, plus a DERIVED level a person has ACCEPTED (JML, 4 Dec 2026). A DERIVED
+    level -- one GEX computed from a publisher-reported rate of change -- is history, but nobody
+    published it, so by default it does not reach the deflator and the engine refuses its year by
+    name. What lifts that is not a code change: it is an approved `index_level_<CODE>_<YEAR>` row,
+    whose value must equal the level in the record. The year then travels with its kind unchanged
+    -- DERIVED, and `accepted_ref` naming the row -- so the run records that it priced on an
+    accepted derived level rather than on a publication. The engine labels it (it never relabels
+    a derived level as published), so the day the publisher prints the level and the observation
+    becomes PUBLISHED, nothing here has to change.
+
+    An unreadable registry yields no acceptances, so every derived year is withheld: the answer
+    this gave before acceptances existed.
 
     Unreadable -> nothing is sent and the engine prices with its own series, as before. That is
     the fallback, and the run says which it used (`escalation.history.basis`).
@@ -588,7 +614,8 @@ def _cost_index_history(index_code: str = "CEPCI") -> dict:
         from app.core.db_backend import fuelref_connection
         conn = fuelref_connection(company_id="PLATFORM_ADMIN")
         try:
-            rows = ci.published_series(conn, index_code)
+            rows = ci.priced_series(conn, index_code,
+                                    accepted=ci.accepted_years(conn, index_code))
         finally:
             conn.close()
     except Exception as exc:                                     # pragma: no cover - fail open
@@ -601,8 +628,65 @@ def _cost_index_history(index_code: str = "CEPCI") -> dict:
             "cost_index_history": {
                 str(r["year"]): {"value": float(r["value"]), "kind": r["kind"],
                                  "source": r["source"], "obs_id": str(r["obs_id"]),
-                                 **({"note": r["note"]} if r.get("note") else {})}
+                                 **({"note": r["note"]} if r.get("note") else {}),
+                                 **({"accepted_ref": r["accepted_ref"]}
+                                    if r.get("accepted_ref") else {})}
                 for r in rows}}
+
+
+def index_record_basis(result: dict) -> Optional[str]:
+    """Which CEPCI series this compute actually priced with: RECORD, ENGINE_SERIES, or None.
+
+    None means the engine reported no escalation record at all, which is not the same claim as
+    ENGINE_SERIES and must not be read as one.
+    """
+    esc = ((result or {}).get("breakdown") or {}).get("escalation") or (result or {}).get("escalation")
+    basis = ((esc or {}).get("history") or {}).get("basis")
+    return str(basis) if basis else None
+
+
+def _require_the_index_record(result: dict) -> None:
+    """A GOVERNED run prices on the one CEPCI dataset, or it does not happen.
+
+    ONE CEPCI DATASET (JML, 9 December 2026). GEX keeps one CEPCI history, the record, whose
+    provenance is published per span. openpytea ships a second one -- `data/cepci_values.csv`,
+    35 points, cited to a university training page -- and that file cannot be deleted: it lives
+    in site-packages, pip restores it, and `equipment.py` reads it at import. What CAN be done
+    is stop it pricing anything that is relied on, and that is this check.
+
+    Only a CHAIN run (`link` is set) is gated. That is the governed path: it produces the
+    `cost_basis_hash` a reviewer and a lender read, it feeds a financing case and published
+    returns, and it is the one whose figures are cited. Quote mode, the engine's own tests and
+    an unlinked exploratory compute still price with whatever series reaches them and still say
+    which, as before -- gating those would refuse runs that nothing downstream relies on.
+
+    Fail-closed on purpose, and this is the hole it closes: the bridge falls open by design when
+    it cannot read the registry, and on 3 December an unexported `DATABASE_URL` sent it to the
+    wrong PostgreSQL on :5432, after which the run priced on openpytea's series and said so in a
+    field nothing read. The basis was recorded; nothing gated on it. Now something does.
+    """
+    from fastapi import HTTPException
+    basis = index_record_basis(result)
+    if basis == "RECORD":
+        return
+    detail = {
+        "code": "COST_INDEX_RECORD_REQUIRED",
+        "basis": basis,
+        "reason": (
+            "This run did not price on the GEX cost index record, so it is not recorded. GEX "
+            "keeps one CEPCI history with published provenance (cost_index_observation, from "
+            "backend/data/reference/cepci_annual.csv) and a governed run prices on that one or "
+            "on none. "
+            + ("The engine reported no escalation record at all, so which series it used is not "
+               "established." if basis is None else
+               "The engine reports basis ENGINE_SERIES: it priced with the table that ships "
+               "inside openpytea, a second CEPCI dataset of 35 points cited to a training page.")),
+        "likely_cause": (
+            "The platform could not read cost_index_observation and fell open. Check that "
+            "DATABASE_URL is EXPORTED (not merely present in .env) and points at the GEX "
+            "database on :55432, then check the warning logged as 'cost index ... not read'."),
+    }
+    raise HTTPException(status_code=409, detail=detail)
 
 
 def approved_index_forward(index_code: str, periods: set) -> dict:
@@ -699,6 +783,8 @@ async def run_compute(project_id: str, request: Request, body: ComputeRequest, d
     fx_override = _fx_override_gate(request, body)      # increment 3: CFO authority + reason
     tea_payload = _tea_payload(project_id, body)        # increment 2: currency resolution
     result = await _call_tea("/compute", tea_payload, auth)
+    if link:
+        _require_the_index_record(result)   # one CEPCI dataset (JML, 9 Dec 2026)
     analysis = await _analysis(tea_payload, auth, result, link) if link else None
     ps = result["plant_summary"]
     # G1/G2 propagation: carry the TEA integrity verdict onto the base case so an

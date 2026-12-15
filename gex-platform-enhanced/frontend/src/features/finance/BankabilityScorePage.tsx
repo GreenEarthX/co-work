@@ -32,9 +32,9 @@ export default function BankabilityScorePage() {
   const { data: readout, isLoading, isError, error, refetch, isFetching } = useEngineReadout(project?.id)
 
   return (
-    <div className="space-y-4 max-w-5xl mx-auto">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
       <div>
-        <h1 className="text-lg font-bold text-[var(--text-primary)]">State &amp; Blockers</h1>
+        <h1 className="text-[13px] font-bold text-[var(--text-primary)]">State &amp; Blockers</h1>
         {project && <p className="text-xs text-[var(--text-muted)] mt-0.5">{project.name}</p>}
       </div>
 
@@ -59,7 +59,7 @@ export default function BankabilityScorePage() {
           <button
             onClick={() => refetch()}
             disabled={isFetching}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-muted)]"
+            className="mt-3 inline-flex items-center gap-1.5 border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-muted)]"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} /> Retry
           </button>
@@ -84,7 +84,7 @@ function Readout({ readout }: { readout: EngineReadout }) {
       <Panel>
         <DeclaredVsEvidenced readout={readout} />
         {readout.regression && (
-          <p className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-800/40 dark:bg-red-900/15 dark:text-red-300">
+          <p className="mt-3 flex items-start gap-2 border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-800/40 dark:bg-red-900/15 dark:text-red-300">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>
               State fell from {stateLabel(readout.regression.from_state)} to{' '}
@@ -113,7 +113,7 @@ function Readout({ readout }: { readout: EngineReadout }) {
               {blocking.map(gate => {
                 const killers = openDealKillers(gate)
                 return (
-                  <li key={gate.gate_id} className="py-2.5">
+                  <li key={gate.gate_id} className="py-1.5">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="text-sm font-semibold text-[var(--text-primary)]">
                         {gateName(readout, gate.gate_id)}
@@ -135,7 +135,7 @@ function Readout({ readout }: { readout: EngineReadout }) {
                 )
               })}
               {shortfalls.map(s => (
-                <li key={`${s.gate}-${s.kind}-${s.message}`} className="py-2.5 text-xs text-red-700 dark:text-red-400">
+                <li key={`${s.gate}-${s.kind}-${s.message}`} className="py-1.5 text-xs text-red-700 dark:text-red-400">
                   {s.gate ? `${gateShortId(s.gate)} · ` : ''}{s.message}
                 </li>
               ))}
@@ -187,7 +187,7 @@ function Readout({ readout }: { readout: EngineReadout }) {
 
 function LevelRow({ name, level }: { name: string; level?: EngineLevel }) {
   return (
-    <div className="rounded-lg border border-[var(--border)] px-3 py-2">
+    <div className="border border-[var(--border)] px-3 py-2">
       <div className="text-xs text-[var(--text-muted)]">{name}</div>
       <div className="text-sm font-bold text-[var(--text-primary)]">{level?.level ?? 'not reported'}</div>
       {level?.reasons?.[0] && <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{level.reasons[0]}</p>}
@@ -197,7 +197,7 @@ function LevelRow({ name, level }: { name: string; level?: EngineLevel }) {
 
 function Panel({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4">
+    <section className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
       {title && <h2 className="mb-2 text-sm font-bold text-[var(--text-primary)]">{title}</h2>}
       {children}
     </section>

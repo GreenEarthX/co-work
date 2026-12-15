@@ -84,9 +84,9 @@ export function ReviewersPanel({ projectId }: { projectId: string }) {
   const canSubmit = form.user_id.trim() && form.role && form.instructed_by.trim() && doc && !busy;
 
   return (
-    <section className="mt-6 rounded-lg border border-slate-200 bg-white p-4" aria-label="Who verifies">
-      <h2 className="text-sm font-semibold text-slate-900">Who verifies</h2>
-      <p className="mt-1 text-xs text-slate-600">
+    <section className="border border-slate-200 bg-white px-2 py-1.5" aria-label="Who verifies">
+      <h2 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-900">Who verifies</h2>
+      <p className="mt-0.5 text-xs text-slate-600">
         Evidence counts only when an independent reviewer appointed to the project verifies it: never the
         submitter, its company, the project owner, or GEX.
       </p>
@@ -95,7 +95,7 @@ export function ReviewersPanel({ projectId }: { projectId: string }) {
       {notice && <p className="mt-2 text-xs text-green-700">{notice}</p>}
 
       {data && reviewers.length === 0 && (
-        <p className="mt-3 rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
+        <p className="mt-3 border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
           No reviewer is appointed yet, so no evidence on this project can be verified. GEX appoints reviewers on
           the instruction of any party (a lender, grant body, investor, insurer, or the owner itself, which is then shown).
         </p>
@@ -125,7 +125,7 @@ export function ReviewersPanel({ projectId }: { projectId: string }) {
                 {data?.can_appoint && (
                   <td className="py-1 text-right">
                     <button onClick={() => revoke(r.user_id, r.role)}
-                      className="rounded border border-red-300 px-2 py-0.5 text-red-700 hover:bg-red-50">
+                      className="border border-red-300 px-2 py-0.5 text-red-700 hover:bg-red-50">
                       Revoke
                     </button>
                   </td>
@@ -137,16 +137,16 @@ export function ReviewersPanel({ projectId }: { projectId: string }) {
       )}
 
       {data?.can_appoint && (
-        <div className="mt-4 rounded border border-slate-200 bg-slate-50 p-3">
+        <div className="mt-2 border border-slate-200 bg-slate-50 p-3">
           <div className="text-xs font-semibold text-slate-800">Appoint a reviewer (GEX staff)</div>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <label className="text-xs text-slate-700">Account id
               <input value={form.user_id} onChange={e => setForm({ ...form, user_id: e.target.value })}
-                className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1" placeholder="e.g. anna_ie_firm_com" />
+                className="mt-0.5 w-full border border-slate-300 px-2 py-1" placeholder="e.g. anna_ie_firm_com" />
             </label>
             <label className="text-xs text-slate-700">Role
               <select value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}
-                className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1">
+                className="mt-0.5 w-full border border-slate-300 px-2 py-1">
                 <option value="">Choose…</option>
                 {Object.entries(data.roles).map(([role, gates]) => (
                   <option key={role} value={role}>{ROLE_LABEL[role] || role} — {gates.join(", ")}</option>
@@ -155,7 +155,7 @@ export function ReviewersPanel({ projectId }: { projectId: string }) {
             </label>
             <label className="text-xs text-slate-700">Instructed by
               <input value={form.instructed_by} onChange={e => setForm({ ...form, instructed_by: e.target.value })}
-                className="mt-0.5 w-full rounded border border-slate-300 px-2 py-1"
+                className="mt-0.5 w-full border border-slate-300 px-2 py-1"
                 placeholder="The lender, insurer, certifier, investor, or the owner" />
             </label>
             <label className="text-xs text-slate-700">Instruction document
@@ -169,7 +169,7 @@ export function ReviewersPanel({ projectId }: { projectId: string }) {
             be registered and offer the role; no GEX account can be appointed.
           </p>
           <button onClick={appoint} disabled={!canSubmit}
-            className={`mt-2 rounded px-3 py-1 text-xs font-semibold ${canSubmit
+            className={`mt-2 px-3 py-1 text-xs font-semibold ${canSubmit
               ? "bg-slate-950 text-white hover:bg-slate-800" : "cursor-not-allowed bg-slate-200 text-slate-400"}`}>
             {busy ? "Appointing…" : "Appoint"}
           </button>

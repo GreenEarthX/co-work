@@ -361,6 +361,7 @@ def _apply_history(req, CEPCI_DF) -> tuple[dict[int, dict], list[int]]:
                     added.append(y)
             mine[y] = {"kind": o.kind, "source": o.source, "obs_id": getattr(o, "obs_id", None),
                        "note": getattr(o, "note", None),
+                       "accepted_ref": getattr(o, "accepted_ref", None),
                        "restated_from": (prior if prior is not None and prior != value else None)}
     except Exception:
         _undo_history(CEPCI_DF, mine, added)
@@ -385,25 +386,31 @@ def history_record(req) -> dict:
     sent = history_sent(req)
     if not sent:
         return {"basis": "ENGINE_SERIES",
-                "note": ("No index record was sent: priced with the series openpytea ships plus "
-                         "cepci_extension's years. The platform's cost_index_observation is the "
-                         "authority; a run that carries it says so here.")}
+                "note": ("No index record was sent: priced with the series that ships inside "
+                         "openpytea, which is a SECOND CEPCI dataset (35 points, cited to a "
+                         "training page). cepci_extension supplies nothing: GEX keeps ONE "
+                         "CEPCI history and it is cost_index_observation. A governed chain "
+                         "run is refused on this basis (COST_INDEX_RECORD_REQUIRED).")}
     restated = [{"year": y, "from": r["restated_from"], "to": float(sent[y].value),
                  "kind": r["kind"], "obs_id": r.get("obs_id")}
                 for y, r in sorted(_RECORDED.items())
                 if y in sent and r.get("restated_from") is not None]
     derived = sorted(y for y, o in sent.items() if o.kind == "DERIVED")
+    accepted = [{"year": y, "accepted_ref": getattr(sent[y], "accepted_ref", None)}
+                for y in derived if getattr(sent[y], "accepted_ref", None)]
     return {
         "basis": "RECORD",
         "index_code": getattr(req, "cost_index_code", None) or "CEPCI",
         "years": [min(sent), max(sent)],
         "observations": len(sent),
         "derived_years": derived,
+        "accepted_derived": accepted,
         "restated": restated,
         "note": ("Priced with the platform's governed index record (cost_index_observation). A "
                  "DERIVED year is a level GEX derived from a published change, not a published "
-                 "level, and is labelled DERIVED wherever it appears. A restatement moves "
-                 "cost_basis_hash by design."),
+                 "level, and is labelled DERIVED wherever it appears -- a year sent at all "
+                 "carries the approved index_level_<CODE>_<YEAR> row that accepted it, and is "
+                 "listed under accepted_derived. A restatement moves cost_basis_hash by design."),
     }
 
 

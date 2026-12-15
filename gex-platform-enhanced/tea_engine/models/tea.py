@@ -132,6 +132,11 @@ class IndexObservation(BaseModel):
     source: str = Field(min_length=1)
     obs_id: Optional[str] = None           # the cost_index_observation row
     note:   Optional[str] = None           # required by the record for a DERIVED level
+    # A DERIVED level the platform's own record says a person accepted (4 Dec 2026): the ref_id
+    # of the approved `index_level_<CODE>_<YEAR>` row. It does NOT make the level published --
+    # `kind` stays DERIVED and this engine never relabels it -- it is why a derived year was sent
+    # at all, carried so the run records the authority it priced on.
+    accepted_ref: Optional[str] = None
 
 
 class OnSiteSupply(BaseModel):

@@ -3,6 +3,7 @@
  * each vetting step to its own endpoint, and is in the menu of GEX staff only.
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { GexStaffConsolePage, ReferenceApprovalsPanel } from '../GexStaffConsolePage'
@@ -50,7 +51,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('GEX staff console', () => {
   it('refuses activation by the admin who made the call, and before vetting is on file', async () => {
     stub()
-    render(<GexStaffConsolePage />)
+    render(<MemoryRouter><GexStaffConsolePage /></MemoryRouter>)
     await waitFor(() => expect(screen.getByText('Called By Me')).toBeInTheDocument())
 
     const mine = within(row('Called By Me')).getByRole('button', { name: 'Activate' })
@@ -64,7 +65,7 @@ describe('GEX staff console', () => {
 
   it('posts the verification call to its own endpoint', async () => {
     const calls = stub()
-    render(<GexStaffConsolePage />)
+    render(<MemoryRouter><GexStaffConsolePage /></MemoryRouter>)
     await waitFor(() => expect(screen.getByText('Fresh Applicant')).toBeInTheDocument())
 
     fireEvent.click(within(row('Fresh Applicant')).getByRole('button', { name: 'Record call' }))
@@ -88,14 +89,25 @@ describe('GEX staff console', () => {
 
   it('shows the onboarding steps from the server', async () => {
     stub()
-    render(<GexStaffConsolePage />)
+    render(<MemoryRouter><GexStaffConsolePage /></MemoryRouter>)
     await waitFor(() => expect(screen.getByTestId('step-register')).toHaveTextContent('No account registered for this company yet'))
     expect(screen.getByTestId('step-tenant')).toHaveTextContent('Company registered')
   })
 
+  // 7 Dec 2026: this page linked to nothing, so the cost index record — where an estimation
+  // window is withdrawn — could only be reached by typing its URL.
+  it('links to the other staff screens, the cost index record among them', async () => {
+    stub()
+    render(<MemoryRouter><GexStaffConsolePage /></MemoryRouter>)
+    const links = await screen.findByTestId('gex-console-links')
+    expect(within(links).getByText('Cost indices')).toHaveAttribute('href', '/gex-console/cost-indices')
+    expect(within(links).getByText('Gabillon parameters')).toHaveAttribute('href', '/gex-console/gabillon')
+    expect(within(links).getByText('TEA parameters')).toHaveAttribute('href', '/gex-console/tea-parameters')
+  })
+
   it("says the server's refusal rather than showing an empty console", async () => {
     stub({ '/api/v1/gex-console/summary': { status: 403, body: { detail: { code: 'GEX_STAFF_ONLY', message: 'The GEX staff console is for GEX platform administrators.' } } } })
-    render(<GexStaffConsolePage />)
+    render(<MemoryRouter><GexStaffConsolePage /></MemoryRouter>)
     await waitFor(() => expect(screen.getByText('The GEX staff console is for GEX platform administrators.')).toBeInTheDocument())
   })
 })
@@ -115,7 +127,7 @@ describe('Ledger anchor on the staff console', () => {
       by_status: { PENDING: { count: 4, without_pseudo_id: 0, oldest: null }, FAILED: { count: 1, without_pseudo_id: 0, oldest: null } },
       failed: [{ event_hash: 'ab'.repeat(32), event_type: 'CONFIRMED', attempts: 8, last_error: 'AnchorUnavailable: down', created_at: null }],
     } } })
-    render(<GexStaffConsolePage />)
+    render(<MemoryRouter><GexStaffConsolePage /></MemoryRouter>)
     await waitFor(() => expect(screen.getByTestId('anchor-PENDING')).toHaveTextContent('4'))
     const panel = screen.getByTestId('ledger-anchor')
     expect(within(panel).getByText(/Off \(LEDGER_ANCHOR_BACKEND = none\)/)).toBeInTheDocument()
@@ -129,13 +141,13 @@ describe('Ledger anchor on the staff console', () => {
       backend: 'hedera_testnet', worker_running: false, worker_refused: ['HEDERA_TOPIC_ID is not set'],
       last_run_at: null, last_error: null, by_status: {}, failed: [],
     } } })
-    render(<GexStaffConsolePage />)
+    render(<MemoryRouter><GexStaffConsolePage /></MemoryRouter>)
     await waitFor(() => expect(screen.getByText(/NOT running: HEDERA_TOPIC_ID is not set/)).toBeInTheDocument())
   })
 
   it('shows a read failure, never zeros', async () => {
     stub({ '/api/v1/gex-console/ledger-anchor': { status: 503, body: { detail: { code: 'STORE_UNREADABLE', message: 'down' } } } })
-    render(<GexStaffConsolePage />)
+    render(<MemoryRouter><GexStaffConsolePage /></MemoryRouter>)
     await waitFor(() => expect(screen.getByText(/The outbox could not be read/)).toBeInTheDocument())
     expect(screen.queryByTestId('anchor-PENDING')).toBeNull()
   })

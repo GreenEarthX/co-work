@@ -149,3 +149,59 @@ def test_the_csv_route_serves_the_file_byte_for_byte(console):
     assert r.headers["content-type"].startswith("text/csv")
     assert hist.PATH.name in r.headers["content-disposition"]
     assert r.headers["cache-control"] == "no-store"
+
+
+# ── JML's provenance decision of 8 Dec 2026 ───────────────────────────────────
+
+def test_the_history_names_its_three_upstream_sources_and_not_the_publisher():
+    """Decision 3: one collapsed attribution replaced by the spans that actually apply.
+
+    Until 8 Dec every row said "JML 2026-12-03", which hid that three different upstream
+    sources supplied the levels and that none of them is the PUBLISHER -- the CEPCI is
+    published by Chemical Engineering. That matters for licence (the same reason the European
+    components came from Eurostat and not the PCD) and for how much weight a reader gives a
+    level. Taken from the v0.2 calibration package's own history_snapshot.
+    """
+    rows = {r["year"]: r for r in hist.read()["rows"]}
+    spans = {(1963, 2000): "vatavuk", (2001, 2010): "dtu", (2011, 2023): "towering skills"}
+    for (lo, hi), needle in spans.items():
+        for y in range(lo, hi + 1):
+            s = rows[y]["source"].lower()
+            assert needle in s, f"{y}: source is {rows[y]['source']!r}, expected {needle}"
+            assert "not the publisher" in s or "not a publication" in s, \
+                f"{y}: {needle} is presented as the publisher of the index"
+    # 2024 is the last PUBLISHED level and the anchor of the TEA deflator. The v0.2 package
+    # labels it "Await official value"; GEX does not accept that.
+    assert rows[2024]["kind"] == "PUBLISHED"
+    assert hist.read()["last_published_year"] == 2024
+    assert "last published" in rows[2024]["note"].lower() + rows[2024]["source"].lower()
+    # 2025 stays DERIVED. Accepting a derived level for pricing is a reference row, not a
+    # relabelling: its kind must not move.
+    assert rows[2025]["kind"] == "DERIVED"
+    assert hist.PUBLISHER.startswith("Chemical Engineering")
+
+
+def test_the_drift_reconciliation_reports_a_source_difference_as_its_own_thing():
+    """The levels can agree while the claim about where they came from does not.
+
+    `_cepci_drift` compared value and kind only, so the provenance correction above would have
+    diverged from the recorded `cost_index_observation` rows in SILENCE: the table is
+    append-only and the loader skips a period it already holds, so neither a reload nor the
+    console would have shown it. A source difference must be reported, and must not be dressed
+    up as a value difference -- they call for different actions.
+    """
+    from app.api.v1.routes_gex_console import _cepci_drift
+    f = [{"year": 2020, "value": 596.2, "kind": "PUBLISHED", "source": "Towering Skills"},
+         {"year": 2021, "value": 708.8, "kind": "PUBLISHED", "source": "Towering Skills"}]
+    rec = {"rows": [{"year": 2020, "value": 596.2, "kind": "PUBLISHED", "source": "JML"},
+                    {"year": 2021, "value": 708.8, "kind": "PUBLISHED",
+                     "source": "Towering Skills"}]}
+    d = _cepci_drift(f, rec)
+    assert d["checked"] is True and d["agrees"] is False
+    assert d["value_differs"] == [] and d["kind_differs"] == []
+    assert [x["year"] for x in d["source_differs"]] == [2020]
+    assert d["source_differs"][0] == {"year": 2020, "file": "Towering Skills", "recorded": "JML"}
+    assert "revision_of" in (d["source_note"] or ""), "the note does not say how to correct it"
+    # Agreement is still agreement.
+    same = _cepci_drift(f, {"rows": [dict(r) for r in f]})
+    assert same["agrees"] is True and same["source_differs"] == [] and same["source_note"] is None

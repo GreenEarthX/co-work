@@ -52,9 +52,9 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T
 }
 
-const card = 'rounded border border-[var(--border)] bg-[var(--surface)]'
+const card = 'border border-[var(--border)] bg-[var(--surface)]'
 const title = 'mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]'
-const button = 'rounded border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)]'
+const button = 'border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)]'
 
 function IdentityLine({ v, people }: { v: Identity; people?: People }) {
   return (
@@ -82,20 +82,20 @@ function VersionView({ projectId, versionId, people }: { projectId: string; vers
   const ccy = ccyOf(v, v.identity as { currency?: string })        // D1: the version's own currency
   const fmtEur = (n: number | null | undefined) => fmtMoney(n, ccy)
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <IdentityLine v={v.identity} people={people} />
       {v.withdrawal && <Withdrawn w={v.withdrawal} people={people} />}
       {v.review?.needs_review && (
-        <div className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        <div className="border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           Needs review — {v.review.changes.map((c: { what: string; detail?: string }) => c.detail ?? c.what).join('; ')}.
           The figures below are this version's, unchanged.
         </div>
       )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 text-sm">
-        <div><div className="text-xs text-[var(--text-muted)]">Unlevered IRR</div><div className="font-mono text-lg">{fmtPct(r.unlevered_irr)}</div></div>
-        <div><div className="text-xs text-[var(--text-muted)]">Project NPV</div><div className="font-mono text-lg">{fmtEur(r.npv_unlevered_eur)}</div></div>
-        <div><div className="text-xs text-[var(--text-muted)]">Levered IRR</div><div className="font-mono text-lg">{fmtPct(r.levered_irr)}</div></div>
-        <div><div className="text-xs text-[var(--text-muted)]">Equity NPV</div><div className="font-mono text-lg">{fmtEur(r.npv_levered_eur)}</div></div>
+        <div><div className="text-xs text-[var(--text-muted)]">Unlevered IRR</div><div className="font-mono text-[13px]">{fmtPct(r.unlevered_irr)}</div></div>
+        <div><div className="text-xs text-[var(--text-muted)]">Project NPV</div><div className="font-mono text-[13px]">{fmtEur(r.npv_unlevered_eur)}</div></div>
+        <div><div className="text-xs text-[var(--text-muted)]">Levered IRR</div><div className="font-mono text-[13px]">{fmtPct(r.levered_irr)}</div></div>
+        <div><div className="text-xs text-[var(--text-muted)]">Equity NPV</div><div className="font-mono text-[13px]">{fmtEur(r.npv_levered_eur)}</div></div>
         <div><div className="text-xs text-[var(--text-muted)]">FCI</div><div className="font-mono">{fmtEur(r.fci_eur)}</div></div>
         <div><div className="text-xs text-[var(--text-muted)]">DEVEX (pre-FID)</div>
           <div className="font-mono">{'devex_eur' in r ? fmtEur(r.devex_eur) : 'not shared'}</div></div>
@@ -148,7 +148,7 @@ function CitedTeaReport({ projectId, versionId }: { projectId: string; versionId
 
 function Withdrawn({ w, people }: { w: Withdrawal; people?: People }) {
   return (
-    <div data-testid="withdrawn" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
+    <div data-testid="withdrawn" className="border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
       <span className="font-semibold">WITHDRAWN from reliance</span> on {formatTime(w.withdrawn_at)} by {personLabel(people, w.withdrawn_by)}.
       {' '}{w.reason}{w.shares_revoked?.length ? ` Access revoked for: ${w.shares_revoked.map(s => personLabel(people, s.user_id)).join('; ')}.` : ''}
       {' '}The figures below are kept unchanged as the record; do not rely on them.
@@ -163,7 +163,7 @@ function WithdrawButton({ projectId, versionId, onDone }: { projectId: string; v
   if (!open) return <button type="button" className={button} onClick={() => setOpen(true)}>Withdraw from reliance…</button>
   return (
     <div className="space-y-1 text-xs">
-      <textarea aria-label="Withdrawal reason" className="w-full rounded border px-2 py-1" rows={2} placeholder="Why (at least 10 characters). Every share of this version is revoked; the version itself is kept." value={reason} onChange={e => setReason(e.target.value)} />
+      <textarea aria-label="Withdrawal reason" className="w-full border px-2 py-1" rows={2} placeholder="Why (at least 10 characters). Every share of this version is revoked; the version itself is kept." value={reason} onChange={e => setReason(e.target.value)} />
       <button type="button" className={button} disabled={reason.trim().length < 10} onClick={async () => {
         try { await api(`/api/v1/returns-cases/${encodeURIComponent(projectId)}/versions/${versionId}/withdraw`, { method: 'POST', body: JSON.stringify({ reason }) }); onDone() }
         catch (e) { setMsg((e as Error).message) } }}>Withdraw and revoke access</button>
@@ -200,22 +200,22 @@ function SharePanel({ projectId, versions }: { projectId: string; versions: Case
   }
 
   return (
-    <div className={`${card} p-4 space-y-3`}>
+    <div className={`${card} px-3 py-2 space-y-2`}>
       <div className={title}>Share a returns case (RETURNS)</div>
       <div className="text-xs text-[var(--text-secondary)]">
         Per user, read-only, expirable and revocable. A RETURNS share discloses the case's results only: never the
         DEVEX brief, funding, packages or dated pre-FID figures.
       </div>
       <div className="flex flex-wrap items-end gap-2 text-xs">
-        <label>User id<input className="ml-1 rounded border px-2 py-1" value={user} onChange={e => setUser(e.target.value)} /></label>
+        <label>User id<input className="ml-1 border px-2 py-1" value={user} onChange={e => setUser(e.target.value)} /></label>
         <label>Case
-          <select className="ml-1 rounded border px-2 py-1" value={target} onChange={e => setTarget(e.target.value)}>
+          <select className="ml-1 border px-2 py-1" value={target} onChange={e => setTarget(e.target.value)}>
             <option value="">choose…</option>
             {versions.filter(v => !v.withdrawal).map(v => <option key={v.version_id} value={`version:${v.version_id}`}>{v.case_name} v{v.version_number} only</option>)}
             {[...new Set(versions.map(v => v.case_id))].map(c => <option key={c} value={`case:${c}`}>{versions.find(v => v.case_id === c)?.case_name} — this case and later versions</option>)}
           </select>
         </label>
-        <label>Expires<input type="date" className="ml-1 rounded border px-2 py-1" value={expires} onChange={e => setExpires(e.target.value)} /></label>
+        <label>Expires<input type="date" className="ml-1 border px-2 py-1" value={expires} onChange={e => setExpires(e.target.value)} /></label>
         <button type="button" className={button} disabled={!user || !target} onClick={share}>Share</button>
       </div>
       {msg && <div className="text-xs text-[var(--text-secondary)]">{msg}</div>}
@@ -256,8 +256,8 @@ export function PublishedCases({ projectId, isOwnerFinance }: { projectId: strin
   const status = (list.error as HttpError | null)?.status
   const versions = list.data?.versions ?? []
   return (
-    <div className="space-y-3">
-      <div className={`${card} p-4 space-y-3`}>
+    <div className="space-y-2">
+      <div className={`${card} px-3 py-2 space-y-2`}>
         <div className={title}>Published returns cases</div>
         {list.isLoading && <div className="text-sm text-[var(--text-muted)]">Loading…</div>}
         {status === 403 && (
@@ -275,8 +275,8 @@ export function PublishedCases({ projectId, isOwnerFinance }: { projectId: strin
                 onClick={() => setOpen(open === v.version_id ? null : v.version_id)}>
                 {v.case_name} v{v.version_number} — {v.valuation_boundary === 'FROM_FID' ? 'from FID' : 'full project'}
               </button>
-              {v.withdrawal ? <span className="rounded bg-red-100 px-2 py-0.5 text-xs text-red-900">withdrawn</span>
-                : v.review.needs_review && <span className="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">needs review</span>}
+              {v.withdrawal ? <span className="bg-red-100 px-2 py-0.5 text-xs text-red-900">withdrawn</span>
+                : v.review.needs_review && <span className="bg-amber-100 px-2 py-0.5 text-xs text-amber-900">needs review</span>}
             </div>
             <IdentityLine v={v} people={list.data?.people} />
             {isOwnerFinance && !v.withdrawal && <WithdrawButton projectId={projectId} versionId={v.version_id}

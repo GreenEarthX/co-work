@@ -11,7 +11,7 @@ import os
 import time
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from typing import Optional
 
@@ -52,6 +52,73 @@ FUEL_CATALOGUE_ROUTE = "/api/v1/onboarding/reference-data/fuels"
 FUEL_CACHE_SECONDS = 60.0
 _fuel_cache: dict = {"at": 0.0, "labels": None}
 SUPPORTED_MOLECULES = list(SEED_PARAMS.keys())
+
+# ─────────────────────────────────────────────────────────────────────────────────────────
+# RULE 1 (JML, 9 December 2026): the Gabillon two-factor model calibrates the CEPCI forward
+# curve and NOTHING ELSE. A renewable fuel's price curve is LBW's subject (rule 2).
+#
+# Every per-MOLECULE route in this module runs on `SEED_PARAMS` -- six molecules of hardcoded
+# expert priors, every one with `n_observations = 0` -- so each is a Gabillon curve fitted to a
+# fuel, which the rule does not permit. Each such route carries `REFUSED_BY_RULE_1` as a route
+# DEPENDENCY, so the HTTP boundary refuses before the handler runs.
+#
+# WHY A DEPENDENCY AND NOT A LINE INSIDE EACH BODY: the bodies are KEPT, and kept means still
+# covered. `tests/test_calibrate_is_per_request.py` calls `calibrate()` in process to prove F4
+# (a calibration never rewrites SEED_PARAMS); a refusal inside the body would make that
+# guarantee untestable, and an untested guarantee is not one. The HTTP route IS the capability
+# here -- every platform caller arrives over HTTP through `_call_pricing` -- so refusing at the
+# route refuses the capability while leaving the implementation provable.
+#
+# WHAT IS NOT REFUSED, and why a router-level dependency was the wrong shape:
+#   . /model/changelog, /model/runs, /model/card, /model/benchmark, /model/param-changes --
+#     the engine's own run log and model card (migration 082). That is governance OF the
+#     engine, not a fuel price curve, and a router-wide dependency would have taken all five
+#     down with the eleven.
+#   . /index/forward, /index/forward-lbw, /curve/*, /offtake/* live in `routers/pricing.py`,
+#     not here. /index/forward IS the CEPCI forward -- Gabillon's one permitted subject.
+#
+# WHY THIS IS NOT A RELABEL TO LBW: LBW needs at least ten annual observations and the platform
+# records NO price history for any fuel -- there is no price-series table at all. So there is no
+# LBW fuel curve to serve in place of these, and printing LBW's three parameters over
+# Gabillon's seeded priors would be a worse misstatement than the one being removed. What is
+# needed first is a recorded price series per fuel.
+PER_FUEL_REFUSAL_CODE = "GABILLON_NOT_THE_MODEL_FOR_A_FUEL"
+
+#: The eleven per-fuel paths in this module, for the guardrail test to check against the live
+#: route table. Kept here, beside the rule, rather than restated in the test.
+PER_FUEL_PATHS = (
+    "/molecules", "/calibrate", "/spot/{molecule}", "/term-curve/{molecule}", "/forward",
+    "/simulate", "/seasonal/{molecule}", "/params/{molecule}", "/cfads-integration/{molecule}",
+    "/decomposition", "/decomposition/multi-tenor",
+)
+
+
+def _refuse_per_fuel_gabillon(molecule: str | None = None) -> None:
+    """Refuse a per-fuel Gabillon curve by name, with the action that would give you one."""
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={
+            "code": PER_FUEL_REFUSAL_CODE,
+            "subject": molecule,
+            "reason": (
+                "the Gabillon two-factor model calibrates the CEPCI forward curve and nothing "
+                f"else, so it is not the model for {molecule or 'a renewable fuel'}'s price "
+                "curve. LBW is (rule 2, JML, 9 December 2026)."),
+            "why_no_lbw_curve": (
+                "No LBW curve is served in its place: LBW needs at least ten annual "
+                "observations and this platform records no price history for any fuel. The "
+                "figures these routes returned came from SEED_PARAMS -- expert priors with "
+                "n_observations = 0 -- and were never market observations."),
+            "action": (
+                "Record a price series for the fuel. Until one exists, a fuel price is a "
+                "stated assumption or an approved reference value, not a model output."),
+        },
+    )
+
+
+#: Put this in a route's `dependencies=[...]` to refuse it by rule 1.
+REFUSED_BY_RULE_1 = Depends(_refuse_per_fuel_gabillon)
+
 MOLECULE_ALIASES = {
     "e-methane": "E_METHANE",
     "e_methane": "E_METHANE",
@@ -256,6 +323,7 @@ _MOLECULE_UNITS = {
 
 @router.get(
     "/molecules",
+    dependencies=[REFUSED_BY_RULE_1],   # rule 1: not Gabillon's subject
     summary="Molecule catalogue — the valid `molecule` inputs for every other endpoint",
 )
 async def list_molecules():
@@ -299,6 +367,7 @@ async def list_molecules():
 
 @router.post(
     "/calibrate",
+    dependencies=[REFUSED_BY_RULE_1],   # rule 1: not Gabillon's subject
     summary="Fit the molecule curve to market observations, for this request only",
 )
 async def calibrate(req: CalibrateRequest):
@@ -382,6 +451,7 @@ async def calibrate(req: CalibrateRequest):
 
 @router.get(
     "/spot/{molecule}",
+    dependencies=[REFUSED_BY_RULE_1],   # rule 1: not Gabillon's subject
     summary="Implied spot price + curve anchors for a molecule",
 )
 async def get_spot_price(molecule: str):
@@ -420,6 +490,7 @@ async def get_spot_price(molecule: str):
 
 @router.get(
     "/term-curve/{molecule}",
+    dependencies=[REFUSED_BY_RULE_1],   # rule 1: not Gabillon's subject
     summary="Full forward term structure (1M–60M) — offtake reference pricing",
 )
 async def get_term_curve(
@@ -490,6 +561,7 @@ async def get_term_curve(
 
 @router.get(
     "/forward",
+    dependencies=[REFUSED_BY_RULE_1],   # rule 1: not Gabillon's subject
     summary="Single forward price at one tenor",
 )
 async def get_forward_price(
@@ -540,6 +612,7 @@ async def get_forward_price(
 
 @router.post(
     "/simulate",
+    dependencies=[REFUSED_BY_RULE_1],   # rule 1: not Gabillon's subject
     summary="Monte-Carlo price paths → VaR + annual percentile cone",
 )
 async def simulate_price_paths(req: SimulateRequest):
@@ -614,6 +687,7 @@ async def simulate_price_paths(req: SimulateRequest):
 
 @router.get(
     "/seasonal/{molecule}",
+    dependencies=[REFUSED_BY_RULE_1],   # rule 1: not Gabillon's subject
     summary="Quarterly seasonal factors (Fourier decomposition)",
 )
 async def get_seasonal_decomposition(molecule: str):
@@ -644,6 +718,7 @@ async def get_seasonal_decomposition(molecule: str):
 
 @router.get(
     "/params/{molecule}",
+    dependencies=[REFUSED_BY_RULE_1],   # rule 1: not Gabillon's subject
     summary="Raw Gabillon parameters — the audit view",
 )
 async def get_model_params(molecule: str):
@@ -671,6 +746,7 @@ async def get_model_params(molecule: str):
 
 @router.get(
     "/cfads-integration/{molecule}",
+    dependencies=[REFUSED_BY_RULE_1],   # rule 1: not Gabillon's subject
     summary="Annual price deck for the CFADS revenue line",
 )
 async def get_cfads_price_inputs(
@@ -764,6 +840,7 @@ def _build_financing_structure(req: DecompositionRequest) -> Optional[FinancingS
 
 @router.post(
     "/decomposition",
+    dependencies=[REFUSED_BY_RULE_1],   # rule 1: not Gabillon's subject
     summary="Information Lineage — decompose one forward into auditable cost drivers",
 )
 async def price_decomposition(req: DecompositionRequest):
@@ -836,6 +913,7 @@ async def price_decomposition(req: DecompositionRequest):
 
 @router.post(
     "/decomposition/multi-tenor",
+    dependencies=[REFUSED_BY_RULE_1],   # rule 1: not Gabillon's subject
     summary="Information Lineage across the whole term structure",
 )
 async def price_decomposition_multi_tenor(req: DecompositionRequest):

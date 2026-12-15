@@ -23,6 +23,11 @@ NOT_COMPUTED = {
     "consolidated_levelised_cost": "There is no consolidated levelised cost: each product has its own TEA run.",
     "one_way_curves": "The TEA engine runs each sensitivity at its low and high input only: the curve between them "
                       "is not computed.",
+    "levered_return_at_the_index_band": "The LEVERED return at the top of the cost index's band is not computed: the "
+                                        "higher capital's funding is a decision for the owner and its lenders, and "
+                                        "assuming it is equity would publish a gearing, a DSCR and an equity return "
+                                        "nobody has agreed. The unlevered return at that capital is stated, and the "
+                                        "funding need at it is on the funding plan.",
 }
 
 LINE_STATUS = {
@@ -72,7 +77,7 @@ def reference_price(cost_basis: Optional[dict], standing: dict, currency: str) -
 
 def statement(*, lcop: Optional[float], ref: Optional[dict], npv: Optional[float], irr: Optional[float],
               rate: Optional[float], rate_basis: str, payback_d: Optional[float], life: Optional[int],
-              currency: str, computed: bool, profile: bool = True) -> str:
+              currency: str, computed: bool, profile: bool = True, band: Optional[dict] = None) -> str:
     """D3: the result in plain words, against the OWNER's rate. Facts only; never a verdict."""
     parts = []
     if lcop is not None:
@@ -98,6 +103,20 @@ def statement(*, lcop: Optional[float], ref: Optional[dict], npv: Optional[float
     parts.append(f"Capital is recovered after {payback_d:.1f} years on a discounted basis." if payback_d is not None
                  else f"Capital is not recovered within the {life}-year life on a discounted basis." if life
                  else "Capital is not recovered within the life on a discounted basis.")
+    # R7, the returns half (7 Dec 2026). The sentence above is at the expected capital; the cost index has a
+    # band, and the same figures at the top of it are a fact of this version too. Stated, never scored: no
+    # "still positive", no "remains above". The levered return at that capital is not computed and says so.
+    if band and band.get("applies") and not band.get("moves_nothing"):
+        bn, bi = band.get("npv_unlevered_eur"), band.get("unlevered_irr")
+        said = (f"At the top of the cost index's band construction capital is "
+                f"{band['construction_at_index_high'] / 1e6:,.2f} M {currency} "
+                f"({band['increase_pct'] * 100:+.2f} %)")
+        if bn is not None:
+            said += f", and at the same rate the net present value is {bn / 1e6:,.2f} M {currency}"
+            said += (f" and the unlevered IRR {bi * 100:.2f} %" if bi is not None
+                     else ", and the unlevered IRR is not defined for those cash flows")
+        parts.append(said + ".")
+        parts.append("The levered return at that capital is not computed: the overrun's funding is not decided.")
     return " ".join(parts)
 
 
@@ -161,7 +180,9 @@ def assemble(*, project: dict, access: str, run: dict, cost_basis: Optional[dict
         "statement": statement(lcop=run.get("lcop"), ref=ref, npv=res.get("npv_unlevered_eur"),
                                irr=res.get("unlevered_irr"), rate=rate, rate_basis=rate_basis,
                                payback_d=cp.get("payback_discounted_years"), life=life, currency=currency,
-                               computed=version is not None, profile=bool(cp)),
+                               computed=version is not None, profile=bool(cp),
+                               band=res.get("index_band_case")),
+        "index_band_case": res.get("index_band_case"),
         "cash_profile_computed": bool(cp),
         "segments": segments, "transfer": transfer,
         "open_items": open_items(run, cost_basis),

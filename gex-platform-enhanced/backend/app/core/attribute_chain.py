@@ -69,7 +69,10 @@ def origin(stream: str, boundary: dict, transfer_streams: set[str]) -> dict:
         return {"code": "INTERNAL_TRANSFER", "label": "From the parent segment by internal transfer"}
     b = (boundary.get(f"boundary.{stream}") or {}).get("value")
     if stream == ELECTRICITY and not b:
-        b = "ON_SITE" if (boundary.get("scope.power_infrastructure") or {}).get("value") == "INCLUDED" else None
+        # The plant boundary says where power comes from: its own power infrastructure INCLUDED is generation on
+        # site; EXCLUDED is power bought from outside the plant (a grid-connected plant, Hydreen Punjab 1, 10 Dec 2026).
+        pi = (boundary.get("scope.power_infrastructure") or {}).get("value")
+        b = "ON_SITE" if pi == "INCLUDED" else "PURCHASED" if pi == "EXCLUDED" else None
     labels = {"ON_SITE": "Generated on site" if stream == ELECTRICITY else "Produced on site", "PURCHASED": "Purchased",
               "INTERNAL_TRANSFER": "From the parent segment by internal transfer"}
     return {"code": b or "NOT_STATED", "label": labels.get(b or "", "Not stated in the plant boundary")}
@@ -91,6 +94,13 @@ def input_link(stream: str, src: dict, *, planned: dict, custody: dict, transfer
             ("Generated on site with no PPA: GEX computes correlation for PPAs only, so this link cannot be "
              "checked until a rule for directly connected generation exists." if not n_ppa else
              "Correlation is computed per period once production is recorded."))}
+    elif code == "PURCHASED" and stream == ELECTRICITY:
+        n_ppa = custody["ppas"]
+        attribute = {"state": "RECORDED" if n_ppa else "NOT_IDENTIFIED", "detail": (
+            f"Bought from outside the plant. {n_ppa} PPA(s) recorded. " + (
+                "Bought power counts as renewable only under the grid rules (a PPA with additionality, temporal and "
+                "geographic correlation, or a qualifying bidding zone); with none on record this link cannot pass."
+                if not n_ppa else "Correlation is computed per period once production is recorded."))}
     elif code == "PURCHASED":
         n = custody["inputs_by_type"].get(stream.upper(), 0)
         attribute = {"state": "RECORDED" if n else "NOT_IDENTIFIED", "detail": (

@@ -98,8 +98,16 @@ def test_rls_is_forced_and_grants_are_exact(admin):
         "SELECT column_name FROM information_schema.column_privileges "
         "WHERE grantee = 'gex_app' AND table_name = 'reference_parameter' "
         "AND privilege_type = 'UPDATE'").fetchall()}
+    # Exact on purpose: this is the guardrail that catches an UPDATE grant on a VALUE column,
+    # which would turn a lifecycle step into a rewrite of history. 139 adds the three withdrawal
+    # columns and nothing else -- it widens the set, never the kind.
     assert cols == {"state", "supersedes_ref_id", "approved_by", "approved_at",
-                    "rejected_by", "rejected_at"}
+                    "rejected_by", "rejected_at",
+                    "withdrawn_by", "withdrawn_at", "withdrawal_reason"}
+    values = {"parameter_key", "pathway", "region", "value_low", "value_base", "value_high",
+              "unit", "currency", "source_class", "source_name", "source_url", "valid_from",
+              "proposed_by", "proposed_at", "note"}
+    assert not (cols & values), f"gex_app can rewrite a recorded value: {sorted(cols & values)}"
 
 
 def test_the_seed_is_as_reviewed(admin):
@@ -195,7 +203,15 @@ def test_approval_supersedes_and_the_old_value_stays_readable(admin):
     v_before = reg.latest_version(admin)
     assert old and old["value_base"] == pytest.approx(2000.0)
 
-    new = reg.propose(admin, _proposal(), actor="usr_analyst")
+    # `valid_from` is derived from the row in force, not typed. It was hardcoded to
+    # 2026-11-01 and went stale on 26 Nov, when repropose_for_person_approval_20261126.py
+    # moved every approved row's valid_from forward: the registry then refused the proposal
+    # ("must be after the current value's 2026-11-26") and this test went red for a reason
+    # that is not a defect. A successor is after its predecessor; that is the relation.
+    import datetime as _dt
+    after = (_dt.date.fromisoformat(str(old["valid_from"])[:10])
+             + _dt.timedelta(days=1)).isoformat()
+    new = reg.propose(admin, _proposal(valid_from=after), actor="usr_analyst")
     out = reg.approve(admin, new["ref_id"], actor="usr_reviewer")
 
     assert out["parameter"]["state"] == "approved"
@@ -209,8 +225,13 @@ def test_approval_supersedes_and_the_old_value_stays_readable(admin):
     # The old version is unchanged — it is what a pinned project still points at.
     assert reg.get_version(admin, v_before["version_id"])["ref_ids"] == v_before["ref_ids"]
 
-    assert reg.in_force(admin, *key, as_of="2026-10-25")["ref_id"] == old["ref_id"]
-    assert reg.in_force(admin, *key, as_of="2026-11-02")["ref_id"] == new["ref_id"]
+    # Both dates derived for the same reason as `after` above: typed dates go stale every
+    # time a re-proposal moves the row in force, and then this reads as a broken as_of.
+    # The relation: on its own valid_from the predecessor is what is in force; on the
+    # successor's, the successor is.
+    on_old = str(old["valid_from"])[:10]
+    assert reg.in_force(admin, *key, as_of=on_old)["ref_id"] == old["ref_id"]
+    assert reg.in_force(admin, *key, as_of=after)["ref_id"] == new["ref_id"]
     assert reg.in_force(admin, *key, as_of="2026-10-18") is None  # before GEX held it
 
 

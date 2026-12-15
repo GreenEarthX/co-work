@@ -147,7 +147,7 @@ function dscrToFill(val: number, floor: number | null): string {
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="text-xs font-black uppercase tracking-widest text-gray-600 mb-3 flex items-center gap-2">
+    <h2 className="text-xs font-semibold uppercase tracking-widest text-slate-600 mb-3 flex items-center gap-2">
       {children}
     </h2>
   )
@@ -163,11 +163,11 @@ function SingleFactorTable({ rows }: { rows: SensitivityRow[] }) {
   const colLabels = rows[0].deltaLabels
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-200">
+    <div className="overflow-x-auto border border-slate-200">
       <table className="w-full text-xs">
         <thead>
-          <tr className="bg-gray-50 border-b border-gray-200">
-            <th className="text-left px-3 py-2 font-black text-gray-700 w-40">Factor</th>
+          <tr className="bg-slate-50 border-b border-slate-200">
+            <th className="text-left px-3 py-2 font-semibold text-slate-700 w-40">Factor</th>
             {colLabels.map((lbl, i) => (
               <th key={i} className={`text-center px-2 py-2 font-bold w-20 ${i === 2 ? 'bg-blue-50 text-blue-700' : 'text-gray-600'}`}>
                 {lbl}
@@ -175,12 +175,12 @@ function SingleFactorTable({ rows }: { rows: SensitivityRow[] }) {
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100">
+        <tbody className="divide-y divide-slate-100">
           {rows.map(row => (
-            <tr key={row.factor} className="hover:bg-gray-50/50">
-              <td className="px-3 py-2 font-semibold text-gray-800">
+            <tr key={row.factor} className="hover:bg-slate-50/50">
+              <td className="px-3 py-2 font-semibold text-slate-800">
                 {row.label}
-                <div className="text-gray-400 font-normal text-xs">{row.unit}</div>
+                <div className="text-slate-400 font-normal text-xs">{row.unit}</div>
               </td>
               {row.values.map((val, ci) => {
                 const style = dscrCellStyle(val, floor)
@@ -209,9 +209,9 @@ function TwoFactorHeatmap({ cells, baseDSCR }: { cells: HeatmapCell[]; baseDSCR:
 
   return (
     <div className="overflow-x-auto">
-      <div className="mb-2 text-xs text-gray-500 font-medium">
-        <span className="font-black text-gray-700">DSCR P50 — Power Price × Efficiency Combined Shock</span>
-        <span className="ml-2 text-gray-400">Base DSCR: {fmtX(baseDSCR)}</span>
+      <div className="mb-2 text-xs text-slate-500 font-medium">
+        <span className="font-semibold text-slate-700">DSCR P50 — Power Price × Efficiency Combined Shock</span>
+        <span className="ml-2 text-slate-400">Base DSCR: {fmtX(baseDSCR)}</span>
       </div>
       <svg width={svgW} height={svgH} className="font-mono">
         {powerDeltas.map((pd, xi) => (
@@ -251,9 +251,9 @@ function TwoFactorHeatmap({ cells, baseDSCR }: { cells: HeatmapCell[]; baseDSCR:
           )
         })}
       </svg>
-      <div className="flex items-center gap-4 mt-3 text-xs text-gray-500">
+      <div className="flex items-center gap-3 mt-3 text-xs text-slate-500">
         <div className="flex items-center gap-1.5"><span>Lender floor (DSCR P50): {line}</span></div>
-        <div className="flex items-center gap-1.5"><div className="w-4 h-4 rounded bg-transparent border-2 border-blue-500" /><span>Base case</span></div>
+        <div className="flex items-center gap-1.5"><div className="w-4 h-4 bg-transparent border-2 border-blue-500" /><span>Base case</span></div>
       </div>
     </div>
   )
@@ -261,15 +261,15 @@ function TwoFactorHeatmap({ cells, baseDSCR }: { cells: HeatmapCell[]; baseDSCR:
 
 function BreakevenCards({ metrics }: { metrics: BreakevenMetric[] }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {metrics.map((m, i) => (
-        <div key={i} className={`rounded-xl border p-3 ${m.breached ? 'bg-red-50 border-red-200' : 'bg-white border-gray-200'}`}>
+        <div key={i} className={`border p-3 ${m.breached ? 'bg-red-50 border-red-200' : 'bg-white border-gray-200'}`}>
           <div className="flex items-start justify-between gap-2 mb-1">
-            <span className="text-xs text-gray-500 font-medium leading-tight">{m.label}</span>
+            <span className="text-xs text-slate-500 font-medium leading-tight">{m.label}</span>
             {m.breached && <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0 mt-0.5" />}
           </div>
-          <div className={`text-xl font-black tabular-nums ${m.breached ? 'text-red-700' : 'text-gray-900'}`}>{m.value}</div>
-          <div className="text-xs text-gray-400 mt-1 leading-tight">{m.description}</div>
+          <div className={`text-[14px] font-semibold tabular-nums ${m.breached ? 'text-red-700' : 'text-gray-900'}`}>{m.value}</div>
+          <div className="text-xs text-slate-400 mt-1 leading-tight">{m.description}</div>
         </div>
       ))}
     </div>
@@ -285,7 +285,7 @@ function CovenantHeadroomChart({ series, baseDSCR: _baseDSCR }: { series: Monthl
   const yMin = 0.80, yMax = 2.0, yRange = yMax - yMin
 
   if (!series.length) return (
-    <div className="flex items-center justify-center h-32 text-xs text-gray-400">
+    <div className="flex items-center justify-center h-32 text-xs text-slate-400">
       No monthly DSCR data — debt service periods not yet in cashflow projection.
     </div>
   )
@@ -333,8 +333,8 @@ function CovenantHeadroomChart({ series, baseDSCR: _baseDSCR }: { series: Monthl
         <text x={padL + innerW / 2} y={H - 1} textAnchor="middle" fontSize={8} fill="#9ca3af">Month of operations</text>
         <text x={10} y={padT + innerH / 2} textAnchor="middle" fontSize={8} fill="#9ca3af" transform={`rotate(-90, 10, ${padT + innerH / 2})`}>DSCR P50</text>
       </svg>
-      <div className="flex items-center gap-5 mt-2 text-xs text-gray-500">
-        <div className="flex items-center gap-1.5"><div className="w-5 h-0.5 bg-green-600 rounded" /><span>DSCR P50</span></div>
+      <div className="flex items-center gap-5 mt-2 text-xs text-slate-500">
+        <div className="flex items-center gap-1.5"><div className="w-5 h-0.5 bg-green-600" /><span>DSCR P50</span></div>
         <div className="flex items-center gap-1.5"><div className="w-5 h-0" style={{ borderBottom: '2px dashed #ef4444' }} /><span>Lender floor: {line}</span></div>
       </div>
     </div>
@@ -368,43 +368,43 @@ function PreCodReadiness({ project }: { project: CustomerProject }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-4">
+    <div className="space-y-2">
+      <div className="grid grid-cols-3 gap-3">
 
         {/* Bankability progress */}
-        <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
-          <div className="text-xs font-black uppercase tracking-widest text-gray-500 mb-3">Bankability Progress</div>
-          <div className="text-3xl font-black text-gray-900 tabular-nums">{bankability.overall_completion}%</div>
-          <div className="mt-2 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+        <div className="border border-slate-200 bg-white px-3 py-2">
+          <div className="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-3">Bankability Progress</div>
+          <div className="text-3xl font-semibold text-slate-900 tabular-nums">{bankability.overall_completion}%</div>
+          <div className="mt-2 h-1.5 bg-slate-100 overflow-hidden">
             <div
-              className="h-full rounded-full transition-all"
+              className="h-full"
               style={{
                 width: `${bankability.overall_completion}%`,
                 background: bankability.overall_completion >= 80 ? '#0ea5a0' : bankability.overall_completion >= 60 ? '#3b82f6' : '#f59e0b',
               }}
             />
           </div>
-          <div className="text-xs text-gray-400 mt-2">{gatesComplete}/{gatesTotal} evidence gates complete</div>
+          <div className="text-xs text-slate-400 mt-2">{gatesComplete}/{gatesTotal} evidence gates complete</div>
         </div>
 
         {/* FID readiness */}
-        <div className={`rounded-xl border p-4 ${fidReadiness.cls}`}>
-          <div className="text-xs font-black uppercase tracking-widest opacity-70 mb-3">FID Readiness Signal</div>
-          <div className="text-xl font-black mb-2">{fidReadiness.label}</div>
+        <div className={`border px-3 py-2 ${fidReadiness.cls}`}>
+          <div className="text-xs font-semibold uppercase tracking-widest opacity-70 mb-3">FID Readiness Signal</div>
+          <div className="text-[14px] font-semibold mb-2">{fidReadiness.label}</div>
           <div className="text-xs opacity-70 leading-relaxed">{bankability.next_milestone}</div>
         </div>
 
         {/* Capital commitment */}
-        <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
-          <div className="text-xs font-black uppercase tracking-widest text-gray-500 mb-3">Capital Commitment</div>
+        <div className="border border-slate-200 bg-white px-3 py-2">
+          <div className="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-3">Capital Commitment</div>
           <div className="space-y-2">
             {bankability.capital_status.map((c, i) => (
               <div key={i} className="flex items-center justify-between gap-2 text-xs">
                 <div>
-                  <span className="font-semibold text-gray-800">{c.name}</span>
-                  <span className="ml-1 text-gray-400">{c.amount}</span>
+                  <span className="font-semibold text-slate-800">{c.name}</span>
+                  <span className="ml-1 text-slate-400">{c.amount}</span>
                 </div>
-                <span className={`px-1.5 py-0.5 rounded font-semibold shrink-0 ${statusColor[c.commitment_status] ?? 'bg-gray-100 text-gray-500'}`}>
+                <span className={`px-1.5 py-0.5 font-semibold shrink-0 ${statusColor[c.commitment_status] ?? 'bg-gray-100 text-gray-500'}`}>
                   {c.commitment_status.replace(/_/g, ' ')}
                 </span>
               </div>
@@ -415,8 +415,8 @@ function PreCodReadiness({ project }: { project: CustomerProject }) {
 
       {/* Blocking items + risk alerts */}
       {(blockingItems.length > 0 || (bankability.risk_alerts?.length ?? 0) > 0) && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-          <div className="text-xs font-black uppercase tracking-widest text-amber-800 mb-3 flex items-center gap-2">
+        <div className="border border-amber-200 bg-amber-50 px-3 py-2">
+          <div className="text-xs font-semibold uppercase tracking-widest text-amber-800 mb-3 flex items-center gap-2">
             <AlertTriangle className="w-3.5 h-3.5" />
             Open blockers — {blockingItems.length} item{blockingItems.length !== 1 ? 's' : ''} pending
           </div>
@@ -494,11 +494,11 @@ export function DSCRHeatmap() {
   if (!data) {
     return (
       <div className="p-8">
-        <div className="max-w-2xl rounded-lg border border-amber-200 bg-amber-50 p-6">
+        <div className="max-w-2xl border border-amber-200 bg-amber-50 p-3">
           <div className="flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5 shrink-0" />
             <div>
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-[13px] font-semibold text-slate-900">
                 Sensitivity unavailable for this project
               </h2>
               <p className="mt-2 text-sm text-slate-600 leading-relaxed">
@@ -513,7 +513,7 @@ export function DSCRHeatmap() {
               <button
                 type="button"
                 onClick={() => refetch()}
-                className="mt-4 inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="mt-2 inline-flex items-center gap-2 border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Retry
               </button>
@@ -537,44 +537,44 @@ export function DSCRHeatmap() {
 
   return (
     <FloorContext.Provider value={{ floor, line: floorLine }}>
-    <div className="space-y-6 max-w-7xl mx-auto pb-8">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
 
       {/* ── Page header ────────────────────────────────────────────── */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-black text-gray-900">DSCR Sensitivity Heatmap</h1>
+          <h1 className="text-[15px] font-semibold text-slate-900">DSCR Sensitivity Heatmap</h1>
 
           {/* Project identity row */}
           <div className="flex items-center gap-2 mt-1 flex-wrap text-sm">
             {project ? (
-              <span className="font-semibold text-gray-900">{project.name}</span>
+              <span className="font-semibold text-slate-900">{project.name}</span>
             ) : (
-              <span className="text-gray-400 italic">No project selected</span>
+              <span className="text-slate-400 italic">No project selected</span>
             )}
-            {project && <span className="text-gray-300">·</span>}
-            {project && <span className="text-gray-500">{project.location}</span>}
+            {project && <span className="text-slate-300">·</span>}
+            {project && <span className="text-slate-500">{project.location}</span>}
             {codFormatted && (
               <>
-                <span className="text-gray-300">·</span>
-                <span className="flex items-center gap-1 text-gray-500">
+                <span className="text-slate-300">·</span>
+                <span className="flex items-center gap-1 text-slate-500">
                   <CalendarDays className="w-3.5 h-3.5 shrink-0" />
                   {isPreCod ? 'COD target' : 'COD'}: {codFormatted}
                   {isPreCod && daysToCoD !== null && daysToCoD > 0 && (
-                    <span className="ml-0.5 text-xs font-bold px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-700">
+                    <span className="ml-0.5 text-xs font-bold px-1.5 py-0.5 bg-blue-50 border border-blue-200 text-blue-700">
                       {daysToCoD > 365 ? `${Math.round(daysToCoD / 30)}mo` : `${daysToCoD}d`}
                     </span>
                   )}
                   {!isPreCod && daysToCoD !== null && daysToCoD <= 0 && (
-                    <span className="ml-0.5 text-xs font-semibold px-1.5 py-0.5 rounded bg-green-50 border border-green-200 text-green-700">achieved</span>
+                    <span className="ml-0.5 text-xs font-semibold px-1.5 py-0.5 bg-green-50 border border-green-200 text-green-700">achieved</span>
                   )}
                 </span>
               </>
             )}
             {project && (
-              <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
-                project.status === 'operating'      ? 'bg-green-100 text-green-800' :
-                project.status === 'commissioning'  ? 'bg-teal-100 text-teal-800' :
-                project.status === 'construction'   ? 'bg-blue-100 text-blue-800' :
+              <span className={`text-xs px-2 py-0.5 font-semibold ${
+                project.status === 'operating' ? 'bg-green-100 text-green-800' :
+                project.status === 'commissioning' ? 'bg-teal-100 text-teal-800' :
+                project.status === 'construction' ? 'bg-blue-100 text-blue-800' :
                                                       'bg-amber-100 text-amber-800'
               }`}>
                 {project.phase}
@@ -582,25 +582,25 @@ export function DSCRHeatmap() {
             )}
           </div>
 
-          <p className="text-sm text-gray-500 mt-1">{TAB_DESCRIPTIONS.DSCR_SENSITIVITY}</p>
+          <p className="text-sm text-slate-500 mt-1">{TAB_DESCRIPTIONS.DSCR_SENSITIVITY}</p>
         </div>
 
         {/* Right KPI cluster — adapts to stage */}
         <div className="flex items-center gap-3 shrink-0 flex-wrap justify-end">
           {/* Data source badge */}
           {isLoading ? (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-gray-500 text-xs">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 text-slate-500 text-xs">
               <RefreshCw className="w-3 h-3 animate-spin" />
               Loading…
             </div>
           ) : data.isLive ? (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-50 border border-teal-200 text-teal-700 text-xs font-semibold">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-teal-50 border border-teal-200 text-teal-700 text-xs font-semibold">
               <Database className="w-3 h-3" />
               Live — Trading Book
               {data.hasEstimates && <span className="ml-1 text-teal-500 font-normal">(fwd-extrapolated)</span>}
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-50 border border-gray-200 text-gray-500 text-xs">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 text-slate-500 text-xs">
               <Info className="w-3 h-3" />
               Model estimates — no cashflow data yet
             </div>
@@ -608,7 +608,7 @@ export function DSCRHeatmap() {
 
           {/* Pre-COD: bankability summary instead of DSCR */}
           {isPreCod && project ? (
-            <div className={`flex items-center gap-2 px-4 py-2 rounded-xl border font-black text-lg tabular-nums ${
+            <div className={`flex items-center gap-2 px-3 py-2 border font-semibold text-[13px] tabular-nums ${
               project.bankability.overall_completion >= 80 ? 'text-teal-700 bg-teal-50 border-teal-200' :
               project.bankability.overall_completion >= 60 ? 'text-blue-700 bg-blue-50 border-blue-200' :
               'text-amber-700 bg-amber-50 border-amber-200'
@@ -619,17 +619,17 @@ export function DSCRHeatmap() {
           ) : (
             <>
               {/* Post-COD: DSCR P50 card */}
-              <div className={`flex items-center gap-2 px-4 py-2 rounded-xl border font-black text-lg tabular-nums ${baseDSCRStyle}`}>
+              <div className={`flex items-center gap-2 px-3 py-2 border font-semibold text-[13px] tabular-nums ${baseDSCRStyle}`}>
                 <span className="text-xs font-semibold opacity-70 flex items-center gap-1">Base DSCR P50 <InfoTooltip text={HELP.DSCR_P50} /></span>
                 {fmtX(data.baseDSCR)}
               </div>
               {breachCount > 0 ? (
-                <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-bold">
+                <div className="flex items-center gap-1.5 px-3 py-2 bg-red-50 border border-red-200 text-red-700 text-sm font-bold">
                   <AlertTriangle className="w-4 h-4" />
                   {breachCount}/{totalCells} scenarios breach covenant
                 </div>
               ) : (
-                <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm font-bold">
+                <div className="flex items-center gap-1.5 px-3 py-2 bg-green-50 border border-green-200 text-green-700 text-sm font-bold">
                   <Shield className="w-4 h-4" />
                   No covenant breaches in single-factor analysis
                 </div>
@@ -642,7 +642,7 @@ export function DSCRHeatmap() {
       {/* ── Pre-COD notice + readiness ─────────────────────────────── */}
       {isPreCod && project && (
         <>
-          <div className="flex items-start gap-3 p-4 rounded-xl bg-blue-50 border border-blue-200 text-sm">
+          <div className="flex items-start gap-3 px-3 py-2 bg-blue-50 border border-blue-200 text-sm">
             <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
             <div className="text-blue-800">
               <span className="font-bold">DSCR not applicable pre-COD.</span>
@@ -661,7 +661,7 @@ export function DSCRHeatmap() {
 
       {/* ── Pre-financial-close: debt service input ────────────────── */}
       {data.isLive && data.debtServiceSource === 'none_pre_financial_close' && (
-        <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm">
+        <div className="flex items-center gap-3 px-3 py-2 bg-amber-50 border border-amber-200 text-sm">
           <Info className="w-4 h-4 text-amber-600 shrink-0" />
           <span className="text-amber-800">No debt service contract lines found. Enter an annual debt service assumption to compute DSCR:</span>
           <input
@@ -669,10 +669,10 @@ export function DSCRHeatmap() {
             placeholder="e.g. 12000000"
             value={annualDebtService}
             onChange={e => setAnnualDebtService(e.target.value)}
-            className="border border-amber-300 rounded-lg px-3 py-1.5 text-sm w-44 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+            className="border border-amber-300 px-3 py-1.5 text-sm w-44 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
           />
           <span className="text-amber-600 text-xs">EUR/year</span>
-          <button onClick={() => refetch()} className="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold hover:bg-amber-700">
+          <button onClick={() => refetch()} className="px-3 py-1.5 bg-amber-600 text-white text-xs font-bold hover:bg-amber-700">
             Apply
           </button>
         </div>
@@ -680,42 +680,42 @@ export function DSCRHeatmap() {
 
       {/* ── Forward-projection label (pre-COD only) ────────────────── */}
       {isPreCod && (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-700 font-semibold">
+        <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 border border-blue-200 text-xs text-blue-700 font-semibold">
           <Info className="w-3.5 h-3.5 shrink-0" />
           Forward projection at COD — model estimates only, not a current ratio
         </div>
       )}
 
       {/* ── ZONE 1: Single-Factor Sensitivity Table ─────────────────── */}
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm p-5">
+      <div className="border border-slate-200 bg-white p-3">
         <SectionTitle>
-          <TrendingDown className="w-4 h-4 text-gray-500" />
+          <TrendingDown className="w-4 h-4 text-slate-500" />
           Single-Factor Sensitivity Analysis
-          <span className="ml-1 text-gray-400 text-xs font-normal normal-case tracking-normal">— DSCR P50 under isolated shocks</span>
+          <span className="ml-1 text-slate-400 text-xs font-normal normal-case tracking-normal">— DSCR P50 under isolated shocks</span>
         </SectionTitle>
         <SingleFactorTable rows={data.sensitivityRows} />
-        <div className="mt-3 flex items-start gap-2 bg-gray-50 rounded-lg p-3 text-xs text-gray-500">
+        <div className="mt-3 flex items-start gap-2 bg-slate-50 p-3 text-xs text-slate-500">
           <Info className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
           Shocks applied individually, holding all other factors at base case. Lender floor (DSCR P50): {floorLine}. Red cells only against an approved floor. Base column highlighted in blue.
         </div>
       </div>
 
       {/* ── ZONES 2 & 3: Heatmap + Breakeven sidebar ──────────────── */}
-      <div className="grid grid-cols-4 gap-4">
-        <div className="col-span-3 rounded-2xl border border-gray-200 bg-white shadow-sm p-5">
+      <div className="grid grid-cols-4 gap-3">
+        <div className="col-span-3 border border-slate-200 bg-white p-3">
           <SectionTitle>
             <AlertTriangle className="w-4 h-4 text-amber-500" />
             Two-Factor Combined Shock — Power Price × Efficiency
           </SectionTitle>
           <TwoFactorHeatmap cells={data.heatmapCells} baseDSCR={data.baseDSCR} />
         </div>
-        <div className="col-span-1 rounded-2xl border border-gray-200 bg-white shadow-sm p-5">
+        <div className="col-span-1 border border-slate-200 bg-white p-3">
           <SectionTitle>
-            <Shield className="w-4 h-4 text-gray-500" />
+            <Shield className="w-4 h-4 text-slate-500" />
             Break-Even Floors
           </SectionTitle>
           <BreakevenCards metrics={data.breakevenMetrics} />
-          <div className="mt-4 p-3 bg-slate-50 rounded-xl border border-slate-200">
+          <div className="mt-2 p-3 bg-slate-50 border border-slate-200">
             <div className="text-xs font-bold text-slate-800 mb-1">Lender floor (DSCR P50)</div>
             <div className="text-sm font-bold text-slate-800">{floorLine}</div>
             <div className="text-xs text-slate-600 mt-1">The senior lender's policy, from the reference data registry. GEX types no floor.</div>
@@ -724,19 +724,19 @@ export function DSCRHeatmap() {
       </div>
 
       {/* ── ZONE 4: Covenant Headroom Line Chart ───────────────────── */}
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm p-5">
+      <div className="border border-slate-200 bg-white p-3">
         <SectionTitle>
-          <TrendingDown className="w-4 h-4 text-gray-500" />
+          <TrendingDown className="w-4 h-4 text-slate-500" />
           Covenant Headroom — Monthly DSCR P50
           {data.isLive
-            ? <span className="ml-1 text-gray-400 text-xs font-normal normal-case tracking-normal">— from trading book cashflow projection</span>
-            : <span className="ml-1 text-gray-400 text-xs font-normal normal-case tracking-normal">— years 1–3 of operations (model estimate)</span>
+            ? <span className="ml-1 text-slate-400 text-xs font-normal normal-case tracking-normal">— from trading book cashflow projection</span>
+            : <span className="ml-1 text-slate-400 text-xs font-normal normal-case tracking-normal">— years 1–3 of operations (model estimate)</span>
           }
         </SectionTitle>
         <CovenantHeadroomChart series={data.monthlySeries} baseDSCR={data.baseDSCR} />
 
         {data.monthlySeries.length > 0 && (
-          <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-gray-100">
+          <div className="grid grid-cols-3 gap-3 mt-2 pt-4 border-t border-slate-100">
             {(() => {
               const vals = data.monthlySeries.map(d => d.dscr)
               const minVal = Math.min(...vals)
@@ -751,9 +751,9 @@ export function DSCRHeatmap() {
                 { label: 'Average', value: avgVal.toFixed(2) + 'x', ...tone(avgVal) },
                 { label: `Maximum (M${maxMonth})`, value: maxVal.toFixed(2) + 'x', ...tone(maxVal) },
               ].map(m => (
-                <div key={m.label} className={`rounded-xl border p-3 ${m.bg}`}>
-                  <div className="text-xs text-gray-500 font-medium mb-1">{m.label}</div>
-                  <div className={`text-2xl font-black tabular-nums ${m.color}`}>{m.value}</div>
+                <div key={m.label} className={`border p-3 ${m.bg}`}>
+                  <div className="text-xs text-slate-500 font-medium mb-1">{m.label}</div>
+                  <div className={`text-[15px] font-semibold tabular-nums ${m.color}`}>{m.value}</div>
                 </div>
               ))
             })()}

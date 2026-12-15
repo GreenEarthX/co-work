@@ -57,52 +57,52 @@ export function DFIDashboard() {
   const current = byInstitution.get(active) ?? byInstitution.get(institutions[0]) ?? []
 
   return (
-    <div className="space-y-4 max-w-6xl mx-auto pb-8">
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-        <div className="px-6 py-4 bg-gradient-to-r from-gray-900 to-gray-800">
+    <div className="space-y-2 max-w-6xl mx-auto pb-8">
+      <div className="border border-slate-200 bg-white overflow-hidden">
+        <div className="px-3 py-2 bg-gradient-to-r from-slate-900 to-slate-800">
           <div className="flex items-center gap-2 mb-1">
-            <Building2 className="w-4 h-4 text-gray-400" />
-            <span className="text-xs font-bold uppercase tracking-widest text-gray-400">DFI Dashboard</span>
+            <Building2 className="w-4 h-4 text-slate-400" />
+            <span className="text-xs font-bold uppercase tracking-widest text-slate-400">DFI Dashboard</span>
           </div>
-          <h1 className="text-2xl font-black text-white">Development Finance Institution Criteria</h1>
-          <p className="text-sm text-gray-400 mt-0.5">The criteria recorded for this project, by institution</p>
+          <h1 className="text-[15px] font-semibold text-white">Development Finance Institution Criteria</h1>
+          <p className="text-sm text-slate-400 mt-0.5">The criteria recorded for this project, by institution</p>
         </div>
       </div>
 
       {error ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">DFI criteria unavailable: {error}</p>
+        <p className="border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">DFI criteria unavailable: {error}</p>
       ) : rows === null ? (
-        <p className="text-sm text-gray-400">Loading…</p>
+        <p className="text-sm text-slate-400">Loading…</p>
       ) : rows.length === 0 ? (
-        <p className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-500">
+        <p className="border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500">
           No DFI criteria are recorded for this project.
         </p>
       ) : (
         <>
-          <div className="flex items-center gap-1 border-b border-gray-200 overflow-x-auto">
+          <div className="flex items-center gap-1 border-b border-slate-200 overflow-x-auto">
             {institutions.map(i => (
               <button key={i} type="button" onClick={() => setActive(i)}
-                className={`px-4 py-2.5 text-xs font-bold rounded-t-lg border border-b-0 whitespace-nowrap ${
+                className={`px-3 py-1.5 text-xs font-bold border border-b-0 whitespace-nowrap ${
                   (active || institutions[0]) === i ? 'bg-white border-gray-200 text-gray-900 -mb-px' : 'bg-gray-50 border-transparent text-gray-500'}`}>
                 {i} ({byInstitution.get(i)!.filter(c => c.status === 'MET').length}/{byInstitution.get(i)!.length})
               </button>
             ))}
           </div>
-          <div className="rounded-xl border border-gray-200 bg-white divide-y divide-gray-100">
+          <div className="border border-slate-200 bg-white divide-y divide-slate-100">
             {current.map(c => {
               const st = STATUS_STYLE[c.status] ?? OTHER
               return (
-                <div key={c.criterion_id} className="px-5 py-3 flex items-start justify-between gap-4">
+                <div key={c.criterion_id} className="px-3 py-2 flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] text-gray-400">{c.criterion_code}</span>
-                      <span className="text-sm font-semibold text-gray-900">{c.criterion_name}</span>
+                      <span className="font-mono text-[10px] text-slate-400">{c.criterion_code}</span>
+                      <span className="text-sm font-semibold text-slate-900">{c.criterion_name}</span>
                       {c.blocks_drawdown && <span className="inline-flex items-center gap-1 text-[10px] text-red-600"><Lock className="w-3 h-3" /> blocks drawdown</span>}
                     </div>
-                    <p className="text-xs text-gray-500 mt-0.5">{c.requirement_text}</p>
-                    <p className="text-[10px] text-gray-400 mt-0.5">{c.responsible_actor}{c.target_date ? ` · target ${c.target_date}` : ''}{c.evidence_ref ? ` · evidence ${c.evidence_ref}` : ''}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{c.requirement_text}</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">{c.responsible_actor}{c.target_date ? ` · target ${c.target_date}` : ''}{c.evidence_ref ? ` · evidence ${c.evidence_ref}` : ''}</p>
                   </div>
-                  <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold ${st.cls}`}>{st.icon} {c.status.replace(/_/g, ' ')}</span>
+                  <span className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[10px] font-semibold ${st.cls}`}>{st.icon} {c.status.replace(/_/g, ' ')}</span>
                 </div>
               )
             })}
@@ -110,7 +110,7 @@ export function DFIDashboard() {
         </>
       )}
 
-      <div className="rounded-xl border border-gray-200 bg-white px-5 py-3 text-xs text-gray-500">
+      <div className="border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
         Additionality test (IRR with and without DFI capital, catalytic ratio): not recorded.
       </div>
     </div>

@@ -10,7 +10,7 @@ from datetime import datetime
 import httpx
 import json
 from app.core.decision_twin import DecisionTwin
-from app.core.fuel_catalog import find_fuel, load_fuel_catalog, offered_molecule_payload
+from app.core.fuel_catalog import FEEDSTOCK_INPUTS, find_fuel, list_pathways, load_fuel_catalog, offered_molecule_payload
 
 router = APIRouter()
 
@@ -28,13 +28,27 @@ FINANCE_ENGINE_URL = os.getenv("GEX_ENGINE_URL", "http://localhost:8001") + "/ap
 # REQUEST/RESPONSE MODELS
 # ============================================================================
 
+class PowerSupply(BaseModel):
+    """One electricity supply inside the project's energy boundary (there may be several)."""
+    type: str                          # dedicated_renewable | renewable_ppa | grid_goo | grid_mix | nuclear
+    share_pct: Optional[float] = None  # share of annual consumption, if known
+    supplier: Optional[str] = None
+
+
 class Step1ProjectBasics(BaseModel):
-    """Step 1: Basic project information"""
+    """Step 1: Basic project information — what is produced, by which route, inside which energy boundary"""
     molecule: str  # Product-facing catalogue values or legacy aliases
     capacity_mtpd: float
     location: str = ""
     country: str
+    # Energy boundary, declared ONCE (step 1). power_basis is derived from it when it is given;
+    # the field stays for clients that still send the single select.
+    grid_connection: Optional[str] = None  # off_grid | grid_connected | both
+    power_supplies: Optional[List[PowerSupply]] = None
     power_basis: Optional[str] = None      # off_grid | ppa | grid | hybrid — drives RFNBO status
+    # Production route: pathway (alembic 143) and its declared inputs (multi-select).
+    pathway_id: Optional[str] = None
+    feedstock_inputs: Optional[List[str]] = None
     offtake_status: Optional[str] = None   # none | discussion | loi | binding — bankability anchor
     production_start_year: int
     production_end_year: int = 2042
@@ -45,8 +59,55 @@ class Step2Economics(BaseModel):
     estimated_capex_eur: float
     estimated_opex_eur_kg: float
     target_offtake_price_eur_kg: float
-    electricity_source: str  # grid, renewable, nuclear
-    feedstock_source: str  # water, biomass, waste, etc.
+    # Legacy: both now come from step 1 (energy boundary, feedstock inputs). Used only when step 1 omits them.
+    electricity_source: Optional[str] = None  # grid, renewable, nuclear
+    feedstock_source: Optional[str] = None
+
+
+RENEWABLE_SUPPLIES = {"dedicated_renewable", "renewable_ppa"}
+
+
+def energy_boundary(basics: "Step1ProjectBasics", economics: Optional["Step2Economics"] = None) -> dict:
+    """The one reading of the project's power, used by every step.
+
+    power_basis     off_grid | ppa | grid | hybrid
+    electricity     renewable | grid | nuclear — 'grid' whenever any supply is grid mix or
+                    grid with guarantees of origin (GoOs alone do not make RFNBO power)
+    renewable_pct   sum of declared shares of dedicated renewables and renewable PPAs, or None
+    """
+    supplies = [s for s in (basics.power_supplies or []) if s.type]
+    types = {s.type for s in supplies}
+    gc = (basics.grid_connection or "").strip()
+    if gc == "off_grid":
+        basis = "off_grid"
+    elif gc == "both":
+        basis = "hybrid"
+    elif gc == "grid_connected":
+        basis = "ppa" if "renewable_ppa" in types else "grid"
+    else:
+        basis = (basics.power_basis or "").strip()
+
+    if supplies:
+        if types & {"grid_mix", "grid_goo"}:
+            electricity = "grid"
+        elif types == {"nuclear"}:
+            electricity = "nuclear"
+        elif types <= RENEWABLE_SUPPLIES:
+            electricity = "renewable"
+        else:
+            electricity = "grid"
+    elif basis == "off_grid":
+        electricity = "renewable"
+    else:
+        electricity = (economics.electricity_source if economics and economics.electricity_source else None) \
+            or ("grid" if basis in ("grid", "ppa", "hybrid") else "renewable")
+
+    shares = [s.share_pct for s in supplies if s.share_pct is not None]
+    renewable_pct = None
+    if supplies and len(shares) == len(supplies) and sum(shares) > 0:
+        renewable_pct = round(100.0 * sum(s.share_pct for s in supplies if s.type in RENEWABLE_SUPPLIES) / sum(shares), 1)
+    return {"power_basis": basis, "electricity": electricity, "renewable_pct": renewable_pct,
+            "supplies": [s.model_dump() for s in supplies]}
 
 
 class Step3Certification(BaseModel):
@@ -154,7 +215,7 @@ async def check_market_demand(project: Step1ProjectBasics):
             "grid": ("hard", "Grid power needs cancelled guarantees of origin plus temporal / geographic correlation to count as renewable."),
             "hybrid": ("mixed", "Hybrid supply — correlation is evidenced per source."),
         }
-        pb = (project.power_basis or "").strip()
+        pb = energy_boundary(project)["power_basis"]
         rfnbo_strength, power_note = POWER_RFNBO.get(pb, ("not_stated", "Add a power basis to see the RFNBO read."))
 
         # ── Offtake status → bankability signal ──
@@ -220,7 +281,8 @@ async def check_bankability(
         
         # Estimate subsidies (will be refined in Step 3)
         estimated_subsidies = {}
-        if economics.electricity_source == "renewable":
+        electricity = energy_boundary(basics, economics)["electricity"]
+        if electricity == "renewable":
             if basics.country in ["United States", "Canada"]:
                 estimated_subsidies["45V"] = 3.0  # US Production Tax Credit
             if basics.country in ["Germany", "France", "Netherlands", "Spain", "Italy"]:
@@ -344,6 +406,11 @@ async def check_certification_eligibility(
     """
     try:
         annual_production_kg = basics.capacity_mtpd * 1000 * 365  # MTPD (tonnes/day) → kg
+        boundary = energy_boundary(basics, economics)
+        electricity = boundary["electricity"]
+        # Declared shares in step 1 win over the step-3 percentage; one figure for the whole check.
+        renewable_pct = boundary["renewable_pct"] if boundary["renewable_pct"] is not None \
+            else certification.electricity_renewable_percentage
         eligible: List[Dict] = []
         ineligible: List[Dict] = []
         subsidy_value: Dict[str, float] = {}
@@ -358,8 +425,8 @@ async def check_certification_eligibility(
                 "molecule": basics.molecule,
                 "country": basics.country,
                 "ghg_intensity": certification.ghg_intensity_target or 0.45,
-                "renewable_electricity_pct": certification.electricity_renewable_percentage,
-                "electricity_source": economics.electricity_source,
+                "renewable_electricity_pct": renewable_pct,
+                "electricity_source": electricity,
                 "electricity_age_months": 12,
                 "temporal_matching": "monthly",
                 "geographical_correlation": True,
@@ -409,13 +476,13 @@ async def check_certification_eligibility(
         if "RFNBO" in certification.target_certifications:
             rfnbo_ok = True
             rfnbo_reasons = []
-            if certification.electricity_renewable_percentage < 95:
+            if renewable_pct < 95:
                 rfnbo_ok = False
                 rfnbo_reasons.append(
-                    f"Renewable electricity {certification.electricity_renewable_percentage}% "
+                    f"Renewable electricity {renewable_pct}% "
                     f"below 95% requirement"
                 )
-            if economics.electricity_source not in ["renewable", "wind", "solar", "hydro"]:
+            if electricity not in ["renewable", "wind", "solar", "hydro"]:
                 rfnbo_ok = False
                 rfnbo_reasons.append("Must use dedicated renewable electricity")
 
@@ -727,6 +794,22 @@ async def get_molecule_options():
 async def get_fuel_catalog():
     """Get the full canonical fuel catalogue with measures and aliases."""
     return load_fuel_catalog()
+
+
+@router.get("/reference-data/pathways")
+async def get_production_pathways(molecule: Optional[str] = None, fuel_id: Optional[str] = None,
+                                  product: Optional[str] = None):
+    """Production pathways per molecule: feedstock origin, TRL range, cohort, origin class, typical inputs.
+    `product` accepts a catalogue label or alias (e.g. "e-Methanol") and resolves it to its fuel id."""
+    if product and not fuel_id:
+        fuel = find_fuel(product)
+        fuel_id = fuel["id"] if fuel else "__none__"
+    try:
+        pathways = list_pathways(molecule=molecule, fuel_id=fuel_id)
+        available = True
+    except Exception:  # table not migrated yet (alembic 143): the inputs still serve the multi-select
+        pathways, available = [], False
+    return {"pathways": pathways, "pathways_available": available, "inputs": FEEDSTOCK_INPUTS}
 
 
 @router.get("/reference-data/certifications")

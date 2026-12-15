@@ -41,7 +41,7 @@ function InfoTip({ text }: { text: string }) {
         <Info className="w-3.5 h-3.5" />
       </button>
       {open && (
-        <div className="absolute z-50 bottom-full mb-2 left-1/2 -translate-x-1/2 w-72 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-dropdown p-3 text-xs text-[var(--text-secondary)] leading-relaxed animate-fade-in">
+        <div className="absolute z-50 bottom-full mb-2 left-1/2 -translate-x-1/2 w-72 border border-[var(--border)] bg-[var(--surface)] shadow-dropdown p-3 text-xs text-[var(--text-secondary)] leading-relaxed animate-fade-in">
           <button
             className="absolute top-2 right-2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             onClick={() => setOpen(false)}
@@ -80,9 +80,9 @@ export function FinanceBankabilityView({ projectId: propProjectId }: { projectId
   const { data: readout, isLoading, isError, error, refetch, isFetching } = useEngineReadout(projectId);
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2 animate-fade-in">
       {/* ── Project selector ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border)] bg-[var(--surface)] px-3 py-3.5">
         <div className="min-w-0">
           <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">Capital Eligibility</div>
           <div className="mt-0.5 font-display font-bold text-[var(--text-primary)] truncate">
@@ -109,7 +109,7 @@ export function FinanceBankabilityView({ projectId: propProjectId }: { projectId
           <div className="h-7 w-7 rounded-full border-2 border-[var(--brand)] border-t-transparent animate-spin" />
         </div>
       ) : isError || !readout ? (
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 shadow-card">
+        <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
           <p className="text-sm font-semibold text-[var(--text-primary)]">
             The gate engine did not answer, so no determination is shown.
           </p>
@@ -119,7 +119,7 @@ export function FinanceBankabilityView({ projectId: propProjectId }: { projectId
           <button
             onClick={() => refetch()}
             disabled={isFetching}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-muted)]"
+            className="mt-3 inline-flex items-center gap-1.5 border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-muted)]"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} /> Retry
           </button>
@@ -167,7 +167,7 @@ function Readout({ readout }: { readout: EngineReadout }) {
 
   return (
     <>
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3 shadow-card">
+      <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
         <DeclaredVsEvidenced readout={readout} />
       </div>
 
@@ -178,15 +178,15 @@ function Readout({ readout }: { readout: EngineReadout }) {
           { label: 'Evidence verified', value: `${readout.total_verified} of ${readout.total_evidence}` },
           { label: 'Eligible for a capital decision', value: `${eligibleCount} of ${decisions.length}` },
         ].map(({ label, value }) => (
-          <div key={label} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-card">
+          <div key={label} className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
             <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">{label}</div>
-            <div className="mt-1 font-display text-2xl font-extrabold leading-none text-[var(--text-primary)]">{value}</div>
+            <div className="mt-1 font-display text-[15px] font-semibold leading-none text-[var(--text-primary)]">{value}</div>
           </div>
         ))}
       </div>
 
       {readout.regression && (
-        <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800/40 dark:bg-amber-900/15">
+        <div className="flex gap-3 border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800/40 dark:bg-amber-900/15">
           <AlertTriangle className="mt-0.5 w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <p className="text-xs text-amber-700 dark:text-amber-300">
             State fell from {stateLabel(readout.regression.from_state)} to {stateLabel(readout.regression.to_state)}
@@ -196,7 +196,7 @@ function Readout({ readout }: { readout: EngineReadout }) {
       )}
 
       {/* ── Next state ── */}
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--brand-light)] px-4 py-2.5">
+      <div className="border border-[var(--border)] bg-[var(--brand-light)] px-3 py-1.5">
         <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--brand)]">Next state · </span>
         <span className="text-xs text-[var(--text-secondary)]">
           {readout.next_state
@@ -207,10 +207,10 @@ function Readout({ readout }: { readout: EngineReadout }) {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {/* ── Capital decisions ── */}
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-card">
-          <div className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-3.5">
+        <div className="border border-[var(--border)] bg-[var(--surface)]">
+          <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-3.5">
             <h3 className="flex-1 text-sm font-bold text-[var(--text-primary)]">Capital decisions</h3>
             {rules?.capital_semantics && <InfoTip text={rules.capital_semantics} />}
           </div>
@@ -222,8 +222,8 @@ function Readout({ readout }: { readout: EngineReadout }) {
               const gatingNames = decision.gating_gates.map(g => gateName(readout, g)).join(', ');
               return (
                 <div key={decision.capital_type}>
-                  <div className="flex items-center gap-3 px-5 py-3.5">
-                    <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${eligible ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-[var(--surface-muted)] text-[var(--text-muted)]'}`}>
+                  <div className="flex items-center gap-3 px-3 py-3.5">
+                    <div className={`flex h-8 w-8 shrink-0 items-center justify-center ${eligible ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-[var(--surface-muted)] text-[var(--text-muted)]'}`}>
                       {eligible ? <CheckCircle className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -246,14 +246,14 @@ function Readout({ readout }: { readout: EngineReadout }) {
                   </div>
 
                   {isOpen && (
-                    <div className="border-t border-[var(--border)] bg-[var(--surface-muted)] px-5 py-3 space-y-3 animate-fade-in">
+                    <div className="border-t border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 space-y-2 animate-fade-in">
                       {decision.gating_gates.map(gid => {
                         const g = gateById(gid);
                         if (!g) return null;
                         const items = openItems(g);
                         const onScreen = financeGates.some(x => x.gate_id === gid);
                         return (
-                          <div key={gid} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3">
+                          <div key={gid} className="border border-[var(--border)] bg-[var(--surface)] p-3">
                             <div className="flex items-center justify-between gap-2">
                               {onScreen ? (
                                 <button
@@ -276,10 +276,10 @@ function Readout({ readout }: { readout: EngineReadout }) {
                                   <button
                                     key={item.key}
                                     onClick={() => openEvidence(gid, item.key)}
-                                    className="flex w-full items-center gap-2 text-[11px] text-left hover:bg-[var(--surface-muted)] rounded px-1 py-0.5 group"
+                                    className="flex w-full items-center gap-2 text-[11px] text-left hover:bg-[var(--surface-muted)] px-1 py-0.5 group"
                                     title={`Open ${item.label} in Data Room`}
                                   >
-                                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
+                                    <span className="w-1.5 h-1.5 bg-red-400 shrink-0" />
                                     <span className="text-[var(--text-secondary)] group-hover:text-[var(--brand)] group-hover:underline">
                                       {item.label}
                                     </span>
@@ -300,8 +300,8 @@ function Readout({ readout }: { readout: EngineReadout }) {
         </div>
 
         {/* ── Financial gates ── */}
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-card">
-          <div className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-3.5">
+        <div data-testid="financial-gates" className="border border-[var(--border)] bg-[var(--surface)]">
+          <div className="flex items-center gap-2 border-b border-[var(--border)] px-3 py-3.5">
             <FileCheck className="w-4 h-4 text-[var(--brand)]" />
             <h3 className="flex-1 text-sm font-bold text-[var(--text-primary)]">Financial gates</h3>
             <InfoTip text="The gates a lender reviews, with the engine's determination and how many of each gate's applicable evidence items are verified." />
@@ -316,7 +316,7 @@ function Readout({ readout }: { readout: EngineReadout }) {
                 <div
                   key={gate.gate_id}
                   ref={(el) => { gateRowRefs.current[gate.gate_id] = el; }}
-                  className={`px-5 py-4 transition-colors ${gateOpen ? 'bg-[var(--brand-soft,rgba(14,165,160,0.06))]' : ''}`}
+                  className={`px-3 py-2 transition-colors ${gateOpen ? 'bg-[var(--brand-soft,rgba(14,165,160,0.06))]' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -341,8 +341,8 @@ function Readout({ readout }: { readout: EngineReadout }) {
                     </div>
                   </div>
 
-                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--border)]">
-                    <div className={`h-full rounded-full transition-all duration-500 ${progressColor(pct, gate.determination === 'SATISFIED')}`} style={{ width: `${pct}%` }} />
+                  <div className="mt-3 h-1.5 w-full overflow-hidden bg-[var(--border)]">
+                    <div className={`h-full duration-500 ${progressColor(pct, gate.determination === 'SATISFIED')}`} style={{ width: `${pct}%` }} />
                   </div>
 
                   {gateOpen && items.length > 0 && (
@@ -352,10 +352,10 @@ function Readout({ readout }: { readout: EngineReadout }) {
                         <button
                           key={item.key}
                           onClick={() => openEvidence(gate.gate_id, item.key)}
-                          className="flex w-full items-center gap-2 text-[11px] text-left hover:bg-[var(--surface-muted)] rounded px-1 py-0.5 group"
+                          className="flex w-full items-center gap-2 text-[11px] text-left hover:bg-[var(--surface-muted)] px-1 py-0.5 group"
                           title={`Open ${item.label} in Data Room`}
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
+                          <span className="w-1.5 h-1.5 bg-red-400 shrink-0" />
                           <span className="text-red-600 dark:text-red-400 font-medium group-hover:underline">{item.label}</span>
                           <span className="ml-auto text-[10px] text-[var(--text-muted)] group-hover:text-[var(--brand)]">→ Data Room</span>
                         </button>

@@ -592,7 +592,7 @@ function StateProgressionBar({
 }) {
   const currentIdx = STATE_ORDER.indexOf(currentState);
   return (
-    <div className="flex items-center gap-1 overflow-x-auto pb-2">
+    <div className="flex items-center gap-1 overflow-x-auto pb-1">
       {STATE_ORDER.map((state, idx) => {
         const isActive = idx === currentIdx;
         const isPast = idx < currentIdx;
@@ -600,21 +600,21 @@ function StateProgressionBar({
         return (
           <div key={state} className="flex items-center gap-1 flex-shrink-0">
             <div
-              className={`px-2 py-1 rounded text-xs font-semibold whitespace-nowrap border transition-all ${
+              className={`border border-l-2 px-1.5 py-0.5 text-[11px] whitespace-nowrap ${
                 isActive
-                  ? "bg-green-600 text-white border-green-700 shadow-md"
+                  ? "border-slate-300 border-l-emerald-600 bg-white font-semibold text-slate-900"
                   : isPast
-                    ? "bg-green-100 text-green-700 border-green-200"
+                    ? "border-slate-200 border-l-emerald-600 bg-white text-slate-600"
                     : isNext
-                      ? "bg-amber-50 text-amber-700 border-amber-300 border-dashed"
-                      : "bg-gray-50 text-gray-400 border-gray-200"
+                      ? "border-slate-300 border-l-amber-600 bg-white font-semibold text-amber-800"
+                      : "border-slate-200 border-l-slate-300 bg-white text-slate-400"
               }`}
             >
               {STATE_LABELS[state] || state}
             </div>
             {idx < STATE_ORDER.length - 1 && (
               <div
-                className={`w-3 h-0.5 flex-shrink-0 ${isPast ? "bg-green-400" : "bg-gray-200"}`}
+                className={`w-2 h-px flex-shrink-0 ${isPast ? "bg-emerald-600" : "bg-slate-300"}`}
               />
             )}
           </div>
@@ -640,21 +640,21 @@ function ProjectContextBanner({
   snapshot?: Snapshot;
 }) {
   return (
-    <div className="rounded-lg border border-slate-300 bg-white px-5 py-4 shadow-sm">
-      <div className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
-        Project in Scope
-      </div>
-      <div className="mt-1">
-        <h1 className="text-2xl font-black text-slate-950">
+    <div className="border-b border-slate-300 pb-1.5">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+          Project in scope
+        </span>
+        <h1 className="text-[14px] font-semibold text-slate-950">
           {project?.name ?? projectId}
         </h1>
         {(project?.location || project?.molecule) && (
-          <p className="mt-1 text-sm font-medium text-slate-600">
+          <span className="text-[12px] text-slate-600">
             {[project?.location, project?.molecule].filter(Boolean).join(" · ")}
-          </p>
+          </span>
         )}
-        {snapshot && <DeclaredVsEvidenced readout={snapshot} className="mt-2" />}
       </div>
+      {snapshot && <DeclaredVsEvidenced readout={snapshot} className="mt-1" />}
     </div>
   );
 }
@@ -694,13 +694,13 @@ function NextGoalPost({
   );
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white">
-      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
+    <div className="border border-slate-200 bg-white">
+      <div className="flex items-center justify-between border-b border-slate-100 px-3 py-1.5">
         <div className="flex items-baseline gap-2">
           <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
             Next
           </span>
-          <span className="text-sm font-black text-slate-950">
+          <span className="text-sm font-semibold text-slate-950">
             {STATE_LABELS[nextState] || nextState}
           </span>
         </div>
@@ -714,7 +714,7 @@ function NextGoalPost({
         </span>
       </div>
       {snapshot.next_state_label && (
-        <div className="border-b border-slate-100 px-4 py-1.5 text-xs text-slate-600">
+        <div className="border-b border-slate-100 px-3 py-1.5 text-xs text-slate-600">
           {snapshot.next_state_label}
         </div>
       )}
@@ -722,7 +722,7 @@ function NextGoalPost({
       {shortfalls.length > 0 && (
         <div className="divide-y divide-slate-50 border-b border-slate-100">
           {shortfalls.map((s) => (
-            <div key={s.kind} className="flex items-center gap-3 px-4 py-2 text-xs">
+            <div key={s.kind} className="flex items-center gap-3 px-3 py-2 text-xs">
               <span className="w-7 flex-shrink-0 font-mono text-slate-400">{gateShortId(s.gate)}</span>
               <span className="min-w-0 flex-1 text-red-700">{s.message}</span>
             </div>
@@ -738,7 +738,7 @@ function NextGoalPost({
             return (
               <div
                 key={gate.gate_id}
-                className="flex items-center gap-3 px-4 py-2 text-xs"
+                className="flex items-center gap-3 px-3 py-2 text-xs"
               >
                 <span className="w-7 flex-shrink-0 font-mono text-slate-400">
                   {gate.gate_id.split("_")[0]}
@@ -746,9 +746,9 @@ function NextGoalPost({
                 <span className="min-w-0 flex-1 truncate font-medium text-slate-900">
                   {gate.gate_name}
                 </span>
-                <div className="w-16 flex-shrink-0 h-1 rounded-full bg-slate-100 overflow-hidden">
+                <div className="w-16 flex-shrink-0 h-1 bg-slate-100 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-slate-700"
+                    className="h-full bg-slate-700"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -764,7 +764,7 @@ function NextGoalPost({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-3 py-2">
         {unlockableCapital.size > 0 && (
           <span className="text-xs text-slate-600">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
@@ -851,7 +851,7 @@ function NotRequiredOwnerCell({
             withdraw();
           }}
           disabled={busy}
-          className="mt-0.5 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          className="mt-0.5 border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
           {busy ? "Withdrawing…" : "Withdraw request"}
         </button>
@@ -970,7 +970,7 @@ function OwnerCell({
               min={todayIso()}
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded border border-slate-300 px-1 py-0.5 text-[11px]"
+              className="w-full border border-slate-300 px-1 py-0.5 text-[11px]"
               aria-label="Date you commit to"
             />
           ) : (
@@ -978,7 +978,7 @@ function OwnerCell({
               id={`assignee-${ev.key}`}
               value={assignee}
               onChange={(e) => setAssignee(e.target.value)}
-              className="w-full rounded border border-slate-300 px-1 py-0.5 text-[11px]"
+              className="w-full border border-slate-300 px-1 py-0.5 text-[11px]"
               aria-label="Assign to"
               disabled={accounts === null}
             >
@@ -998,7 +998,7 @@ function OwnerCell({
               type="button"
               disabled={busy || (mode === "commit" && !date) || (mode === "assign" && accounts === null)}
               onClick={save}
-              className="rounded bg-slate-900 px-2 py-0.5 font-medium text-white disabled:opacity-40"
+              className="bg-slate-900 px-2 py-0.5 font-medium text-white disabled:opacity-40"
             >
               {mode === "commit" ? "Commit" : "Save"}
             </button>
@@ -1179,7 +1179,7 @@ function GateCard({
 
   return (
     <div
-      className={`bg-white rounded-lg border overflow-hidden ${
+      className={`bg-white border overflow-hidden ${
         priorityLabel === "Review" || priorityLabel === "Submitted"
           ? "border-amber-300"
           : "border-slate-200"
@@ -1187,7 +1187,7 @@ function GateCard({
     >
       {/* Gate Header */}
       <div
-        className={`cursor-pointer p-3 transition-colors hover:bg-slate-50 ${
+        className={`cursor-pointer px-2 py-1.5 transition-colors hover:bg-slate-50 ${
           isBlockingNextState ? "border-l-2 border-l-red-600" : ""
         }`}
         onClick={() => setExpanded(!expanded)}
@@ -1195,10 +1195,10 @@ function GateCard({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             {gate.is_complete ? (
-              <CheckCircle2 className="w-6 h-6 text-green-600 flex-shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
             ) : (
-              <div className="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center flex-shrink-0">
-                <span className="text-xs font-bold text-gray-500">
+              <div className="h-4 min-w-[26px] border border-slate-300 px-0.5 flex items-center justify-center flex-shrink-0">
+                <span className="font-mono text-[10px] font-semibold tabular-nums text-slate-500">
                   {completePct}
                 </span>
               </div>
@@ -1208,11 +1208,11 @@ function GateCard({
                 <span className="text-xs font-mono text-slate-400">
                   {gate.gate_id.split("_")[0]}
                 </span>
-                <h3 className="font-bold text-slate-900 text-sm">
+                <h3 className="text-[13px] font-semibold text-slate-900">
                   {gate.gate_name}
                 </h3>
                 <span
-                  className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${gateQueueLabelClass(priorityLabel)}`}
+                  className={`border px-1 text-[9px] font-semibold uppercase leading-[14px] tracking-[0.08em] ${gateQueueLabelClass(priorityLabel)}`}
                 >
                   {priorityLabel}
                 </span>
@@ -1220,7 +1220,7 @@ function GateCard({
                   // A waived gate counts toward the ladder but is not satisfied
                   // by evidence, and must never read as if it were.
                   <span
-                    className="rounded border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600"
+                    className="border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-600"
                     title="Not required for this financing model. Counted for the state ladder; not satisfied by evidence."
                   >
                     Waived
@@ -1229,7 +1229,7 @@ function GateCard({
                 {(gate.commitment_checks || []).map((c) => (
                   <span
                     key={c.kind}
-                    className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                    className={`border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
                       c.met
                         ? "border-green-300 bg-green-50 text-green-700"
                         : "border-red-300 bg-red-50 text-red-700"
@@ -1241,13 +1241,13 @@ function GateCard({
                   </span>
                 ))}
               </div>
-              <div className="flex flex-wrap items-center gap-2 mt-1">
+              <div className="flex flex-wrap items-center gap-2 mt-0.5">
                 <span className="text-xs text-slate-500">
                   {gate.verified_count}/{gate.total_evidence} verified
                   {submittedNote(gate.submitted_count)}
                 </span>
                 {lens && lensReadout && (
-                  <span className="rounded bg-slate-100 px-1.5 text-xs font-medium text-slate-700">
+                  <span className="bg-slate-100 px-1.5 text-xs font-medium text-slate-700">
                     {LENS_LABELS[lens]}: {lensReadout.verified}/{lensReadout.applicable}
                   </span>
                 )}
@@ -1257,7 +1257,7 @@ function GateCard({
                   </span>
                 )}
                 {(gate.overdue_count ?? 0) > 0 && (
-                  <span className="rounded bg-red-50 px-1.5 text-xs font-semibold text-red-700">
+                  <span className="bg-red-50 px-1.5 text-xs font-semibold text-red-700">
                     {gate.overdue_count} overdue
                   </span>
                 )}
@@ -1280,26 +1280,26 @@ function GateCard({
                   </>
                 )}
                 {gate.unlocks_state && (
-                  <span className="text-xs px-1.5 py-0.5 bg-white text-slate-700 rounded border border-slate-300 flex items-center gap-1">
+                  <span className="text-xs text-slate-600 flex items-center gap-1">
                     → {STATE_LABELS[gate.unlocks_state] || gate.unlocks_state}
                     <InfoTooltip text={HELP.BANKABILITY_STATE} />
                   </span>
                 )}
               </div>
               {capitalImpacts.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
+                <div className="mt-0.5 flex flex-wrap gap-1">
                   {capitalImpacts.map((impact) => {
                     const ImpactIcon = impact.is_unlocked ? Unlock : Lock;
                     return (
                       <span
                         key={impact.capital_type}
-                        className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold ${
+                        className={`inline-flex items-center gap-1 border border-l-2 px-1 text-[10px] leading-[15px] ${
                           impact.is_unlocked
-                            ? "border-slate-300 bg-slate-50 text-slate-700"
-                            : "border-amber-300 bg-white text-amber-700"
+                            ? "border-slate-300 border-l-emerald-600 bg-white text-slate-700"
+                            : "border-slate-300 border-l-amber-600 bg-white text-amber-800"
                         }`}
                       >
-                        <ImpactIcon className="h-3 w-3" />
+                        <ImpactIcon className="h-2.5 w-2.5" />
                         {impact.label ||
                           CAPITAL_LABELS[impact.capital_type] ||
                           impact.capital_type}
@@ -1329,19 +1329,19 @@ function GateCard({
           </div>
           <div className="flex items-center gap-3">
             {/* Progress bar */}
-            <div className="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div className="w-20 h-1 bg-slate-100 overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all ${gate.is_complete ? "bg-green-600" : "bg-slate-700"}`}
+                className={`h-full ${gate.is_complete ? "bg-emerald-600" : "bg-slate-700"}`}
                 style={{ width: `${completePct}%` }}
               />
             </div>
-            <span className="text-xs font-bold text-slate-500 flex items-center gap-1">
+            <span className="font-mono text-[11px] font-semibold tabular-nums text-slate-600 flex items-center gap-1">
               {completePct}% <InfoTooltip text={HELP.GATE_SCORE} />
             </span>
             {expanded ? (
-              <ChevronDown className="w-4 h-4 text-gray-400" />
+              <ChevronDown className="w-4 h-4 text-slate-400" />
             ) : (
-              <ChevronRight className="w-4 h-4 text-gray-400" />
+              <ChevronRight className="w-4 h-4 text-slate-400" />
             )}
           </div>
         </div>
@@ -1349,9 +1349,9 @@ function GateCard({
 
       {/* Evidence Detail */}
       {expanded && (
-        <div className="border-t border-slate-100 px-3 pb-3">
+        <div className="border-t border-slate-100 px-2 pb-2">
           {/* Evidence table */}
-          <div className="mt-3 overflow-x-auto">
+          <div className="mt-1.5 overflow-x-auto">
             <div className="min-w-[1030px]">
               <div className="grid grid-cols-[minmax(220px,1.8fr)_72px_170px_132px_120px_118px_220px] gap-3 border-b border-slate-200 px-2 pb-2 text-[10px] font-bold uppercase tracking-wide text-slate-500">
                 <div>Evidence item</div>
@@ -1363,7 +1363,7 @@ function GateCard({
                 <div>Action</div>
               </div>
             {lens && visibleEvidence.length === 0 && (
-              <div className="px-2 py-3 text-xs text-slate-500">
+              <div className="px-2 py-2 text-xs text-slate-500">
                 No item in this gate is relied on by the {LENS_LABELS[lens].toLowerCase()}.
               </div>
             )}
@@ -1375,7 +1375,7 @@ function GateCard({
               return (
                 <div
                   key={ev.key}
-                  className={`grid grid-cols-[minmax(220px,1.8fr)_72px_170px_132px_120px_118px_220px] items-center gap-3 border-b border-slate-100 px-2 py-2 text-xs last:border-b-0 ${
+                  className={`grid grid-cols-[minmax(220px,1.8fr)_72px_170px_132px_120px_118px_220px] items-center gap-3 border-b border-slate-100 px-2 py-1 text-xs last:border-b-0 ${
                     notApplicable ? "opacity-60" : ""
                   }`}
                 >
@@ -1384,7 +1384,7 @@ function GateCard({
                       <StatusIcon
                         className={`h-3.5 w-3.5 flex-shrink-0 ${cfg.color}`}
                       />
-                      <span className="truncate text-sm font-medium text-slate-900">
+                      <span className="truncate text-[12px] font-medium text-slate-900">
                         {ev.label || formatEvidenceKey(ev.key)}
                       </span>
                       {ev.status === "REJECTED" && ev.notes && (
@@ -1394,7 +1394,7 @@ function GateCard({
                       )}
                       {ev.scope === "PROJECT_FINANCE" && (
                         <span
-                          className="flex-shrink-0 rounded border border-slate-300 px-1 text-[10px] font-semibold uppercase text-slate-500"
+                          className="flex-shrink-0 border border-slate-300 px-1 text-[10px] font-semibold uppercase text-slate-500"
                           title="Lender protection: required for project finance, not asked of a balance-sheet project."
                         >
                           Lender
@@ -1477,7 +1477,7 @@ function GateCard({
                   </div>
                   <div>
                     <span
-                      className={`inline-flex rounded border bg-white px-2 py-0.5 text-[11px] font-semibold ${cfg.border} ${cfg.color}`}
+                      className={`inline-flex border bg-white px-2 py-0.5 text-[11px] font-semibold ${cfg.border} ${cfg.color}`}
                     >
                       {cfg.label}
                     </span>
@@ -1493,7 +1493,7 @@ function GateCard({
                           e.stopPropagation();
                           onUpdateEvidence(ev.key, "IN_PROGRESS");
                         }}
-                        className="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700"
+                        className="bg-slate-900 px-2 py-1 text-xs text-white hover:bg-slate-700"
                       >
                         Start
                       </button>
@@ -1504,7 +1504,7 @@ function GateCard({
                           e.stopPropagation();
                           openSubmitWorkflow(ev);
                         }}
-                        className="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700"
+                        className="bg-slate-900 px-2 py-1 text-xs text-white hover:bg-slate-700"
                       >
                         Define submit
                       </button>
@@ -1522,7 +1522,7 @@ function GateCard({
                           });
                           onUpdateEvidence(ev.key, "UNDER_REVIEW");
                         }}
-                        className="inline-flex items-center gap-1 rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700"
+                        className="inline-flex items-center gap-1 bg-slate-900 px-2 py-1 text-xs text-white hover:bg-slate-700"
                       >
                         <FileText className="h-3 w-3" />
                         Review
@@ -1540,7 +1540,7 @@ function GateCard({
                             e.stopPropagation();
                             setReviewEvidence(ev);
                           }}
-                          className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 hover:bg-slate-50"
+                          className="inline-flex items-center gap-1 border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 hover:bg-slate-50"
                         >
                           <FileText className="h-3 w-3" />
                           Document
@@ -1558,7 +1558,7 @@ function GateCard({
                               }}
                               disabled={!reviewDocumentReady}
                               title={reviewDocumentReady ? undefined : "No document on file to verify"}
-                              className={`rounded px-2 py-1 text-xs ${
+                              className={`px-2 py-1 text-xs ${
                                 reviewDocumentReady
                                   ? "bg-green-600 text-white hover:bg-green-700"
                                   : "cursor-not-allowed bg-slate-100 text-slate-400"
@@ -1574,7 +1574,7 @@ function GateCard({
                                 setRejecting(ev.key);
                                 setFinding("");
                               }}
-                              className="rounded bg-red-600 px-2 py-1 text-xs text-white hover:bg-red-700"
+                              className="bg-red-600 px-2 py-1 text-xs text-white hover:bg-red-700"
                             >
                               Reject
                             </button>
@@ -1584,18 +1584,18 @@ function GateCard({
                                   Finding: what is wrong and what would resolve it
                                   <textarea aria-label="Finding" rows={2} value={finding}
                                     onChange={(e) => setFinding(e.target.value)}
-                                    className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-900" />
+                                    className="border border-slate-300 px-2 py-1 text-xs text-slate-900" />
                                 </label>
                                 <button type="button" disabled={!finding.trim()}
                                   onClick={() => {
                                     onUpdateEvidence(ev.key, "REJECTED", { notes: finding.trim() });
                                     setRejecting(null);
                                   }}
-                                  className={`rounded px-2 py-1 text-xs ${finding.trim() ? "bg-red-600 text-white hover:bg-red-700" : "cursor-not-allowed bg-slate-100 text-slate-400"}`}>
+                                  className={`px-2 py-1 text-xs ${finding.trim() ? "bg-red-600 text-white hover:bg-red-700" : "cursor-not-allowed bg-slate-100 text-slate-400"}`}>
                                   Record finding
                                 </button>
                                 <button type="button" onClick={() => setRejecting(null)}
-                                  className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700">Cancel</button>
+                                  className="border border-slate-300 px-2 py-1 text-xs text-slate-700">Cancel</button>
                               </div>
                             )}
                           </>
@@ -1608,7 +1608,7 @@ function GateCard({
                           e.stopPropagation();
                           onUpdateEvidence(ev.key, "IN_PROGRESS");
                         }}
-                        className="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700"
+                        className="bg-slate-900 px-2 py-1 text-xs text-white hover:bg-slate-700"
                       >
                         Rework
                       </button>
@@ -1621,7 +1621,7 @@ function GateCard({
           </div>
 
           {hasCommitmentSection && (
-            <div className="mt-4 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="mt-2 space-y-2 border border-slate-200 bg-slate-50 p-3">
               <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
                 Commitments and coherence
               </div>
@@ -1643,7 +1643,7 @@ function GateCard({
                 </div>
               ))}
               {visibleCoherence.length > 0 && (
-                <div className="divide-y divide-slate-200 rounded border border-slate-200 bg-white">
+                <div className="divide-y divide-slate-200 border border-slate-200 bg-white">
                   {visibleCoherence.map((c) => (
                     <div key={c.id} className="flex items-start gap-3 px-3 py-2 text-xs">
                       <span className="w-7 flex-shrink-0 font-mono text-slate-400">{c.id}</span>
@@ -1657,7 +1657,7 @@ function GateCard({
                         )}
                       </div>
                       <span
-                        className={`flex-shrink-0 rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${COHERENCE_STATUS[c.status].cls}`}
+                        className={`flex-shrink-0 border px-2 py-0.5 text-[10px] font-bold uppercase ${COHERENCE_STATUS[c.status].cls}`}
                       >
                         {COHERENCE_STATUS[c.status].label}
                       </span>
@@ -1668,7 +1668,7 @@ function GateCard({
               {(gate.triggers || []).map((t) => (
                 <div
                   key={t.id}
-                  className="flex items-start gap-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800"
+                  className="flex items-start gap-2 border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800"
                 >
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                   <span>
@@ -1682,19 +1682,19 @@ function GateCard({
 
           {submitEvidence && (
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-3"
               onClick={() => setSubmitEvidence(null)}
             >
               <div
-                className="w-full max-w-2xl rounded-lg border border-slate-200 bg-white shadow-xl"
+                className="w-full max-w-2xl border border-slate-200 bg-white"
                 onClick={(event) => event.stopPropagation()}
               >
-                <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4">
+                <div className="flex items-start justify-between border-b border-slate-200 px-3 py-2">
                   <div>
                     <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                       Define Submission Chain
                     </div>
-                    <h4 className="mt-1 text-lg font-bold text-slate-950">
+                    <h4 className="mt-1 text-[13px] font-bold text-slate-950">
                       {formatEvidenceKey(submitEvidence.key)}
                     </h4>
                     <p className="mt-1 text-sm text-slate-600">
@@ -1704,14 +1704,14 @@ function GateCard({
                   </div>
                   <button
                     onClick={() => setSubmitEvidence(null)}
-                    className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                    className="p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                     aria-label="Close submission workflow"
                   >
                     <XCircle className="h-5 w-5" />
                   </button>
                 </div>
 
-                <div className="space-y-4 px-5 py-4">
+                <div className="space-y-2 px-3 py-2">
                   <label className="block">
                     <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                       Submit to whom
@@ -1724,12 +1724,12 @@ function GateCard({
                           submitTo: event.target.value,
                         }))
                       }
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                      className="mt-1 w-full border border-slate-300 px-3 py-2 text-sm text-slate-900"
                       placeholder="Gate owner, reviewer, independent engineer"
                     />
                   </label>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <label className="block">
                       <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                         Where it goes
@@ -1742,7 +1742,7 @@ function GateCard({
                             destination: event.target.value,
                           }))
                         }
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                        className="mt-1 w-full border border-slate-300 px-3 py-2 text-sm text-slate-900"
                       >
                         {REVIEW_DESTINATIONS.map((destination) => (
                           <option key={destination} value={destination}>
@@ -1764,7 +1764,7 @@ function GateCard({
                             leadsTo: event.target.value,
                           }))
                         }
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                        className="mt-1 w-full border border-slate-300 px-3 py-2 text-sm text-slate-900"
                       >
                         {REVIEW_OUTCOMES.map((outcome) => (
                           <option key={outcome} value={outcome}>
@@ -1775,14 +1775,14 @@ function GateCard({
                     </label>
                   </div>
 
-                  <label className="block rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <label className="block border border-slate-200 bg-slate-50 p-3">
                     <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                       Full document
                     </span>
                     <input
                       type="file"
                       onChange={handleSubmissionFile}
-                      className="mt-2 block w-full text-sm text-slate-700 file:mr-3 file:rounded file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+                      className="mt-2 block w-full text-sm text-slate-700 file:mr-3 file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
                     />
                     {submissionDraft.documentName ? (
                       <p className="mt-2 text-xs font-medium text-slate-700">
@@ -1810,7 +1810,7 @@ function GateCard({
                             maturity: event.target.value as Maturity | "",
                           }))
                         }
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                        className="mt-1 w-full border border-slate-300 px-3 py-2 text-sm text-slate-900"
                       >
                         <option value="">Choose the instrument's maturity…</option>
                         {MATURITY_LEVELS.map((level) => (
@@ -1853,7 +1853,7 @@ function GateCard({
                           validUntil: event.target.value,
                         }))
                       }
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                      className="mt-1 w-full border border-slate-300 px-3 py-2 text-sm text-slate-900"
                     />
                     <p className="mt-1 text-[11px] text-slate-500">
                       {submitEvidence.expiry_required
@@ -1875,13 +1875,13 @@ function GateCard({
                         }))
                       }
                       rows={3}
-                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                      className="mt-1 w-full border border-slate-300 px-3 py-2 text-sm text-slate-900"
                       placeholder="Explain what changed, what the reviewer must check, and any known caveats."
                     />
                   </label>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-4">
+                <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-3 py-2">
                   {submitError && (
                     <p className="mr-auto text-xs font-medium text-red-700">
                       {submitError}
@@ -1889,7 +1889,7 @@ function GateCard({
                   )}
                   <button
                     onClick={() => setSubmitEvidence(null)}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     Cancel
                   </button>
@@ -1903,7 +1903,7 @@ function GateCard({
                       !submissionDraft.documentFile ||
                       (!!submitEvidence.required_maturity && !submissionDraft.maturity)
                     }
-                    className={`rounded-lg px-3 py-2 text-xs font-semibold ${
+                    className={`px-3 py-2 text-xs font-semibold ${
                       !submitting &&
                       submissionDraft.submitTo &&
                       submissionDraft.destination &&
@@ -1923,19 +1923,19 @@ function GateCard({
 
           {reviewEvidence && (
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-3"
               onClick={() => setReviewEvidence(null)}
             >
               <div
-                className="w-full max-w-2xl rounded-lg border border-slate-200 bg-white shadow-xl"
+                className="w-full max-w-2xl border border-slate-200 bg-white"
                 onClick={(event) => event.stopPropagation()}
               >
-                <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4">
+                <div className="flex items-start justify-between border-b border-slate-200 px-3 py-2">
                   <div>
                     <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                       Evidence Document Review
                     </div>
-                    <h4 className="mt-1 text-lg font-bold text-slate-950">
+                    <h4 className="mt-1 text-[13px] font-bold text-slate-950">
                       {documentLabel(reviewEvidence)}
                     </h4>
                     <p className="mt-1 text-sm text-slate-600">
@@ -1944,16 +1944,16 @@ function GateCard({
                   </div>
                   <button
                     onClick={() => setReviewEvidence(null)}
-                    className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                    className="p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                     aria-label="Close document review"
                   >
                     <XCircle className="h-5 w-5" />
                   </button>
                 </div>
 
-                <div className="space-y-4 px-5 py-4">
+                <div className="space-y-2 px-3 py-2">
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <div className="border border-slate-200 bg-slate-50 p-3">
                       <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                         Evidence key
                       </div>
@@ -1961,7 +1961,7 @@ function GateCard({
                         {reviewEvidence.key}
                       </div>
                     </div>
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <div className="border border-slate-200 bg-slate-50 p-3">
                       <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                         Status
                       </div>
@@ -1970,7 +1970,7 @@ function GateCard({
                           reviewEvidence.status}
                       </div>
                     </div>
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <div className="border border-slate-200 bg-slate-50 p-3">
                       <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                         Submitted by
                       </div>
@@ -1978,7 +1978,7 @@ function GateCard({
                         {reviewEvidence.submitted_by || "Not recorded"}
                       </div>
                     </div>
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <div className="border border-slate-200 bg-slate-50 p-3">
                       <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                         Document hash
                       </div>
@@ -1989,7 +1989,7 @@ function GateCard({
                   </div>
 
                   {reviewEvidence.notes && (
-                    <div className="rounded-lg border border-slate-200 bg-white p-3">
+                    <div className="border border-slate-200 bg-white p-3">
                       <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                         Submitter notes
                       </div>
@@ -1999,7 +1999,7 @@ function GateCard({
                     </div>
                   )}
 
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <div className="border border-slate-200 bg-slate-50 p-3">
                     <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                       Documents on file
                     </div>
@@ -2016,7 +2016,7 @@ function GateCard({
                           <li key={doc.sha256} className="flex items-center gap-2 text-xs">
                             <button
                               onClick={() => openDocument(doc.sha256)}
-                              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 font-semibold text-slate-800 hover:bg-slate-50"
+                              className="inline-flex items-center gap-1 border border-slate-300 bg-white px-2 py-1 font-semibold text-slate-800 hover:bg-slate-50"
                             >
                               <ExternalLink className="h-3 w-3" />
                               {doc.filename}
@@ -2041,7 +2041,7 @@ function GateCard({
                     )}
                   </div>
 
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                  <div className="border border-slate-200 bg-slate-50 px-3 py-2">
                     <div className="text-sm font-semibold text-slate-900">
                       Review source
                     </div>
@@ -2053,7 +2053,7 @@ function GateCard({
                     <div className="mt-3 flex flex-wrap gap-2">
                       <a
                         href={relatedReviewPath(reviewEvidence.key)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                        className="inline-flex items-center gap-1.5 border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                         Open related workspace
@@ -2062,7 +2062,7 @@ function GateCard({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-5 py-4">
+                <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-3 py-2">
                   {!reviewEvidence.can_review && (
                     <p className="mr-auto text-xs text-slate-500">
                       Only an assigned reviewer independent of the submitter and
@@ -2071,7 +2071,7 @@ function GateCard({
                   )}
                   <button
                     onClick={() => setReviewEvidence(null)}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className="border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     Close
                   </button>
@@ -2084,7 +2084,7 @@ function GateCard({
                           setFinding("");
                           setReviewEvidence(null);
                         }}
-                        className="rounded-lg border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
+                        className="border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
                       >
                         Reject
                       </button>
@@ -2098,7 +2098,7 @@ function GateCard({
                           }
                         }}
                         disabled={!reviewSha}
-                        className={`rounded-lg px-3 py-2 text-xs font-semibold ${
+                        className={`px-3 py-2 text-xs font-semibold ${
                           reviewSha
                             ? "bg-slate-950 text-white hover:bg-slate-800"
                             : "cursor-not-allowed bg-slate-100 text-slate-400"
@@ -2114,8 +2114,8 @@ function GateCard({
           )}
 
           {/* Owners */}
-          <div className="mt-3 pt-2 border-t border-gray-100">
-            <span className="text-xs text-gray-500">
+          <div className="mt-3 pt-2 border-t border-slate-100">
+            <span className="text-xs text-slate-500">
               Owners: {gate.owners.map((o) => o.replace(/_/g, " ")).join(", ")}
             </span>
           </div>
@@ -2210,7 +2210,7 @@ function TermsInput({
   onChange: (value: string) => void;
 }) {
   const cls =
-    "w-full rounded border border-slate-300 px-2 py-1 text-xs disabled:bg-slate-50 disabled:text-slate-500";
+    "w-full border border-slate-300 px-2 py-1 text-xs disabled:bg-slate-50 disabled:text-slate-500";
   if (kind === "bool" || kind.startsWith("enum:")) {
     const options =
       kind === "bool"
@@ -2289,7 +2289,7 @@ function CommitmentTermsEditor({ projectId, onSaved }: { projectId: string; onSa
 
   if (loadError) {
     return (
-      <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+      <div className="border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
         Could not load commitment terms: {loadError}
       </div>
     );
@@ -2327,7 +2327,7 @@ function CommitmentTermsEditor({ projectId, onSaved }: { projectId: string; onSa
   };
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white">
+    <div className="border border-slate-200 bg-white">
       <div className="flex flex-wrap items-center gap-1 border-b border-slate-100 px-3 py-2">
         {cards.map((c) => {
           const filled = Object.keys(data.cards[c]?.terms || {}).length;
@@ -2339,7 +2339,7 @@ function CommitmentTermsEditor({ projectId, onSaved }: { projectId: string; onSa
                 setNotice(null);
                 setSaveError(null);
               }}
-              className={`rounded px-2.5 py-1 text-xs font-semibold ${
+              className={`px-2.5 py-1 text-xs font-semibold ${
                 c === card ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
               }`}
             >
@@ -2385,7 +2385,7 @@ function CommitmentTermsEditor({ projectId, onSaved }: { projectId: string; onSa
               <button
                 type="button"
                 disabled={busy}
-                className="ml-auto rounded border border-slate-300 px-2 py-0.5 text-[11px] text-slate-700 hover:bg-slate-50"
+                className="ml-auto border border-slate-300 px-2 py-0.5 text-[11px] text-slate-700 hover:bg-slate-50"
                 onClick={() =>
                   setBuyers((bs) => [
                     ...bs,
@@ -2408,22 +2408,22 @@ function CommitmentTermsEditor({ projectId, onSaved }: { projectId: string; onSa
             // A market buyer's sub-leg (Q6.4) comes from its trade: shown, never edited here.
             const locked = (frame.locked_buyers ?? []).includes(b.company_id);
             return b.hidden ? (
-              <div key={i} className="mt-2 rounded border border-dashed border-slate-200 px-2 py-1 text-[11px] text-slate-500">
+              <div key={i} className="mt-2 border border-dashed border-slate-200 px-2 py-1 text-[11px] text-slate-500">
                 Another buyer
                 {b.volume_share != null && ` · ${Math.round(b.volume_share * 100)}% of the contracted volume`}
               </div>
             ) : (
-            <div key={i} className="mt-2 rounded border border-slate-200 p-2">
+            <div key={i} className="mt-2 border border-slate-200 p-2">
               <div className="mb-1 flex items-center gap-2 text-xs">
                 <span className="font-medium text-slate-700">Buyer {i + 1}</span>
                 {locked && (
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                  <span className="bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
                     from a market trade — changes only with the trade
                   </span>
                 )}
                 <select
                   aria-label={`Buyer ${i + 1} company`}
-                  className="rounded border px-1 py-0.5 text-xs"
+                  className="border px-1 py-0.5 text-xs"
                   value={b.company_id}
                   disabled={!editable || busy || locked}
                   onChange={(e) =>
@@ -2478,7 +2478,7 @@ function CommitmentTermsEditor({ projectId, onSaved }: { projectId: string; onSa
           <button
             onClick={save}
             disabled={busy}
-            className="ml-auto rounded bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
+            className="ml-auto bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
           >
             {busy ? "Saving…" : `Save ${CARD_LABELS[card]} card`}
           </button>
@@ -2538,15 +2538,15 @@ function CommitmentsPanel({
   ];
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white">
-      <div className="grid gap-4 p-4 md:grid-cols-[1fr_1fr_auto]">
+    <div className="border border-slate-200 bg-white">
+      <div className="grid gap-3 px-3 py-2 md:grid-cols-[1fr_1fr_auto]">
         {ladders.map(
           ({ name, lv, defs, extra }) =>
             lv && (
               <div key={name} className="min-w-0">
                 <div className="flex items-baseline gap-2">
                   <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{name}</span>
-                  <span className="font-mono text-lg font-black text-slate-950">{lv.level}</span>
+                  <span className="font-mono text-[13px] font-semibold text-slate-950">{lv.level}</span>
                   {extra && <span className="text-[11px] text-slate-500">{extra}</span>}
                 </div>
                 {defs?.[lv.level] && <div className="text-xs text-slate-700">{defs[lv.level]}</div>}
@@ -2570,7 +2570,7 @@ function CommitmentsPanel({
               .map((s) => (
                 <span
                   key={s}
-                  className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${COHERENCE_STATUS[s].cls}`}
+                  className={`border px-1.5 py-0.5 text-[10px] font-bold uppercase ${COHERENCE_STATUS[s].cls}`}
                 >
                   {counts[s]} {COHERENCE_STATUS[s].label}
                 </span>
@@ -2583,14 +2583,14 @@ function CommitmentsPanel({
           )}
           <button
             onClick={() => setOpen(!open)}
-            className="mt-1 inline-flex items-center gap-1 rounded border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+            className="mt-1 inline-flex items-center gap-1 border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50"
           >
             <FileSignature className="h-3.5 w-3.5" />
             {open ? "Hide commitment terms" : "Commitment terms"}
           </button>
         </div>
       </div>
-      <div className="border-t border-slate-100 px-4 py-1.5 text-[11px] text-slate-500">
+      <div className="border-t border-slate-100 px-3 py-1.5 text-[11px] text-slate-500">
         Levels are derived from verified evidence maturity and the recorded commitment terms — never entered
         directly. A failed coherence check blocks its gate; "data missing" blocks nothing but is not a pass.
       </div>
@@ -2675,14 +2675,14 @@ export function StageGatesPage() {
   // ── Loading state ──
   if (loading && !snapshot) {
     return (
-      <div className="space-y-6">
+      <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
         <ProjectContextBanner
           projectId={selectedProjectId}
           project={selectedProject}
         />
-        <div className="flex items-center justify-center py-20">
-          <RefreshCw className="w-8 h-8 animate-spin text-blue-500" />
-          <span className="ml-3 text-gray-600">
+        <div className="flex items-center justify-center py-12">
+          <RefreshCw className="w-4 h-4 animate-spin text-slate-400" />
+          <span className="ml-2 text-[12px] text-slate-500">
             Evaluating the gates...
           </span>
         </div>
@@ -2693,23 +2693,23 @@ export function StageGatesPage() {
   // ── Error state ──
   if (error !== null && !snapshot) {
     return (
-      <div className="space-y-6">
+      <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
         <ProjectContextBanner
           projectId={selectedProjectId}
           project={selectedProject}
         />
-        <div className="bg-red-50 border border-red-200 rounded-xl p-6">
-          <h3 className="text-lg font-bold text-red-800 mb-2">
+        <div className="bg-red-50 border border-red-200 p-3">
+          <h3 className="text-[13px] font-bold text-red-800 mb-2">
             {/* A refusal carries its reason; an outage arrives as "". They are different failures. */}
             {error
               ? "Your access does not include this project's gate evaluation."
               : "The gate engine did not answer, so no determination is shown."}
           </h3>
-          {error && <p className="text-sm text-red-700 mb-4">{error}</p>}
+          {error && <p className="text-sm text-red-700 mb-2">{error}</p>}
           <div className="flex gap-3">
             <button
               onClick={loadData}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold hover:bg-red-700"
+              className="px-3 py-2 bg-red-600 text-white text-sm font-semibold hover:bg-red-700"
             >
               Retry
             </button>
@@ -2777,7 +2777,7 @@ export function StageGatesPage() {
     snapshot.capital_unlocks.length - blockedCapitalCount;
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
       <ProjectContextBanner
         projectId={selectedProjectId}
         project={selectedProject}
@@ -2785,19 +2785,19 @@ export function StageGatesPage() {
       />
 
       {actionError && (
-        <div className="flex items-start justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-2.5 text-sm text-red-800">
+        <div className="flex items-start justify-between gap-3 border border-red-300 bg-red-50 px-3 py-1.5 text-sm text-red-800">
           <span>{actionError}</span>
           <button onClick={() => setActionError(null)} className="shrink-0 font-bold text-red-600 hover:text-red-800">✕</button>
         </div>
       )}
 
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-black text-gray-900">
+      <div className="flex items-baseline justify-between gap-3 pt-1">
+        <div className="flex min-w-0 items-baseline gap-3">
+          <h2 className="whitespace-nowrap text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-900">
             Gates &amp; Evidence
-          </h1>
-          <p className="text-sm text-gray-600 mt-1">
+          </h2>
+          <p className="truncate text-[12px] text-slate-500">
             {TAB_DESCRIPTIONS.STAGE_GATES}
           </p>
         </div>
@@ -2805,22 +2805,23 @@ export function StageGatesPage() {
           <button
             onClick={loadData}
             disabled={loading}
-            className="p-2 hover:bg-gray-100 rounded-lg"
+            title="Re-evaluate the gates"
+            className="p-1 hover:bg-slate-100"
           >
             <RefreshCw
-              className={`w-5 h-5 text-gray-600 ${loading ? "animate-spin" : ""}`}
+              className={`w-3.5 h-3.5 text-slate-500 ${loading ? "animate-spin" : ""}`}
             />
           </button>
         </div>
       </div>
 
       {/* State + Progression */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
-        <div className="flex items-center gap-3 mb-4">
+      <div className="bg-white border border-slate-200 p-3">
+        <div className="flex items-center gap-3 mb-2">
           {/* <Shield className="w-6 h-6 text-green-600" /> */}
           <div>
-            <span className="text-sm text-gray-500">Current State</span>
-            <h2 className="text-xl font-black text-gray-900">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Current state</span>
+            <h2 className="text-[14px] font-semibold text-slate-900">
               {STATE_LABELS[snapshot.current_state] || snapshot.current_state}
             </h2>
             {snapshot.state_label && (
@@ -2831,7 +2832,7 @@ export function StageGatesPage() {
           </div>
           {snapshot.next_state && (
             <div className="ml-auto text-right">
-              <span className="text-xs text-gray-400">Next target</span>
+              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Next target</span>
               <div className="text-sm font-bold text-amber-700">
                 {STATE_LABELS[snapshot.next_state]}
               </div>
@@ -2848,7 +2849,7 @@ export function StageGatesPage() {
 
         {/* Regression Warning */}
         {snapshot.regression && (
-          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+          <div className="mt-2 p-3 bg-red-50 border border-red-200">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-red-600" />
               <span className="font-bold text-red-800 text-sm">
@@ -2878,7 +2879,7 @@ export function StageGatesPage() {
       {snapshot.next_state ? (
         <NextGoalPost snapshot={snapshot} gateQueue={gateQueue} />
       ) : (
-        <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs">
+        <div className="flex items-center gap-3 border border-slate-200 bg-white px-3 py-2 text-xs">
           {RELATED_VIEWS.map((view) => (
             <a
               key={view.href}
@@ -2892,18 +2893,18 @@ export function StageGatesPage() {
       )}
 
       {/* Gate Review Queue */}
-      <div className="space-y-3">
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="-space-y-px">
+        <div className="border border-slate-200 bg-white px-2 py-1.5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h3 className="text-base font-bold text-slate-950">
-                Gate Review Queue
+              <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-900">
+                Gate review queue
               </h3>
-              <p className="mt-1 text-sm text-slate-600">
+              <p className="mt-0.5 text-[12px] text-slate-500">
                 Evidence, gate status, capital impact, and next action in one ordered queue.
               </p>
               {lensesAvailable && (
-                <div className="mt-3 flex flex-wrap items-center gap-1">
+                <div className="mt-1.5 flex flex-wrap items-center gap-1">
                   <span className="mr-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                     View as
                   </span>
@@ -2912,7 +2913,7 @@ export function StageGatesPage() {
                       key={l ?? "ALL"}
                       onClick={() => setLens(l)}
                       title={l ? rules?.lens_definitions?.[l] : "Every item, for every party"}
-                      className={`rounded px-2 py-0.5 text-xs font-semibold ${
+                      className={`px-1.5 py-0.5 text-[11px] font-semibold ${
                         activeLens === l ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
                       }`}
                     >
@@ -2930,36 +2931,36 @@ export function StageGatesPage() {
                 </p>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
-                <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+            <div className="grid grid-cols-2 gap-px border border-slate-200 bg-slate-200 sm:grid-cols-4">
+              <div className="min-w-[104px] bg-white px-2 py-1">
+                <div className="text-[10px] uppercase tracking-[0.08em] text-slate-500">
                   Blocking
                 </div>
-                <div className="mt-1 text-lg font-black text-slate-950">
+                <div className="font-mono text-[15px] font-bold tabular-nums text-slate-900">
                   {blockers.length}
                 </div>
               </div>
-              <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
-                <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              <div className="min-w-[104px] bg-white px-2 py-1">
+                <div className="text-[10px] uppercase tracking-[0.08em] text-slate-500">
                   Review
                 </div>
-                <div className="mt-1 text-lg font-black text-slate-950">
+                <div className="font-mono text-[15px] font-bold tabular-nums text-slate-900">
                   {underReviewCount + submittedCount}
                 </div>
               </div>
-              <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
-                <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              <div className="min-w-[104px] bg-white px-2 py-1">
+                <div className="text-[10px] uppercase tracking-[0.08em] text-slate-500">
                   Capital waiting
                 </div>
-                <div className="mt-1 text-lg font-black text-slate-950">
+                <div className="font-mono text-[15px] font-bold tabular-nums text-slate-900">
                   {blockedCapitalCount}
                 </div>
               </div>
-              <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
-                <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              <div className="min-w-[104px] bg-white px-2 py-1">
+                <div className="text-[10px] uppercase tracking-[0.08em] text-slate-500">
                   Capital eligible
                 </div>
-                <div className="mt-1 text-lg font-black text-slate-950">
+                <div className="font-mono text-[15px] font-bold tabular-nums text-slate-900">
                   {unlockedCapitalCount}
                 </div>
               </div>

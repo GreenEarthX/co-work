@@ -32,9 +32,14 @@ from tea_engine import correlation_set, escalation      # noqa: E402
 from tea_engine.models.tea import IndexObservation      # noqa: E402
 
 CEPCI = "CEPCI"
-# The three years where GEX's record and openpytea's shipped table disagree, measured 3 Dec 2026.
+# GEX's record against the table openpytea ships. 1987 was a THIRD disagreement (324.0 against
+# the record's 323.8) until 9 Dec 2026, when `cepci_extension` stopped supplying a CEPCI value
+# of its own -- one CEPCI dataset. The shipped table begins at 1990, so 1987 is now a year the
+# record ADDS rather than one it restates, and `_restated()` / `_added()` derive which is which
+# instead of naming years: a year that leaves or joins the shipped table then moves category by
+# itself, rather than failing a hardcoded set.
 RECORD = {1987: 323.8, 2003: 401.7, 2024: 800.3}
-SHIPPED = {1987: 324.0, 2003: 402.0, 2024: 800.0}
+SHIPPED = {2003: 402.0, 2024: 800.0}
 
 
 def _frame():
@@ -97,24 +102,47 @@ def test_an_unreadable_record_is_simply_absent_not_an_error():
 
 # ── the record is the authority for the years it covers ────────────────────────
 
+def _in_shipped() -> set:
+    """Years openpytea's own table holds. Read OUTSIDE a scope: inside one the record has
+    already been applied, and every year would look shipped."""
+    return {int(y) for y in _frame().index}
+
+
+def _restated() -> dict:
+    """Years both series hold and disagree on."""
+    return {y: v for y, v in RECORD.items() if y in _in_shipped()}
+
+
+def _added() -> dict:
+    """Years only the record holds, so there is nothing to restate."""
+    return {y: v for y, v in RECORD.items() if y not in _in_shipped()}
+
+
 def test_the_record_restates_the_years_openpytea_rounds_differently():
+    restated, added = _restated(), _added()
+    assert set(restated) == set(SHIPPED), "the shipped series is not what this test assumed"
+    assert set(added) == {1987}, "1987 should be the record's own year since 9 Dec 2026"
     req = _Req(_record())
     with escalation.request_scope(req):
-        for y, v in RECORD.items():
-            assert _value(y) == v, f"{y} not restated to the record's level"
+        for y, v in RECORD.items():          # every record year prices at the record's level,
+            assert _value(y) == v, f"{y} not at the record's level"   # restated or added
         h = escalation.history_record(req)
         assert h["basis"] == "RECORD" and h["index_code"] == CEPCI
-        assert {r["year"] for r in h["restated"]} == set(RECORD)
+        # A RESTATEMENT names what it replaced; a year the record adds is not one.
+        assert {r["year"] for r in h["restated"]} == set(restated)
         assert {(r["from"], r["to"]) for r in h["restated"]} == {
-            (SHIPPED[y], RECORD[y]) for y in RECORD}
+            (SHIPPED[y], RECORD[y]) for y in restated}
 
 
 def test_the_scope_restores_every_year_it_restated():
-    before = {y: _value(y) for y in RECORD}
+    before = {y: _value(y) for y in _restated()}
     assert before == SHIPPED, "the shipped series is not what this test assumed"
+    added = _added()
     with escalation.request_scope(_Req(_record())):
         pass
-    assert {y: _value(y) for y in RECORD} == before
+    assert {y: _value(y) for y in _restated()} == before
+    # And a year the record ADDED is gone again, not left behind as a second dataset.
+    assert not (set(added) & _in_shipped())
 
 
 def test_a_year_the_record_adds_is_removed_again():
@@ -167,11 +195,11 @@ def test_a_year_with_neither_an_observation_nor_a_forward_is_still_refused_by_na
 def test_a_refused_year_leaves_the_series_exactly_as_it_found_it():
     """The record is injected before the forward rule runs, so a refusal unwinds it. Found by
     the autouse check in this file: the first draft injected outside the try and leaked."""
-    before = {y: _value(y) for y in RECORD}
+    before = {y: _value(y) for y in _restated()}   # 1987 is the record's own year
     with pytest.raises(ValueError):
         with escalation.request_scope(_Req(_record(), cost_base_year=2031)):
             pass
-    assert {y: _value(y) for y in RECORD} == before
+    assert {y: _value(y) for y in _restated()} == before
     assert not escalation._RECORDED
 
 
@@ -198,7 +226,7 @@ def test_a_year_the_shipped_series_agrees_with_is_still_labelled_from_the_record
 
 
 def test_a_failure_part_way_through_the_record_leaves_the_series_as_it_found_it():
-    before = {y: _value(y) for y in RECORD}
+    before = {y: _value(y) for y in _restated()}   # 1987 is the record's own year
     bad = _record()
     class Boom:
         kind, source, obs_id, note = "PUBLISHED", "x", None, None
@@ -209,7 +237,7 @@ def test_a_failure_part_way_through_the_record_leaves_the_series_as_it_found_it(
     with pytest.raises(RuntimeError):
         with escalation.request_scope(_Req(bad)):
             pass
-    assert {y: _value(y) for y in RECORD} == before
+    assert {y: _value(y) for y in _restated()} == before
     assert not escalation._RECORDED
 
 
@@ -231,11 +259,14 @@ def _bridge():
     return routes_tea
 
 
-def _fake_conn(monkeypatch, rows):
+def _fake_conn(monkeypatch, rows, accepted=None):
     from app.core import cost_index as ci
     monkeypatch.setattr("app.core.db_backend.fuelref_connection",
                         lambda **kw: type("C", (), {"close": lambda self: None})())
-    monkeypatch.setattr(ci, "published_series", lambda conn, code, **kw: rows)
+    monkeypatch.setattr(ci, "accepted_years", lambda conn, code: dict(accepted or {}))
+    # `priced_series` is the real one: it decides which rows reach the deflator, and that is the
+    # behaviour under test. Only the series it reads is faked.
+    monkeypatch.setattr(ci, "annual_series", lambda conn, code, **kw: rows)
 
 
 def test_the_bridge_sends_the_whole_series_with_its_provenance(monkeypatch):
@@ -250,14 +281,39 @@ def test_the_bridge_sends_the_whole_series_with_its_provenance(monkeypatch):
     assert "note" not in sent["cost_index_history"]["2024"], "a blank note is omitted, not sent null"
 
 
-def test_the_bridge_reads_the_published_series_so_a_derived_level_cannot_price(monkeypatch):
-    """Pinned against the reader, not the rows: `annual_series` would carry DERIVED through."""
-    import inspect
-    src = inspect.getsource(_bridge()._cost_index_history)
-    assert "published_series" in src
-    assert "annual_series" not in src, (
-        "the deflator must read published levels only: a DERIVED level is neither published nor "
-        "approved, and its year is refused by name until a forward row is approved")
+def test_a_derived_level_nobody_accepted_cannot_price(monkeypatch):
+    """A DERIVED level is neither published nor authorised, so by default it does not reach the
+    deflator and its year is refused by name. Pinned on the bridge's output, not on which helper
+    it calls: what matters is that the year is absent."""
+    _fake_conn(monkeypatch, [
+        {"year": 2024, "value": 800.3, "kind": "PUBLISHED", "source": "pub", "obs_id": "b", "note": None},
+        {"year": 2025, "value": 813.1, "kind": "DERIVED", "source": "gex", "obs_id": "c", "note": "x1.6%"},
+    ])
+    sent = _bridge()._cost_index_history()["cost_index_history"]
+    assert set(sent) == {"2024"}, "a derived level priced a run with nobody's authority"
+
+
+def test_an_accepted_derived_level_prices_and_carries_the_row_that_accepted_it(monkeypatch):
+    """JML accepted the CEPCI's 2025 provenance on 4 Dec 2026. The acceptance is an approved
+    `index_level_<CODE>_<YEAR>` row, and it authorises use -- it does not make the level
+    published, so `kind` must still read DERIVED wherever the run reports it."""
+    _fake_conn(monkeypatch, [
+        {"year": 2024, "value": 800.3, "kind": "PUBLISHED", "source": "pub", "obs_id": "b", "note": None},
+        {"year": 2025, "value": 813.1, "kind": "DERIVED", "source": "gex", "obs_id": "c", "note": "x1.6%"},
+    ], accepted={2025: "ref-abc"})
+    sent = _bridge()._cost_index_history()["cost_index_history"]
+    assert set(sent) == {"2024", "2025"}
+    assert sent["2025"]["kind"] == "DERIVED"
+    assert sent["2025"]["accepted_ref"] == "ref-abc"
+    assert "accepted_ref" not in sent["2024"], "a published level needs no acceptance"
+
+
+def test_an_acceptance_of_one_year_does_not_authorise_another(monkeypatch):
+    _fake_conn(monkeypatch, [
+        {"year": 2025, "value": 813.1, "kind": "DERIVED", "source": "gex", "obs_id": "c", "note": "a"},
+        {"year": 2026, "value": 830.0, "kind": "DERIVED", "source": "gex", "obs_id": "d", "note": "b"},
+    ], accepted={2025: "ref-abc"})
+    assert set(_bridge()._cost_index_history()["cost_index_history"]) == {"2025"}
 
 
 def test_an_unreadable_record_sends_nothing_rather_than_failing_the_run(monkeypatch):
@@ -306,14 +362,31 @@ def test_the_disclosure_still_refuses_a_year_with_no_observation_and_no_forward(
 
 # ── against the live record ───────────────────────────────────────────────────
 
-def test_the_live_record_reaches_the_deflator_and_nothing_derived_does():
+def test_the_live_record_reaches_the_deflator_and_only_an_accepted_derived_level_does():
+    """Against the live record, so it asserts the RULE and not the day's state.
+
+    It first read `kinds == {"PUBLISHED"}`, which was true only until a person approved an
+    `index_level_<CODE>_<YEAR>` row -- JML approved CEPCI 2025 on 4 Dec 2026 and this test
+    went red for the correct behaviour. A test on live data has to be written as the
+    invariant: a DERIVED year reaches the deflator only when it carries the acceptance that
+    let it, and a year carrying no acceptance is PUBLISHED.
+    """
     from tests.pg_support import requires_pg
     requires_pg()
     sent = _bridge()._cost_index_history()
     hist = sent.get("cost_index_history")
     if not hist:
         pytest.skip("no CEPCI observations recorded (migration 136 not loaded)")
-    assert {o["kind"] for o in hist.values()} == {"PUBLISHED"}
+    for year, o in sorted(hist.items()):
+        if o["kind"] == "DERIVED":
+            assert o.get("accepted_ref"), (
+                f"{year} is DERIVED and reached the deflator with no accepted_ref: nobody "
+                f"approved its use, so it must have been withheld")
+        else:
+            assert o["kind"] == "PUBLISHED", f"{year}: unexpected kind {o['kind']}"
+            assert not o.get("accepted_ref"), (
+                f"{year} is published and needs no acceptance; carrying one would imply a "
+                f"person had to permit a publication")
     assert all(o["obs_id"] and o["source"] for o in hist.values())
     req = _Req({int(y): IndexObservation(**o) for y, o in hist.items()})
     with escalation.request_scope(req):
@@ -321,3 +394,37 @@ def test_the_live_record_reaches_the_deflator_and_nothing_derived_does():
         assert h["basis"] == "RECORD"
         for r in h["restated"]:
             assert r["year"] in SHIPPED, f"unexpected restatement of {r['year']}"
+
+
+# ── the series hash, mirrored from the engine (R4, 4 Dec 2026) ───────────────
+
+def test_the_platform_hashes_a_series_exactly_as_the_engine_does():
+    """`cost_index.series_sha256` mirrors `pf_engine/pricing/gabillon/history.series_sha256`.
+
+    It exists so a caller that DERIVES a series -- a real-terms series, divided by a deflator --
+    can hash what it is about to send and check the engine hashed the same thing. A golden value
+    is the only way to pin the algorithm here: sorted by year, each value through json at full
+    double precision, no whitespace, NO ROUNDING. If this fails after an engine change, the
+    engine is authoritative and this mirror follows it.
+    """
+    from app.core.cost_index import series_sha256
+    pts = [{"year": 2000, "value": 394.1}, {"year": 1999, "value": 390.6}]
+    golden = "27c780645b1eae671af4a373ac148177d5293aeb2badc34dde17d40ff5602fa5"
+    assert series_sha256(pts) == golden
+    assert series_sha256(list(reversed(pts))) == golden, "order of the input must not matter"
+
+
+def test_a_restated_level_moves_the_series_hash():
+    """The whole reason the hash exists: a window's first and last year stay the same while the
+    fit changes. 1987, 2003 and 2024 were restated on 3 Dec."""
+    from app.core.cost_index import series_sha256
+    a = [{"year": 1987, "value": 324.0}, {"year": 1988, "value": 343.0}]
+    b = [{"year": 1987, "value": 323.8}, {"year": 1988, "value": 343.0}]
+    assert series_sha256(a) != series_sha256(b)
+
+
+def test_the_hash_is_not_rounded_away():
+    """Rounding here would make two different inputs hash alike, which defeats the field."""
+    from app.core.cost_index import series_sha256
+    assert series_sha256([{"year": 2000, "value": 100.0}]) != \
+        series_sha256([{"year": 2000, "value": 100.000001}])

@@ -13,7 +13,7 @@ import { useRef, useState } from 'react'
 import { getAuthHeader } from '@/lib/authToken'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const button = 'rounded border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)] disabled:opacity-40'
+const button = 'border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)] disabled:opacity-40'
 const TONE: Record<string, string> = { ACCEPTED: 'text-emerald-800', CONVERTED: 'text-sky-800', MISSING: 'text-amber-800',
   CONFLICTING: 'text-red-800', UNSUPPORTED: 'text-red-800' }
 const ORDER = ['CONFLICTING', 'UNSUPPORTED', 'MISSING', 'CONVERTED', 'ACCEPTED']
@@ -50,12 +50,45 @@ async function upload(path: string, file: File, form: Record<string, string> = {
   return res.json()
 }
 
+/** R7: the same remaining need if the cost index comes in at the top of its 90% band.
+ *  Reported beside the expected case, never instead of it, and never as a defect in the plan:
+ *  an index coming in high is an exposure the owner carries. The band is the escalation only —
+ *  it says nothing about the accuracy of the quotes or about power. */
+function IndexExposure({ ie, m }: { ie: any; m: (n: number | null | undefined) => string }) {
+  if (!ie) return null
+  if (!ie.applies) return (
+    <div className="text-[var(--text-muted)]" data-testid="index-exposure-none">
+      Cost-index exposure: not assessed. {ie.reason}
+    </div>
+  )
+  if (ie.moves_nothing) return (
+    <div className="text-[var(--text-muted)]" data-testid="index-exposure-flat">
+      Cost-index exposure: zero. {ie.reason}
+    </div>
+  )
+  return (
+    <div data-testid="index-exposure">
+      <span className="font-semibold">
+        If the cost index comes in at its 95%: construction {m(ie.construction_at_index_high)}
+        {' '}(+{m(ie.increase)}, {(ie.increase_pct * 100).toFixed(1)}%), remaining need{' '}
+        {ie.total_is_floor ? 'at least ' : ''}{m(ie.remaining_need_at_index_high)}
+      </span>
+      {ie.additional_need != null && ie.additional_need > 0 &&
+        <span> — {m(ie.additional_need)} more than the expected case</span>}
+      {ie.covered && <span className="text-[var(--text-muted)]"> · the committed sources still cover it</span>}
+      <div className="text-[var(--text-muted)]">{ie.basis}</div>
+      {(ie.not_covered ?? []).length > 0 && <div className="text-[var(--text-muted)]">
+        Not in this band: {ie.not_covered.join(' · ')}</div>}
+    </div>
+  )
+}
+
 /** Sources and uses of ONE financing case (core/funding.reconcile). Pipeline shown apart, never counted. */
 export function FundingSummary({ f }: { f: any }) {
   if (!f) return null
   const m = (n: number | null | undefined) => millions(n, ccyOf(f), 1, 'unknown')     // D1: the run's currency
   return (
-    <div className="space-y-0.5 rounded border border-[var(--border)] p-2" data-testid="funding-summary">
+    <div className="space-y-0.5 border border-[var(--border)] p-2" data-testid="funding-summary">
       <div className="font-semibold">Sources and uses of this case</div>
       <div>Uses: {f.uses.map((u: any) => `${u.kind.toLowerCase().replace('_', ' ')}${u.component ? ` (${u.component})` : ''} ${m(u.amount_eur)}${u.origin && u.origin !== 'STATED' ? ` [${u.origin}]` : ''}`).join(' · ')}</div>
       <div className="font-semibold">Total project cost {f.total_is_floor ? 'at least ' : ''}{m(f.total_uses_eur)}
@@ -66,6 +99,7 @@ export function FundingSummary({ f }: { f: any }) {
       {f.conditional.length > 0 && <div>Conditional, not counted: {f.conditional.map((c: any) => `${c.name} ${m(c.amount_eur)} (${c.conditions ?? 'conditions not stated'})`).join(' · ')}</div>}
       {f.uncommitted.length > 0 && <div>Indicative or unclassified, not counted: {f.uncommitted.map((c: any) => `${c.name} ${m(c.amount_eur)}`).join(' · ')}</div>}
       {f.pipeline.length > 0 && <div className="text-[var(--text-muted)]">Pipeline, outside this plan: {f.pipeline.map((c: any) => `${c.name} ${m(c.amount_eur)}`).join(' · ')} (total {m(f.pipeline_total_eur)})</div>}
+      <IndexExposure ie={f.index_exposure} m={m} />
       {f.gearing.map((g: any) => <div key={g.by}>Gearing {(g.ratio * 100).toFixed(1)}% ({g.basis}) vs {(g.threshold * 100).toFixed(0)}% set by {g.by}: <span className="font-semibold">{g.result}</span> · {g.standing}</div>)}
       {f.notes.map((n: string) => <div key={n} className="text-[var(--text-muted)]">{n}</div>)}
     </div>
@@ -150,7 +184,7 @@ export function CostWorkbook({ projectId, onSaved }: { projectId: string; onSave
   })
 
   return (
-    <div className="space-y-2 rounded border border-[var(--border)] p-2 text-xs" data-testid="cost-workbook">
+    <div className="space-y-2 border border-[var(--border)] p-2 text-xs" data-testid="cost-workbook">
       <div className="font-semibold">Spreadsheet: Cost Basis, TEA inputs, Financing and Offtake in one Excel workbook</div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={button} disabled={busy}

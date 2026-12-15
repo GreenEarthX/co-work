@@ -557,6 +557,10 @@ PUBLISHED_FIGURES = ("fci_eur", "idc_eur", "debt_eur", "grant_eur", "equity_at_f
                      "npv_unlevered_eur", "npv_levered_eur", "payback_years", "equity_payback_years",
                      # D2: the rate the project NPV is at (the owner's stated rate, or the derived hurdle).
                      "evaluation_rate", "cash_profile",
+                     # R7 (7 Dec 2026): the UNLEVERED return at the top of the run's cost-index band, at
+                     # this case's own rate. The block states which levered figures it withholds and why,
+                     # so a reader cannot mistake it for a full downside case.
+                     "index_band_case",
                      "schedule", "case", "case_label", "timing")
 
 

@@ -33,18 +33,18 @@ import { LEGACY_CURRENCY } from '@/lib/money'
 // DEVEX packages and the spend wave state no currency yet (D1 open item): their amounts are EUR as recorded.
 const fmtEur = (n: number | null | undefined) => fmtMoney(n, LEGACY_CURRENCY)
 
-const card = 'rounded border border-[var(--border)] bg-[var(--surface)]'
+const card = 'border border-[var(--border)] bg-[var(--surface)]'
 const th = 'px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-[var(--text-muted)]'
 const td = 'px-2 py-1.5 align-top text-[var(--text-primary)]'
 const num = `${td} text-right font-mono`
-const field = 'rounded border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-sm text-[var(--text-primary)]'
+const field = 'border border-[var(--border)] bg-[var(--surface)] px-2 py-1.5 text-sm text-[var(--text-primary)]'
 const label = (s: string) => s.replace(/_/g, ' ')
 
 function Tile({ label: l, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className={`${card} px-3 py-2.5`}>
+    <div className={`${card} px-3 py-1.5`}>
       <div className="text-[11px] uppercase tracking-wide text-[var(--text-muted)]">{l}</div>
-      <div className="mt-0.5 font-mono text-lg text-[var(--text-primary)]">{value}</div>
+      <div className="mt-0.5 font-mono text-[13px] text-[var(--text-primary)]">{value}</div>
       {sub && <div className="text-xs text-[var(--text-secondary)]">{sub}</div>}
     </div>
   )
@@ -52,7 +52,7 @@ function Tile({ label: l, value, sub }: { label: string; value: string; sub?: st
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className={`${card} p-4`}>
+    <section className={`${card} px-3 py-2`}>
       <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">{title}</h2>
       {children}
     </section>
@@ -107,7 +107,7 @@ function SharesPanel({ projectId, labels }: { projectId: string; labels: Record<
   const rows = shares.data?.shares ?? []
 
   return (
-    <section className={`${card} p-4 print:hidden`}>
+    <section className={`${card} px-3 py-2 print:hidden`}>
       <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">Sharing</h2>
       <p className="mb-3 text-sm text-[var(--text-secondary)]">
         By default only your finance and executive functions see this brief. You may share selected sections,
@@ -170,7 +170,7 @@ function SharesPanel({ projectId, labels }: { projectId: string; labels: Record<
       </div>
       <div className="mt-3 flex items-center gap-3">
         <button type="button" onClick={share} disabled={busy || !userId.trim() || picked.length === 0}
-          className="rounded bg-[var(--brand)] px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60">
+          className="bg-[var(--brand)] px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60">
           Share selected sections
         </button>
         {error && <span className="text-sm text-red-700 dark:text-red-300">{error}</span>}
@@ -252,12 +252,12 @@ export function DevexBrief() {
   const chainReturns = useChainReturnsVersion(selectedProjectId && selectedProjectId !== 'all' ? selectedProjectId : null)
 
   if (!selectedProjectId || selectedProjectId === 'all') {
-    return <div className="p-6 text-sm text-[var(--text-muted)]">Select a single project to see its DEVEX brief.</div>
+    return <div className="p-3 text-sm text-[var(--text-muted)]">Select a single project to see its DEVEX brief.</div>
   }
-  if (brief.loading) return <div className="p-6 text-sm text-[var(--text-muted)]">Loading the DEVEX brief…</div>
+  if (brief.loading) return <div className="p-3 text-sm text-[var(--text-muted)]">Loading the DEVEX brief…</div>
   if (brief.denied) {
     return (
-      <div className={`${card} mx-auto mt-6 flex max-w-xl items-start gap-2 p-4 text-sm text-[var(--text-secondary)]`}>
+      <div className={`${card} mx-auto mt-3 flex max-w-xl items-start gap-2 px-3 py-2 text-sm text-[var(--text-secondary)]`}>
         <Lock className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
           {brief.denied} Access to Returns and other finance screens does not include pre-FID data.
@@ -266,7 +266,7 @@ export function DevexBrief() {
     )
   }
   if (brief.error || !brief.data) {
-    return <div className="p-6 text-sm text-red-700 dark:text-red-300">{brief.error ?? 'The DEVEX brief could not be loaded.'}</div>
+    return <div className="p-3 text-sm text-red-700 dark:text-red-300">{brief.error ?? 'The DEVEX brief could not be loaded.'}</div>
   }
 
   const d = brief.data
@@ -280,17 +280,17 @@ export function DevexBrief() {
   const f = d.funding
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 pb-8">
+    <div className="mx-auto max-w-6xl space-y-2 pb-8">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-[var(--text-primary)]">DEVEX brief: pre-FID spend</h1>
+          <h1 className="text-[14px] font-semibold text-[var(--text-primary)]">DEVEX brief: pre-FID spend</h1>
           <p className="text-sm text-[var(--text-secondary)]">
             {d.project_name} · as of {new Date(d.as_of).toLocaleDateString('en-GB')} ·
             all development packages in phases {phases.map(label).join(', ')}
           </p>
         </div>
         <button type="button" onClick={() => window.print()}
-          className="inline-flex items-center gap-2 rounded border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--text-primary)] print:hidden">
+          className="inline-flex items-center gap-2 border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--text-primary)] print:hidden">
           <Printer className="h-4 w-4" /> Print
         </button>
       </div>
@@ -306,7 +306,7 @@ export function DevexBrief() {
       )}
 
       {s && (s.package_count === 0 ? (
-        <div className={`${card} p-4 text-sm text-[var(--text-secondary)]`}>
+        <div className={`${card} px-3 py-2 text-sm text-[var(--text-secondary)]`}>
           No pre-FID spend is recorded for this project.
           {!d.read_only && <> Add development packages in phases FEL 1, FEL 2 or FEED in the{' '}
             <Link to="/finance-package" className="text-[var(--brand)] hover:underline">package register</Link>.</>}

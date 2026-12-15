@@ -45,6 +45,80 @@ def _num(v) -> float:
     return float(v or 0.0)
 
 
+INDEX_EXPOSURE_BASIS = ("The cost index only: the TEA run priced again with every forward index year at "
+                        "its 95% value. Every other use is the figure stated in the plan, unchanged.")
+
+
+def index_exposure(base_case: Optional[dict], *, fci: Optional[float], total_uses: float,
+                   received: float, binding: float, unknown: list, ccy: str) -> dict:
+    """What the plan's remaining need becomes if the cost index comes in at the top of its band
+    (R7, 4 Dec 2026).
+
+    The run already carries the band: `tea_inputs.analysis.index_band` holds the same plant priced
+    with every forward index year at its 5% and then its 95% value (engine `run_index_band`). Until
+    now that band stopped at the TEA report. The funding plan was reconciled against the EXPECTED
+    capital alone, so a plan that is exactly funded at expected read as fully funded -- which is
+    the decision R7 says is the one that matters.
+
+    This does not widen the band and does not model anything. It swaps ONE number -- construction --
+    for the run's own 95% figure and runs the same arithmetic as `reconcile`. Three refusals rather
+    than a figure:
+
+      * the run records no band, or its band does not apply (no forward year, or an approved row
+        with no low/high): the band's own reason is carried through verbatim;
+      * construction in this case is not the TEA run's fixed capital (the owner stated it): the
+        index does not move a stated figure, and this says so instead of moving it anyway;
+      * the band's base does not match the case's capital: two different runs, so nothing is
+        compared. Mixing them would produce an exposure that belongs to neither.
+    """
+    from app.core import index_band as ibm      # the one reading of the band (R7, 7 Dec 2026)
+    ib = ibm.read(base_case)
+    # The currency is on this dict too, not only on `reconcile`'s result: an exposure may be
+    # read on its own, and an amount without its currency is D1's whole objection.
+    out: dict = {"basis": INDEX_EXPOSURE_BASIS, "currency": ccy,
+                 "not_covered": ibm.not_covered(ib)}
+    if fci is None:
+        # This refusal is the funding decision's own: the returns decision cannot reach it, because
+        # its construction figure is a chain field and is always the TEA run's fixed capital.
+        return {**out, "applies": False,
+                "reason": ("Construction in this case is not the TEA run's fixed capital, so the "
+                           "cost index does not move it. The exposure of a stated construction "
+                           "figure is the person who stated it to answer for.")}
+    band_base, band_high, refusal = ibm.capital(ib, fci=fci, ccy=ccy)
+    if refusal:
+        return {**out, "applies": False, "reason": refusal}
+
+    increase = round(band_high - band_base, 2)
+    uses_high = round(total_uses + increase, 2)
+    committed = received + binding
+
+    def need(total: float) -> Optional[float]:
+        # Same rule as reconcile: with a use unstated, a need that nets to zero says nothing.
+        if unknown and total - committed <= 0:
+            return None
+        return round(max(total - committed, 0.0), 2)
+
+    at_expected, at_high = need(total_uses), need(uses_high)
+    res = {**out, "applies": True,
+           "construction_expected": round(band_base, 2),
+           "construction_at_index_high": round(band_high, 2),
+           "increase": increase,
+           "increase_pct": round(increase / band_base, 4) if band_base else None,
+           "total_uses_at_index_high": uses_high,
+           "committed_eur": round(committed, 2),
+           "remaining_need_at_index_high": at_high,
+           "additional_need": (None if at_high is None or at_expected is None
+                                   else round(at_high - at_expected, 2)),
+           "covered": committed + 0.5 >= uses_high,
+           "total_is_floor": bool(unknown)}
+    if increase == 0:
+        res["moves_nothing"] = True
+        res["reason"] = ("No line is priced before the cost-base year, so the index moves nothing and "
+                         "this exposure is zero. A line whose real price year is earlier must state "
+                         "it, or this understates the exposure.")
+    return res
+
+
 def reconcile(plan: dict, *, base_case: Optional[dict], terms: dict,
               gearing_policy: Optional[dict] = None) -> dict:
     """The selected case's sources and uses, its remaining need, and what stops promotion."""
@@ -146,4 +220,10 @@ def reconcile(plan: dict, *, base_case: Optional[dict], terms: dict,
         "remaining_need_eur": (None if not uses or (unknown and total_uses - received - binding <= 0)
                                else round(max(total_uses - received - binding, 0.0), 2)),
         "gearing": gearing, "notes": notes, "limitations": limitations,
+        # R7: the same need at the top of the cost index's band. Reported beside the expected
+        # case, never instead of it, and it never becomes a limitation: an index coming in high
+        # is an exposure the owner carries, not a defect in the plan.
+        "index_exposure": index_exposure(base_case, fci=fci, total_uses=total_uses,
+                                         received=received, binding=binding, unknown=unknown,
+                                         ccy=ccy),
     }

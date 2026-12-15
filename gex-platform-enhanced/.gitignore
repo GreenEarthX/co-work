@@ -35,12 +35,15 @@ backend/data/package_docs/
 backend/scripts/fortaverde_client_accounts.json
 backend/scripts/fortaverde_knowledge_v2.json
 docs/FORTAVERDE_CLIENT_ONBOARDING.md
+# 2026-12-10: a client's confidential material and the scripts that carry it (Hydreen IM, "strictly private")
+clients/
 
 # Build output and local tooling
 **/frontend/dist/
 .vexp/
 .backups/
 .backups-*
+_claude_backups/
 .DS_Store
 ~$*
 .idea/
@@ -55,3 +58,6 @@ demo/india_h2_meoh/record/dist/
 demo/india_h2_meoh/record/out/
 demo/india_h2_meoh/record/.auth/
 demo/india_h2_meoh/record/.venv/
+
+# Diagnostic logs from one-off operator scripts: account ids, never committed.
+backend/scripts/_out/

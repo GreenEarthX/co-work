@@ -86,29 +86,29 @@ export function ApprovalQueuePage() {
     expiresAt ? new Date(expiresAt) < new Date() : false
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
+      <div className="flex items-center justify-between mb-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Approval Queue</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="text-[15px] font-bold text-slate-900">Approval Queue</h1>
+          <p className="text-sm text-slate-500 mt-1">
             Multi-party approvals required before binding commitments are executed (WAE Domain 1)
           </p>
         </div>
-        <div className="text-sm bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+        <div className="text-sm bg-amber-50 border border-amber-200 px-3 py-2">
           <span className="font-semibold text-amber-800">{requests.length}</span>
           <span className="text-amber-700"> pending</span>
         </div>
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded p-3 mb-4">
+        <div className="flex items-center gap-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 p-3 mb-2">
           <AlertCircle size={16} />
           {error}
         </div>
       )}
 
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg text-white text-sm ${
+        <div className={`fixed top-4 right-4 z-50 px-3 py-2 text-white text-sm ${
           toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'
         }`}>
           {toast.msg}
@@ -116,14 +116,14 @@ export function ApprovalQueuePage() {
       )}
 
       {loading ? (
-        <div className="text-center py-12 text-gray-400">Loading approvals…</div>
+        <div className="text-center py-12 text-slate-400">Loading approvals…</div>
       ) : requests.length === 0 ? (
-        <div className="text-center py-12 border-2 border-dashed border-gray-200 rounded-lg">
+        <div className="text-center py-12 border-2 border-dashed border-slate-200">
           <CheckCircle size={32} className="mx-auto text-green-400 mb-3" />
-          <p className="text-gray-500">No pending approvals</p>
+          <p className="text-slate-500">No pending approvals</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {requests.map((req) => {
             const expired = isExpired(req.expires_at)
             const quorumMet = (req.approvals_received ?? 0) >= req.min_approvers
@@ -131,64 +131,64 @@ export function ApprovalQueuePage() {
             return (
               <div
                 key={req.id}
-                className={`border rounded-lg ${expired ? 'border-red-200 bg-red-50/30' : 'border-gray-200 bg-white'}`}
+                className={`border ${expired ? 'border-red-200 bg-red-50/30' : 'border-gray-200 bg-white'}`}
               >
                 {/* Header row */}
                 <div
-                  className="flex items-center gap-4 p-4 cursor-pointer"
+                  className="flex items-center gap-3 px-3 py-2 cursor-pointer"
                   onClick={() => setExpanded(expanded === req.id ? null : req.id)}
                 >
-                  <div className={`w-2 h-2 rounded-full shrink-0 ${
+                  <div className={`w-2 h-2 shrink-0 ${
                     expired ? 'bg-red-400' : quorumMet ? 'bg-green-400' : 'bg-amber-400'
                   }`} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium text-gray-900 text-sm">
+                      <span className="font-medium text-slate-900 text-sm">
                         {ACTION_LABELS[req.action_type] || req.action_type}
                       </span>
-                      <span className="text-xs text-gray-400 bg-gray-100 px-2 py-0.5 rounded">
+                      <span className="text-xs text-slate-400 bg-slate-100 px-2 py-0.5">
                         {req.project_id}
                       </span>
                       {expired && (
-                        <span className="text-xs text-red-600 bg-red-100 px-2 py-0.5 rounded">
+                        <span className="text-xs text-red-600 bg-red-100 px-2 py-0.5">
                           EXPIRED
                         </span>
                       )}
                       {quorumMet && !expired && (
-                        <span className="text-xs text-green-700 bg-green-100 px-2 py-0.5 rounded">
+                        <span className="text-xs text-green-700 bg-green-100 px-2 py-0.5">
                           Quorum met
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-gray-500 mt-0.5">
+                    <div className="text-xs text-slate-500 mt-0.5">
                       Initiated by {req.initiator_user_id} ·{' '}
                       {formatTime(req.created_at)}
                     </div>
                   </div>
-                  <div className="text-xs text-gray-500 text-right shrink-0">
+                  <div className="text-xs text-slate-500 text-right shrink-0">
                     <div className="flex items-center gap-1">
                       <Clock size={12} />
                       {req.approvals_received ?? 0}/{req.min_approvers}
                     </div>
                   </div>
-                  <div className="text-gray-400 shrink-0">
+                  <div className="text-slate-400 shrink-0">
                     {expanded === req.id ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                   </div>
                 </div>
 
                 {/* Expanded detail */}
                 {expanded === req.id && (
-                  <div className="border-t border-gray-100 p-4 space-y-4">
+                  <div className="border-t border-slate-100 px-3 py-2 space-y-2">
                     {/* Payload */}
                     {req.payload_json && (
                       <div>
-                        <div className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+                        <div className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">
                           Action Payload
                         </div>
-                        <div className="bg-gray-50 rounded p-3 text-xs font-mono text-gray-700 space-y-1">
+                        <div className="bg-slate-50 p-3 text-xs font-mono text-slate-700 space-y-1">
                           {Object.entries(req.payload_json).map(([k, v]) => (
                             <div key={k}>
-                              <span className="text-gray-400">{k}: </span>
+                              <span className="text-slate-400">{k}: </span>
                               <span>{String(v)}</span>
                             </div>
                           ))}
@@ -198,14 +198,14 @@ export function ApprovalQueuePage() {
 
                     {/* Required roles */}
                     <div>
-                      <div className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
+                      <div className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">
                         Required Approvers ({req.approvals_received ?? 0}/{req.min_approvers})
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {req.required_roles.map((role) => (
                           <span
                             key={role}
-                            className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded"
+                            className="text-xs bg-blue-50 text-blue-700 px-2 py-1"
                           >
                             {role}
                           </span>
@@ -217,7 +217,7 @@ export function ApprovalQueuePage() {
                     {!expired && (
                       <div className="space-y-2">
                         <textarea
-                          className="w-full text-sm border border-gray-200 rounded p-2 resize-none"
+                          className="w-full text-sm border border-slate-200 p-2 resize-none"
                           rows={2}
                           placeholder="Optional reason / comment…"
                           value={reasonText}
@@ -227,7 +227,7 @@ export function ApprovalQueuePage() {
                           <button
                             onClick={() => handleDecide(req.id, 'APPROVE')}
                             disabled={deciding === req.id}
-                            className="flex items-center gap-1.5 px-4 py-2 bg-green-600 text-white text-sm rounded hover:bg-green-700 disabled:opacity-50"
+                            className="flex items-center gap-1.5 px-3 py-2 bg-green-600 text-white text-sm hover:bg-green-700 disabled:opacity-50"
                           >
                             <CheckCircle size={14} />
                             Approve
@@ -235,7 +235,7 @@ export function ApprovalQueuePage() {
                           <button
                             onClick={() => handleDecide(req.id, 'REJECT')}
                             disabled={deciding === req.id}
-                            className="flex items-center gap-1.5 px-4 py-2 bg-red-600 text-white text-sm rounded hover:bg-red-700 disabled:opacity-50"
+                            className="flex items-center gap-1.5 px-3 py-2 bg-red-600 text-white text-sm hover:bg-red-700 disabled:opacity-50"
                           >
                             <XCircle size={14} />
                             Reject
@@ -251,7 +251,7 @@ export function ApprovalQueuePage() {
         </div>
       )}
 
-      <div className="mt-6 text-xs text-gray-400 border-t pt-4">
+      <div className="mt-3 text-xs text-slate-400 border-t pt-4">
         WAE — Workflow Authorization Engine · Domain 1 ·
         Decisions are non-deletable and CSS-signed after quorum is reached
       </div>

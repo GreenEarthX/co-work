@@ -97,21 +97,21 @@ export function CommitmentVerifier({ projectId: projectIdProp }: { projectId?: s
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
+      <div className="mb-3">
+        <h1 className="text-[15px] font-bold text-slate-900 flex items-center gap-2">
           <Shield size={22} className="text-teal-600" />
           Commitment Verifier
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-sm text-slate-500 mt-1">
           Domain 6 — CSS. Verify record integrity (SHA-256) and signature authenticity.
         </p>
       </div>
 
       {/* Search by ID */}
-      <div className="flex gap-2 mb-6">
+      <div className="flex gap-2 mb-3">
         <input
-          className="flex-1 border border-gray-200 rounded px-3 py-2 text-sm font-mono"
+          className="flex-1 border border-slate-200 px-3 py-2 text-sm font-mono"
           placeholder="Enter commitment ID (UUID)…"
           value={searchId}
           onChange={(e) => setSearchId(e.target.value)}
@@ -120,7 +120,7 @@ export function CommitmentVerifier({ projectId: projectIdProp }: { projectId?: s
         <button
           onClick={() => searchId && handleVerify(searchId)}
           disabled={!searchId || verifying}
-          className="flex items-center gap-1.5 px-4 py-2 bg-teal-600 text-white text-sm rounded hover:bg-teal-700 disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-2 bg-teal-600 text-white text-sm hover:bg-teal-700 disabled:opacity-50"
         >
           <Search size={14} />
           {verifying ? 'Verifying…' : 'Verify'}
@@ -129,41 +129,41 @@ export function CommitmentVerifier({ projectId: projectIdProp }: { projectId?: s
 
       {/* Verification result */}
       {selected && (
-        <div className={`border rounded-lg p-5 mb-6 ${
+        <div className={`border p-3 mb-3 ${
           selected.valid ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'
         }`}>
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex items-center gap-2 mb-2">
             {selected.valid
               ? <CheckCircle size={20} className="text-green-600" />
               : <XCircle size={20} className="text-red-600" />}
             <span className={`font-semibold ${selected.valid ? 'text-green-700' : 'text-red-700'}`}>
               {selected.valid ? 'Integrity verified — record untampered' : 'Integrity check FAILED — record may be tampered'}
             </span>
-            <span className={`ml-auto text-xs px-2 py-0.5 rounded font-medium ${STATUS_COLORS[selected.status] || 'bg-gray-100 text-gray-600'}`}>
+            <span className={`ml-auto text-xs px-2 py-0.5 font-medium ${STATUS_COLORS[selected.status] || 'bg-gray-100 text-gray-600'}`}>
               {selected.status}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-4">
+          <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-2">
             <div>
-              <span className="text-gray-500">Commitment ID:</span>
+              <span className="text-slate-500">Commitment ID:</span>
               <div className="font-mono text-xs mt-0.5 break-all">{selected.commitment_id}</div>
             </div>
             <div>
-              <span className="text-gray-500">Action:</span>
+              <span className="text-slate-500">Action:</span>
               <div className="font-medium mt-0.5">{selected.action_type}</div>
             </div>
             <div>
-              <span className="text-gray-500">Initiator:</span>
+              <span className="text-slate-500">Initiator:</span>
               <div className="font-medium mt-0.5">{selected.initiator_user_id}</div>
             </div>
             <div>
-              <span className="text-gray-500">Signed at:</span>
+              <span className="text-slate-500">Signed at:</span>
               <div className="font-medium mt-0.5">{formatTime(selected.initiator_timestamp)}</div>
             </div>
             {selected.counterparty_user_id && (
               <div>
-                <span className="text-gray-500">Counterparty:</span>
+                <span className="text-slate-500">Counterparty:</span>
                 <div className="font-medium mt-0.5 flex items-center gap-1">
                   <Users size={12} />
                   {selected.counterparty_user_id}
@@ -179,8 +179,8 @@ export function CommitmentVerifier({ projectId: projectIdProp }: { projectId?: s
               { label: 'Stored Record Hash', value: selected.stored_hash },
             ].filter((h) => h.value).map(({ label, value }) => (
               <div key={label}>
-                <div className="text-xs text-gray-500 mb-1">{label}</div>
-                <div className={`text-xs font-mono p-2 rounded break-all ${
+                <div className="text-xs text-slate-500 mb-1">{label}</div>
+                <div className={`text-xs font-mono p-2 break-all ${
                   selected.record_hash_match
                     ? 'bg-green-100 text-green-800'
                     : 'bg-red-100 text-red-800'
@@ -191,19 +191,19 @@ export function CommitmentVerifier({ projectId: projectIdProp }: { projectId?: s
             ))}
           </div>
 
-          <div className="mt-3 text-xs text-gray-500">
+          <div className="mt-3 text-xs text-slate-500">
             Algorithm: {selected.algorithm}
           </div>
 
           {/* Countersign section for SIGNED_BY_INITIATOR */}
           {selected.status === 'SIGNED_BY_INITIATOR' && !csResult && (
-            <div className="mt-4 pt-4 border-t border-green-200">
-              <h4 className="text-sm font-medium text-gray-700 mb-3">Counterparty Acceptance</h4>
-              <p className="text-xs text-gray-500 mb-3">You countersign as yourself, for your company.</p>
+            <div className="mt-2 pt-4 border-t border-green-200">
+              <h4 className="text-sm font-medium text-slate-700 mb-3">Counterparty Acceptance</h4>
+              <p className="text-xs text-slate-500 mb-3">You countersign as yourself, for your company.</p>
               <button
                 onClick={handleCountersign}
                 disabled={csLoading}
-                className="flex items-center gap-1.5 px-4 py-2 bg-teal-600 text-white text-sm rounded hover:bg-teal-700 disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-2 bg-teal-600 text-white text-sm hover:bg-teal-700 disabled:opacity-50"
               >
                 <Users size={14} />
                 {csLoading ? 'Countersigning…' : 'Add Counterparty Signature'}
@@ -211,7 +211,7 @@ export function CommitmentVerifier({ projectId: projectIdProp }: { projectId?: s
             </div>
           )}
           {csResult && (
-            <div className="mt-3 text-xs bg-white border border-green-200 rounded p-2 font-mono break-all text-green-800">
+            <div className="mt-3 text-xs bg-white border border-green-200 p-2 font-mono break-all text-green-800">
               Countersignature: {csResult}
             </div>
           )}
@@ -220,13 +220,13 @@ export function CommitmentVerifier({ projectId: projectIdProp }: { projectId?: s
 
       {/* Project commitment list */}
       <div>
-        <h2 className="text-sm font-semibold text-gray-700 mb-3">
+        <h2 className="text-sm font-semibold text-slate-700 mb-3">
           Project Commitments — {projectName || 'no project selected'}
         </h2>
         {loading ? (
-          <div className="text-sm text-gray-400">Loading…</div>
+          <div className="text-sm text-slate-400">Loading…</div>
         ) : commitments.length === 0 ? (
-          <div className="text-center py-8 border-2 border-dashed border-gray-200 rounded-lg text-sm text-gray-400">
+          <div className="text-center py-8 border-2 border-dashed border-slate-200 text-sm text-slate-400">
             No signed commitments yet for this project
           </div>
         ) : (
@@ -234,26 +234,26 @@ export function CommitmentVerifier({ projectId: projectIdProp }: { projectId?: s
             {commitments.map((c) => (
               <div
                 key={c.commitment_id}
-                className="flex items-center gap-3 border rounded p-3 bg-white hover:bg-gray-50 cursor-pointer"
+                className="flex items-center gap-3 border p-3 bg-white hover:bg-slate-50 cursor-pointer"
                 onClick={() => handleVerify(c.commitment_id)}
               >
-                <div className={`w-2 h-2 rounded-full shrink-0 ${
+                <div className={`w-2 h-2 shrink-0 ${
                   c.status === 'COUNTERSIGNED' ? 'bg-green-500'
                   : c.status === 'DISPUTED' ? 'bg-red-500'
                   : 'bg-amber-400'
                 }`} />
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-gray-800">
+                  <div className="text-sm font-medium text-slate-800">
                     {c.action_type?.replace(/_/g, ' ')}
                   </div>
-                  <div className="text-xs text-gray-500 font-mono truncate">
+                  <div className="text-xs text-slate-500 font-mono truncate">
                     {c.commitment_id}
                   </div>
                 </div>
-                <div className={`text-xs px-2 py-0.5 rounded shrink-0 ${STATUS_COLORS[c.status] || 'bg-gray-100 text-gray-600'}`}>
+                <div className={`text-xs px-2 py-0.5 shrink-0 ${STATUS_COLORS[c.status] || 'bg-gray-100 text-gray-600'}`}>
                   {c.status}
                 </div>
-                <div className="text-xs text-gray-400 shrink-0">
+                <div className="text-xs text-slate-400 shrink-0">
                   {String(c.created_at || c.initiator_timestamp).slice(0, 10)}
                 </div>
               </div>
@@ -262,7 +262,7 @@ export function CommitmentVerifier({ projectId: projectIdProp }: { projectId?: s
         )}
       </div>
 
-      <div className="mt-6 text-xs text-gray-400 border-t pt-4">
+      <div className="mt-3 text-xs text-slate-400 border-t pt-4">
         Domain 6 — CSS · eIDAS 910/2014 ·
         SHA-256 record integrity check · Append-only DB · No deletion permitted
       </div>

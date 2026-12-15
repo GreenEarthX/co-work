@@ -48,7 +48,11 @@ REVIEW_OUTCOMES = ("approve", "approve_with_conditions", "reject")
 # The returns inputs the chain sets. Anything else in a ReturnsRequest is an
 # assumption the owner states, with its source.
 CHAIN_FIELDS = ("fci_eur", "opex_y1_eur", "operating_years", "debt_eur", "interest_rate",
-                "debt_tenor_years", "grant_eur", "currency", "discount_rate")
+                "debt_tenor_years", "grant_eur", "currency", "discount_rate",
+                # R7 (7 Dec 2026): the capital at the top of the run's own cost-index band. It comes
+                # from the TEA run's recorded band and nowhere else -- typing it would be stating a
+                # capital overrun by hand and publishing it as the index's measurement.
+                "index_high_fci")
 
 
 class ChainError(ValueError):
@@ -252,9 +256,18 @@ def osbl_rule(cost_basis: dict) -> Optional[dict]:
                 f"{', '.join(l['equipment_id'] for l in osbl)} ({cost_basis_currency(cost_basis)} {total:,.0f})"}
     pb = cost_basis["configuration"].get("plant_boundary") or {}
     whole = [l for l in lines if l.get("kind") == "AGGREGATE" and l.get("scope") == "WHOLE_PLANT"]
-    if whole and all((pb.get(k) or {}).get("value") == "INCLUDED" for k in OSBL_BOUNDARY_SCOPES):
-        return {"factor": 0.0, "basis": f"the whole-plant aggregate in cost basis v{n} includes OSBL "
-                "(plant boundary: power infrastructure, site and civil, storage INCLUDED)"}
+    answers = {k: (pb.get(k) or {}).get("value") for k in OSBL_BOUNDARY_SCOPES}
+    # A whole-plant total settles OSBL when EVERY OSBL scope is answered: INCLUDED is inside the total; EXCLUDED or
+    # NOT_APPLICABLE is outside the plant's CAPEX altogether (a grid-powered plant buys its power through the tariff).
+    # OpenPyTEA's generic factor would then price offsites the boundary says are either counted or absent (found on
+    # Hydreen Punjab 1, 10 Dec 2026: +30 % on the IM's whole-plant figure). An unanswered or UNKNOWN scope keeps the
+    # default, as before.
+    if whole and all(a in ("INCLUDED", "EXCLUDED", "NOT_APPLICABLE") for a in answers.values()):
+        inside = [k.split(".", 1)[1].replace("_", " ") for k, a in answers.items() if a == "INCLUDED"]
+        outside = [k.split(".", 1)[1].replace("_", " ") for k, a in answers.items() if a != "INCLUDED"]
+        return {"factor": 0.0, "basis": f"the whole-plant aggregate in cost basis v{n} settles OSBL: "
+                + (f"{', '.join(inside)} INCLUDED in it" if inside else "nothing OSBL included")
+                + (f"; {', '.join(outside)} outside the plant's CAPEX by the plant boundary" if outside else "")}
     return None
 
 
@@ -446,9 +459,11 @@ def tea_request(cost_basis: dict, *, fuel_id: str, pathway_id: str, stated: dict
             "contingency": float(cfg["contingency_pct"]),
             "operators_hired": float(cfg["labour_count"]),
             "operator_hourly_rate": float(cfg["labour_cost_eur_year"]) / HOURS_PER_OPERATOR_YEAR,
+            # A STATED zero is zero; only an unstated figure (None) leaves OpenPyTEA's default to apply. `if v` dropped a
+            # stated 0 and the engine then charged its 5 % maintenance default on top (Hydreen, 10 Dec 2026: +Rs 3.1 Cr/yr).
             "fixed_opex_components": {**{k: float(v) for k, v in (
                 ("maintenance_costs", res["opex"].get("annual_om_eur")),
-                ("taxes_insurance_costs", res["opex"].get("annual_insurance_eur"))) if v},
+                ("taxes_insurance_costs", res["opex"].get("annual_insurance_eur"))) if v is not None},
                 **{k: v for k, (v, _) in fixed_stated.items()}},
             **({"fixed_opex_basis": {k: b for k, (_, b) in fixed_stated.items()}} if fixed_stated else {}),
             "on_site_supply": on_site,
@@ -873,6 +888,17 @@ STICKY_LIMITATIONS = ("GRANTS_UNRECONCILED", "STACK_DEBT_UNRECONCILED")
 
 # ── 4. Returns inputs from the chain ───────────────────────────────────────────
 
+def _index_band_capital(base_case: dict, fci: float, ccy: str) -> tuple[Optional[float], Optional[str]]:
+    """The capital at the top of this run's cost-index band, or the reason there is none.
+
+    Read through `core.index_band`, the one reading, so the returns decision and the funding
+    decision (`funding.index_exposure`) cannot price two different plants from one band.
+    """
+    from app.core import index_band as ibm
+    expected, high, refusal = ibm.capital(ibm.read(base_case), fci=fci, ccy=ccy)
+    return (high, None) if refusal is None else (None, refusal)
+
+
 def returns_inputs(*, cost_basis: dict, base_case: dict, financing: dict, stated: dict,
                    project_capex_eur: Optional[float], approved_gearing: Optional[dict],
                    previous: Optional[dict] = None, test_world: bool = False,
@@ -927,6 +953,13 @@ def returns_inputs(*, cost_basis: dict, base_case: dict, financing: dict, stated
         # TEA used); the WACC it derives from the capital stack is reported beside it, not used for the NPV.
         chain["currency"] = ccy
         chain["discount_rate"] = float(evaluation_basis["rate"])
+    # R7, the returns half (7 Dec 2026): the run's own cost-index band reaches the return, not only
+    # the capital decision. The engine prices the same plant at the band's top and reports the
+    # UNLEVERED figures; the levered ones are withheld there, with their reason. A band that cannot
+    # be used sends nothing and says why in the checks below -- never a figure, never a silent omission.
+    band_high, band_refusal = _index_band_capital(base_case, chain["fci_eur"], ccy)
+    if band_high is not None:
+        chain["index_high_fci"] = band_high
     values = {k: v["value"] for k, v in stated.items()}
     price = values.pop("product_price_eur_t", None)
     if price is None and "revenue_y1_eur" not in values:
@@ -961,6 +994,14 @@ def returns_inputs(*, cost_basis: dict, base_case: dict, financing: dict, stated
         {"check": "Project record CAPEX vs reviewed TEA CAPEX", "result": "REPORTED",
          "detail": f"Not compared: the project record states CapEx in EUR, this chain is in {ccy}."},
     ]
+    checks.append({"check": "Returns at the top of the cost-index band", "result": "REPORTED",
+                   "detail": (f"Priced at {ccy} {band_high:,.0f} construction "
+                              f"({(band_high / inputs['fci_eur'] - 1):+.2%} on the reviewed TEA capital); "
+                              f"the unlevered return only -- the levered return needs the overrun's "
+                              f"funding decided."
+                              if band_high is not None else
+                              f"Not priced: {band_refusal} The published return is at the expected "
+                              f"capital alone.")})
     if base_case.get("review_basis") == "TEST":
         checks.insert(0, {"check": "Review basis", "result": "REPORTED", "test_fixture": True, "detail": TEST_WORLD_LABEL})
     gearing = inputs["debt_eur"] / inputs["fci_eur"]

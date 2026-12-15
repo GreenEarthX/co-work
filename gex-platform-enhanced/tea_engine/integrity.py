@@ -107,6 +107,8 @@ def plausibility_flags(capex_eur: float, nameplate_t_per_year: float,
     # Both bands are stated in EUR. A run in another currency (USD) is compared at the stated USD->EUR benchmark and
     # the flag says so: a scale check (these bands catch 1000x errors), not a conversion of the run's figures.
     ccy = (currency or "EUR").upper()
+    if ccy in QUOTE_ONLY_CURRENCIES:
+        return []        # not compared: the bands are EUR and no rate is approved (said in the cost basis note)
     k = 1.0 if ccy == "EUR" else fx_benchmark("EUR", usd_to_eur)
     at = "" if ccy == "EUR" else f" (compared in EUR at {k} EUR/USD)"
     flags: list[str] = []
@@ -318,6 +320,18 @@ OPENPYTEA_TARGET_CEPCI_YEAR = 2024
 # A caller/CFO may override per request; the rate then becomes a sponsor assumption.
 USD_TO_BASE = {"EUR": 0.924, "USD": 1.0}
 FX_SOURCE = "ECB reference rate, 2024 average (fixed; matches CEPCI-2024 cost base)"
+
+# Currencies a run may be priced in ONLY from the plant's own quoted lines (quote mode), which are already in that
+# currency, so nothing is converted (JML, 10 Dec 2026: Hydreen, India, in INR). Canonical mode prices OpenPyTEA's USD
+# correlations and needs a USD->currency rate; none is approved for these, so canonical mode is refused by name rather
+# than priced at a rate nobody stated. The EUR plausibility bands are likewise NOT compared for these runs: comparing
+# would need that same rate. Add a currency here only with that understood; give it a rate only through a governed row.
+QUOTE_ONLY_CURRENCIES = frozenset({"INR"})
+
+
+def quote_only(base_currency: Optional[str]) -> bool:
+    """True for a currency that is priced from the plant's own lines only, with no USD rate (see above)."""
+    return (base_currency or "EUR").upper() in QUOTE_ONLY_CURRENCIES
 # A CFO/authorised override may move the benchmark by at most this much — a bounded,
 # conservative adjustment, not an arbitrary rate. Enforced HERE as a source invariant
 # (so even a direct engine caller can't set a wild rate); the CFO AUTHORITY gate lives
@@ -343,6 +357,11 @@ def fx_benchmark(base_currency: str, supplied: Optional[float] = None) -> float:
         return 1.0
     if supplied is not None and base == "EUR":
         return float(supplied)
+    if base in QUOTE_ONLY_CURRENCIES:
+        raise ValueError(
+            f"no USD->{base} rate is approved: a {base} run is priced only from the plant's own quoted lines "
+            f"(quote mode), which converts nothing. Canonical mode prices OpenPyTEA's USD correlations and would need "
+            f"that rate, so it is refused rather than priced at a rate nobody stated.")
     if base not in USD_TO_BASE:
         raise ValueError(f"no USD->{base} benchmark: the engine prices in {' or '.join(sorted(USD_TO_BASE))} only")
     return USD_TO_BASE[base]
@@ -378,6 +397,13 @@ def fx_meta(base_currency: str, override: Optional[float] = None,
     the governed row that priced it rather than just the number.
     """
     base = (base_currency or "EUR").upper()
+    if base in QUOTE_ONLY_CURRENCIES:
+        if override is not None:
+            raise ValueError(f"A {base} run converts nothing: an FX override does not apply.")
+        return {"pair": None, "rate": None, "provenance": None,
+                "source": f"no conversion: the plant's own lines are quoted in {base}",
+                "conservative_band": None, "rate_year": None, "benchmark": None,
+                "benchmark_governed_by": None, "benchmark_provenance": None}
     overridden = override is not None
     rate = usd_to_base_rate(base, override, benchmark)   # validates the ±band
     return {
@@ -418,6 +444,10 @@ def cost_basis_block(base_currency: str, cost_year: Optional[int], is_stub: bool
     if base == "USD":
         note = (f"OpenPyTEA native USD, escalated to CEPCI {cost_year}. "
                 f"No conversion (base currency USD).")
+    elif base in QUOTE_ONLY_CURRENCIES:
+        note = (f"Priced from the plant's own lines, quoted in {base}, escalated to CEPCI {cost_year}. Nothing is "
+                f"converted: no USD->{base} rate is approved. The plausibility bands are stated in EUR and are NOT "
+                f"compared for this run, since comparing would need that rate.")
     else:
         note = (f"OpenPyTEA USD correlations converted to {base} at {fx['rate']} "
                 f"({fx['source']}), escalated to CEPCI {cost_year}. Feedstock/variable "
@@ -426,7 +456,7 @@ def cost_basis_block(base_currency: str, cost_year: Optional[int], is_stub: bool
     if fwd is not None:
         note += (f" CEPCI {cost_year} is a Gabillon FORWARD ({fwd.value:g}, 90% band {fwd.low}-{fwd.high}; "
                  f"approved reference row {fwd.ref_id}), not a published index.")
-    if base != "USD" and cost_year and cost_year != fx.get("rate_year"):
+    if base != "USD" and fx.get("rate") is not None and cost_year and cost_year != fx.get("rate_year"):
         note += (f" The USD rate is of {fx.get('rate_year')}, the cost base {cost_year}: stated, not reconciled.")
     if engine_version:
         # The priced numbers move with the engine, so the engine is part of the basis

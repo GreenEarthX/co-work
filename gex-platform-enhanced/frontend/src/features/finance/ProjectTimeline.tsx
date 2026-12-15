@@ -100,7 +100,7 @@ function quarterToIndex(q: string): number {
 function StatusBadge({ status }: { status: MilestoneStatus | PhaseStatus }) {
   const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG['PLANNED']
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${cfg.bg} ${cfg.text}`}>
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium ${cfg.bg} ${cfg.text}`}>
       {cfg.icon}
       {cfg.label}
     </span>
@@ -110,7 +110,7 @@ function StatusBadge({ status }: { status: MilestoneStatus | PhaseStatus }) {
 function PhaseBadge({ phase }: { phase: PhaseName | string }) {
   const cfg = PHASE_CONFIG[phase] ?? PHASE_CONFIG['ADVISORY']
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${cfg.bg} ${cfg.color}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 text-xs font-medium ${cfg.bg} ${cfg.color}`}>
       {cfg.label}
     </span>
   )
@@ -137,13 +137,13 @@ function TimelineTab({ data }: { data: TimelineData }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {/* Quarter ruler */}
-      <div className="relative h-6 ml-40 mr-4 border-b border-gray-200">
+      <div className="relative h-6 ml-40 mr-4 border-b border-slate-200">
         {allQuarters.map(q => (
           <div
             key={q}
-            className="absolute text-xs text-gray-400 -translate-x-1/2"
+            className="absolute text-xs text-slate-400 -translate-x-1/2"
             style={{ left: `calc(5% + ${pct(q)}%)` }}
           >
             {q}
@@ -157,31 +157,31 @@ function TimelineTab({ data }: { data: TimelineData }) {
         const isOpen = expandedPhase === phase.phase
 
         return (
-          <div key={phase.phase} className={`rounded-lg border ${cfg.border} overflow-hidden`}>
+          <div key={phase.phase} className={`border ${cfg.border} overflow-hidden`}>
             {/* Phase header */}
             <div
-              className={`flex items-center gap-3 px-4 py-2 cursor-pointer select-none ${cfg.bg}`}
+              className={`flex items-center gap-3 px-3 py-2 cursor-pointer select-none ${cfg.bg}`}
               onClick={() => setExpandedPhase(isOpen ? null : phase.phase)}
             >
               <span className={`text-sm font-semibold ${cfg.color} w-36 shrink-0`}>
                 {cfg.label}
               </span>
               <StatusBadge status={phase.status} />
-              <span className="text-xs text-gray-400 ml-2">
+              <span className="text-xs text-slate-400 ml-2">
                 {phase.milestones.length} milestone{phase.milestones.length !== 1 ? 's' : ''}
               </span>
-              <div className="ml-auto text-gray-400">
+              <div className="ml-auto text-slate-400">
                 {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
               </div>
             </div>
 
             {/* Swimlane with milestone bars */}
-            <div className="relative bg-white px-4 py-3 min-h-[56px]">
+            <div className="relative bg-white px-3 py-2 min-h-[56px]">
               {/* Grid lines */}
               {allQuarters.map(q => (
                 <div
                   key={q}
-                  className="absolute top-0 bottom-0 border-l border-gray-100"
+                  className="absolute top-0 bottom-0 border-l border-slate-100"
                   style={{ left: `calc(160px + (100% - 176px) * ${(5 + pct(q)) / 100})` }}
                 />
               ))}
@@ -207,9 +207,9 @@ function TimelineTab({ data }: { data: TimelineData }) {
                         } ${m.fundingTrigger ? 'ring-2 ring-offset-1 ring-yellow-400' : ''}`}
                       />
                       {/* Tooltip */}
-                      <div className="absolute bottom-full mb-1 -translate-x-1/2 hidden group-hover:block z-10 bg-gray-900 text-white text-xs rounded px-2 py-1 whitespace-nowrap">
+                      <div className="absolute bottom-full mb-1 -translate-x-1/2 hidden group-hover:block z-10 bg-slate-900 text-white text-xs px-2 py-1 whitespace-nowrap">
                         <div className="font-medium">{m.name}</div>
-                        <div className="text-gray-300">{m.targetDate} · {m.owner}</div>
+                        <div className="text-slate-300">{m.targetDate} · {m.owner}</div>
                         {m.fundingTrigger && m.drawdownAmount && (
                           <div className="text-yellow-300">Drawdown: {fmtEur(m.drawdownAmount)}</div>
                         )}
@@ -225,23 +225,23 @@ function TimelineTab({ data }: { data: TimelineData }) {
 
             {/* Expanded detail list */}
             {isOpen && (
-              <div className={`border-t ${cfg.border} divide-y divide-gray-100`}>
+              <div className={`border-t ${cfg.border} divide-y divide-slate-100`}>
                 {phase.milestones.map(m => (
-                  <div key={m.name} className="flex items-center gap-3 px-4 py-2 bg-white text-sm">
+                  <div key={m.name} className="flex items-center gap-3 px-3 py-2 bg-white text-sm">
                     <StatusBadge status={m.status} />
-                    <span className="font-medium text-gray-800 flex-1">{m.name}</span>
-                    <span className="text-xs text-gray-500 flex items-center gap-1">
+                    <span className="font-medium text-slate-800 flex-1">{m.name}</span>
+                    <span className="text-xs text-slate-500 flex items-center gap-1">
                       <Calendar size={11} /> {m.targetDate}
                     </span>
-                    <span className="text-xs text-gray-500 flex items-center gap-1 w-36">
+                    <span className="text-xs text-slate-500 flex items-center gap-1 w-36">
                       <User size={11} /> {m.owner}
                     </span>
                     {m.fundingTrigger && m.drawdownAmount ? (
-                      <span className="text-xs text-yellow-700 bg-yellow-50 border border-yellow-200 px-2 py-0.5 rounded flex items-center gap-1">
+                      <span className="text-xs text-yellow-700 bg-yellow-50 border border-yellow-200 px-2 py-0.5 flex items-center gap-1">
                         <Euro size={10} /> {fmtEur(m.drawdownAmount)}
                       </span>
                     ) : (
-                      <span className="text-xs text-gray-300 w-16 text-right">—</span>
+                      <span className="text-xs text-slate-300 w-16 text-right">—</span>
                     )}
                   </div>
                 ))}
@@ -251,7 +251,7 @@ function TimelineTab({ data }: { data: TimelineData }) {
         )
       })}
 
-      <div className="flex items-center gap-4 text-xs text-gray-400 pt-2">
+      <div className="flex items-center gap-3 text-xs text-slate-400 pt-2">
         <span className="flex items-center gap-1">
           <span className="w-3 h-3 rotate-45 inline-block bg-green-500" /> Completed
         </span>
@@ -259,7 +259,7 @@ function TimelineTab({ data }: { data: TimelineData }) {
           <span className="w-3 h-3 rotate-45 inline-block bg-blue-500" /> In Progress
         </span>
         <span className="flex items-center gap-1">
-          <span className="w-3 h-3 rotate-45 inline-block bg-gray-300" /> Planned
+          <span className="w-3 h-3 rotate-45 inline-block bg-slate-300" /> Planned
         </span>
         <span className="flex items-center gap-1">
           <span className="w-3 h-3 rotate-45 inline-block bg-green-500 ring-2 ring-yellow-400" /> Funding Trigger
@@ -286,7 +286,7 @@ function DrawdownTab({ data }: { data: TimelineData }) {
 
   if (drawdownMilestones.length === 0) {
     return (
-      <div className="text-center py-16 text-gray-400">
+      <div className="text-center py-16 text-slate-400">
         No drawdown triggers defined for this project yet.
       </div>
     )
@@ -356,10 +356,10 @@ function DrawdownTab({ data }: { data: TimelineData }) {
   const yTicks = [0, 0.25, 0.5, 0.75, 1.0]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2">
       {/* S-curve SVG */}
-      <div className="bg-white border border-gray-200 rounded-lg p-4">
-        <div className="text-sm font-semibold text-gray-700 mb-3">Cumulative Drawdown S-Curve</div>
+      <div className="bg-white border border-slate-200 px-3 py-2">
+        <div className="text-sm font-semibold text-slate-700 mb-3">Cumulative Drawdown S-Curve</div>
         <svg width={SVG_W} height={SVG_H} className="w-full" viewBox={`0 0 ${SVG_W} ${SVG_H}`}>
           {/* Grid */}
           {yTicks.map(t => {
@@ -417,32 +417,32 @@ function DrawdownTab({ data }: { data: TimelineData }) {
       </div>
 
       {/* Per-milestone bar chart */}
-      <div className="bg-white border border-gray-200 rounded-lg p-4">
-        <div className="text-sm font-semibold text-gray-700 mb-3">Per-Milestone Drawdown Amounts</div>
+      <div className="bg-white border border-slate-200 px-3 py-2">
+        <div className="text-sm font-semibold text-slate-700 mb-3">Per-Milestone Drawdown Amounts</div>
         <div className="space-y-2">
           {drawdownMilestones.map(m => {
             const cfg = PHASE_CONFIG[m.phase] ?? PHASE_CONFIG['ADVISORY']
             const barPct = ((m.drawdownAmount ?? 0) / totalAsk) * 100
             return (
               <div key={m.name} className="flex items-center gap-3 text-sm">
-                <span className="w-48 shrink-0 text-gray-700 truncate">{m.name}</span>
-                <div className="flex-1 bg-gray-100 rounded h-5 overflow-hidden">
+                <span className="w-48 shrink-0 text-slate-700 truncate">{m.name}</span>
+                <div className="flex-1 bg-slate-100 h-5 overflow-hidden">
                   <div
-                    className={`h-full ${cfg.barBg} rounded`}
+                    className={`h-full ${cfg.barBg}`}
                     style={{ width: `${barPct}%` }}
                   />
                 </div>
-                <span className="w-16 text-right text-gray-600 font-medium shrink-0">
+                <span className="w-16 text-right text-slate-600 font-medium shrink-0">
                   {fmtEur(m.drawdownAmount ?? 0)}
                 </span>
-                <span className="w-16 text-right text-gray-400 shrink-0 text-xs">{m.targetDate}</span>
+                <span className="w-16 text-right text-slate-400 shrink-0 text-xs">{m.targetDate}</span>
               </div>
             )
           })}
           <div className="flex items-center gap-3 text-sm border-t pt-2 mt-2">
-            <span className="w-48 shrink-0 font-semibold text-gray-800">Total Ask</span>
+            <span className="w-48 shrink-0 font-semibold text-slate-800">Total Ask</span>
             <div className="flex-1" />
-            <span className="w-16 text-right font-bold text-gray-900">{fmtEur(totalAsk)}</span>
+            <span className="w-16 text-right font-bold text-slate-900">{fmtEur(totalAsk)}</span>
           </div>
         </div>
       </div>
@@ -492,34 +492,34 @@ function MilestonesTab({ data }: { data: TimelineData }) {
   }
 
   function SortIcon({ k }: { k: SortKey }) {
-    if (sortKey !== k) return <ChevronDown size={12} className="text-gray-300" />
-    return sortDir === 'asc' ? <ChevronUp size={12} className="text-gray-500" /> : <ChevronDown size={12} className="text-gray-500" />
+    if (sortKey !== k) return <ChevronDown size={12} className="text-slate-300" />
+    return sortDir === 'asc' ? <ChevronUp size={12} className="text-slate-500" /> : <ChevronDown size={12} className="text-slate-500" />
   }
 
   const phases = data.phases.map(p => p.phase)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {/* Filter */}
       <div className="flex items-center gap-3">
-        <label className="text-sm text-gray-500">Phase:</label>
+        <label className="text-sm text-slate-500">Phase:</label>
         <select
           value={phaseFilter}
           onChange={e => setPhaseFilter(e.target.value)}
-          className="text-sm border border-gray-200 rounded px-3 py-1.5 bg-white text-gray-700"
+          className="text-sm border border-slate-200 px-3 py-1.5 bg-white text-slate-700"
         >
           <option value="ALL">All Phases</option>
           {phases.map(p => (
             <option key={p} value={p}>{PHASE_CONFIG[p]?.label ?? p}</option>
           ))}
         </select>
-        <span className="text-xs text-gray-400">{sorted.length} milestone{sorted.length !== 1 ? 's' : ''}</span>
+        <span className="text-xs text-slate-400">{sorted.length} milestone{sorted.length !== 1 ? 's' : ''}</span>
       </div>
 
       {/* Table */}
-      <div className="border border-gray-200 rounded-lg overflow-hidden">
+      <div className="border border-slate-200 overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 border-b border-gray-200">
+          <thead className="bg-slate-50 border-b border-slate-200">
             <tr>
               {([
                 ['name', 'Milestone'],
@@ -531,7 +531,7 @@ function MilestonesTab({ data }: { data: TimelineData }) {
               ] as [SortKey, string][]).map(([key, label]) => (
                 <th
                   key={key}
-                  className="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 select-none"
+                  className="px-3 py-1.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider cursor-pointer hover:bg-slate-100 select-none"
                   onClick={() => toggleSort(key)}
                 >
                   <span className="flex items-center gap-1">
@@ -540,12 +540,12 @@ function MilestonesTab({ data }: { data: TimelineData }) {
                   </span>
                 </th>
               ))}
-              <th className="px-4 py-2.5 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <th className="px-3 py-1.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
                 Variance
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-slate-100">
             {sorted.map((m, i) => {
               const rowBg =
                 m.status === 'DELAYED' ? 'bg-amber-50' :
@@ -553,28 +553,28 @@ function MilestonesTab({ data }: { data: TimelineData }) {
                 i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'
               return (
                 <tr key={`${m.phase}-${m.name}`} className={rowBg}>
-                  <td className="px-4 py-2.5 font-medium text-gray-800">
+                  <td className="px-3 py-1.5 font-medium text-slate-800">
                     <div className="flex items-center gap-1.5">
                       {m.fundingTrigger && <Flag size={12} className="text-yellow-500 shrink-0" />}
                       {m.name}
                     </div>
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-3 py-1.5">
                     <PhaseBadge phase={m.phase} />
                   </td>
-                  <td className="px-4 py-2.5 text-gray-600">{m.targetDate}</td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-3 py-1.5 text-slate-600">{m.targetDate}</td>
+                  <td className="px-3 py-1.5">
                     <StatusBadge status={m.status} />
                   </td>
-                  <td className="px-4 py-2.5 text-gray-600">{m.owner}</td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-3 py-1.5 text-slate-600">{m.owner}</td>
+                  <td className="px-3 py-1.5">
                     {m.fundingTrigger && m.drawdownAmount ? (
                       <span className="text-yellow-700 font-medium">{fmtEur(m.drawdownAmount)}</span>
                     ) : (
-                      <span className="text-gray-300">—</span>
+                      <span className="text-slate-300">—</span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-3 py-1.5">
                     {m.status === 'DELAYED' ? (
                       <span className="text-amber-600 text-xs">+1Q est.</span>
                     ) : m.status === 'BLOCKED' ? (
@@ -582,7 +582,7 @@ function MilestonesTab({ data }: { data: TimelineData }) {
                     ) : m.status === 'COMPLETED' ? (
                       <span className="text-green-600 text-xs">On time</span>
                     ) : (
-                      <span className="text-gray-300 text-xs">—</span>
+                      <span className="text-slate-300 text-xs">—</span>
                     )}
                   </td>
                 </tr>
@@ -638,12 +638,12 @@ export function ProjectTimeline() {
   const safeTab: Tab = (activeTab === 'drawdown' && !financeEntitled) ? 'timeline' : activeTab
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="p-3 max-w-6xl mx-auto">
       {/* Page header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">Project Timeline <UnverifiedBadge verification={ds.verification} /></h1>
+      <div className="mb-3">
+        <h1 className="text-[15px] font-bold text-slate-900 flex items-center gap-2">Project Timeline <UnverifiedBadge verification={ds.verification} /></h1>
         {!ds.data && <DatasetNotice ds={ds} what="milestone plan" />}
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-sm text-slate-500 mt-1">
           {project?.name ?? selectedProjectId ?? 'Select a project'} — Milestone{financeEntitled ? ' & Drawdown' : ''} Schedule
         </p>
         {!financeEntitled && (
@@ -654,12 +654,12 @@ export function ProjectTimeline() {
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-1 border-b border-gray-200 mb-6">
+      <div className="flex gap-1 border-b border-slate-200 mb-3">
         {tabs.map(tab => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 text-sm font-medium rounded-t transition-colors ${
+            className={`px-3 py-2 text-sm font-medium transition-colors ${
               safeTab === tab.id
                 ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50/40'
                 : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'

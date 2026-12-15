@@ -51,14 +51,14 @@ export function UnlockChainPanel({ projectId, packages }: { projectId: string; p
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 p-4 text-sm text-[var(--text-muted)]">
+      <div className="flex items-center gap-2 px-3 py-2 text-sm text-[var(--text-muted)]">
         <Loader2 className="h-4 w-4 animate-spin" /> Loading capital eligibility…
       </div>
     );
   }
   if (isError) {
     return (
-      <div className="flex items-start gap-2 rounded border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+      <div className="flex items-start gap-2 border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <span>Could not load capital eligibility{error instanceof Error ? ` (${error.message})` : ""}.</span>
       </div>
@@ -79,7 +79,7 @@ export function UnlockChainPanel({ projectId, packages }: { projectId: string; p
   const unlinked = packages.filter((p) => !gateNum(p.gex_gate));
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <p className="text-[12px] text-[var(--text-secondary)]">
         Each capital decision needs a bankability gate satisfied first. A gate is satisfied when every item
         is verified at the maturity it requires — and that evidence is what your packages produce. GEX
@@ -88,7 +88,7 @@ export function UnlockChainPanel({ projectId, packages }: { projectId: string; p
 
       <div className="space-y-2">
         {tranches.map((c) => (
-          <div key={c.capital_type} className="rounded border border-[var(--border)] bg-[var(--surface)] p-3">
+          <div key={c.capital_type} className="border border-[var(--border)] bg-[var(--surface)] p-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 {(c.decision_eligible ?? c.is_unlocked) ? <Unlock className="h-4 w-4 text-emerald-500" /> : <Lock className="h-4 w-4 text-[var(--text-muted)]" />}
@@ -106,7 +106,7 @@ export function UnlockChainPanel({ projectId, packages }: { projectId: string; p
                   <span className="inline-flex items-center gap-1 text-[var(--text-muted)]">
                     <ArrowRight className="h-3 w-3" /> gated by
                   </span>
-                  <span className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-primary)]">
+                  <span className="bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-primary)]">
                     {g ? g.gate_name?.replace(/_/g, " ") || gid : gid} · {g ? `${g.completion_pct.toFixed(0)}%` : "—"}
                   </span>
                   <span className="text-[var(--text-muted)]">·</span>
@@ -117,7 +117,7 @@ export function UnlockChainPanel({ projectId, packages }: { projectId: string; p
                   ) : (
                     <span className="flex flex-wrap gap-1">
                       {feeders.map((p) => (
-                        <span key={p.package_id} className="rounded bg-[var(--brand)]/10 px-1.5 py-0.5 text-[11px] text-[var(--brand)]">
+                        <span key={p.package_id} className="bg-[var(--brand)]/10 px-1.5 py-0.5 text-[11px] text-[var(--brand)]">
                           {p.package_name} <span className="font-mono text-[10px] opacity-70">({p.workflow_state})</span>
                         </span>
                       ))}
@@ -131,7 +131,7 @@ export function UnlockChainPanel({ projectId, packages }: { projectId: string; p
       </div>
 
       {unlinked.length > 0 && (
-        <div className="rounded border border-dashed border-[var(--border)] p-3 text-[12px]">
+        <div className="border border-dashed border-[var(--border)] p-3 text-[12px]">
           <div className="font-medium text-[var(--text-primary)]">Not yet linked to a gate</div>
           <p className="mt-0.5 text-[var(--text-muted)]">
             These packages don't declare which gate they feed — open a package and set "Feeds gate" so its
@@ -139,7 +139,7 @@ export function UnlockChainPanel({ projectId, packages }: { projectId: string; p
           </p>
           <div className="mt-1 flex flex-wrap gap-1">
             {unlinked.map((p) => (
-              <span key={p.package_id} className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]">{p.package_name}</span>
+              <span key={p.package_id} className="bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]">{p.package_name}</span>
             ))}
           </div>
         </div>

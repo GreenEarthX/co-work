@@ -130,6 +130,11 @@ class ReturnsRequest(FiniteModel):
     # rate (the unlevered NPV and the IRR comparison use it; without it, the derived project hurdle).
     currency: Optional[str] = None
     discount_rate: Optional[float] = None
+    # GEX R7 (7 Dec 2026): the FCI the SAME plant costs at the top of its cost-index band, as the TEA
+    # engine measured it. Given, the result carries `index_band_case` -- the unlevered return at that
+    # capital, at this case's own rate, with every levered figure withheld and its reason stated. It
+    # changes no base figure. Not a factor and not a convention: a measured figure or nothing.
+    index_high_fci: Optional[float] = None
 
 
 class CovenantCheckRequest(FiniteModel):

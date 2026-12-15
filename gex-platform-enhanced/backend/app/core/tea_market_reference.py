@@ -95,7 +95,59 @@ def build(breakdown: dict, lcop: Optional[float], molecule: str, params: dict, d
 
 async def fetch(fuel_id: Optional[str], breakdown: Optional[dict], lcop: Optional[float],
                 entered: Optional[dict] = None) -> dict[str, Any]:
-    """Ask the PF engine for the molecule's parameters and deck; a failure is recorded, never zero."""
+    """The product's model price curve beside the run's required price, or why there is none.
+
+    RULE 1 (JML, 9 December 2026) ends the Gabillon curve here. Gabillon calibrates the CEPCI
+    forward curve and nothing else; a renewable fuel's curve is rule 2's, which names the
+    reduced LBW model. So this no longer asks the PF engine for a Gabillon deck.
+
+    It does not substitute an LBW curve either, and that is the honest answer rather than a gap:
+    LBW is a CALIBRATION model -- it fits a mean-reverting log growth to an observed annual
+    series -- and the platform records no price history for any fuel. There is no price series
+    table at all; the curve this used to draw came from `SEED_PARAMS`, a hardcoded table of
+    expert priors carrying `n_observations=0`, which is why every figure it produced already
+    said SEED and why its floor was the engine's own prior rather than a market observation.
+    Fitting LBW needs at least ten annual observations of the fuel's price. Nothing in the
+    record has one.
+
+    So the run reports that it has no market reference and says what would give it one. Nothing
+    that priced anything is lost: this figure was reported beside the LCOP and never entered it,
+    no NPV, IRR or published return reads it, and the circularity flag existed precisely because
+    the curve's floor could turn out to be this project's own cost.
+    """
+    return {
+        "model": None,
+        "applies": False,
+        "molecule": fuel_id,
+        "reason": _no_curve(fuel_id),
+        "n_observations": 0,
+        "entered_price": _entered(entered),
+        **(_by_products(breakdown) if breakdown else {}),
+    }
+
+
+def _no_curve(fuel_id: Optional[str]) -> str:
+    """Why this run carries no market reference, in the words the screen prints."""
+    from app.core import reference_catalog as rc
+    which = fuel_id or "this product"
+    return (rc.why_model_cannot_be_applied("GABILLON2F", "FUEL_CURVE", which)
+            + f" The model for a renewable fuel curve is "
+              f"{rc.model_for_subject('FUEL_CURVE')}, which is calibrated on an observed annual "
+              f"price series, and the platform records no price history for {which} -- the "
+              f"curve shown here until 9 December 2026 came from the engine's seeded priors "
+              f"(n_observations = 0), not from observations. Record a price series for "
+              f"{which} and this run gains a reference it can be checked against.")
+
+
+async def _fetch_gabillon_unreachable_by_rule_1(
+                fuel_id: Optional[str], breakdown: Optional[dict], lcop: Optional[float],
+                entered: Optional[dict] = None) -> dict[str, Any]:
+    """The body `fetch` had before rule 1 withdrew it. KEPT, not deleted, and unreachable.
+
+    Same reason the weighting workbench's body is kept: deleting it would make a change to the
+    one declaration silently drop a working implementation, and this one also documents exactly
+    which engine calls produced the figure, which a reader of an old TEA run will want.
+    """
     from fastapi import HTTPException
 
     from app.api.v1.routes_pricing_proxy import _call_pricing

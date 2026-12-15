@@ -42,10 +42,10 @@ export function InstrumentCatalog() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
+          <h1 className="text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>
             Instrument Catalog
           </h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
@@ -53,7 +53,7 @@ export function InstrumentCatalog() {
           </p>
         </div>
         {selectedIds.length > 0 && (
-          <button className="px-5 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-medium flex items-center gap-2 transition-colors">
+          <button className="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white font-medium flex items-center gap-2 transition-colors">
             <Layers className="w-4 h-4" />
             Build Package ({selectedIds.length} selected)
             <ArrowRight className="w-4 h-4" />
@@ -61,21 +61,21 @@ export function InstrumentCatalog() {
         )}
       </div>
 
-      <div className="border-l-4 border-teal-500 bg-teal-900/10 px-4 py-2 rounded-r-lg">
+      <div className="border-l-4 border-teal-500 bg-teal-900/10 px-3 py-2">
         <span className="text-xs font-bold uppercase tracking-wider text-teal-400">
           Structure Zone
         </span>
-        <span className="text-xs text-gray-500 ml-3">
+        <span className="text-xs text-slate-500 ml-3">
           Browse eligible instruments → Select → Build package
         </span>
       </div>
 
       {error ? (
-        <div role="alert" className="p-6 text-center text-sm text-[var(--text-secondary)]">{error}</div>
+        <div role="alert" className="p-3 text-center text-sm text-[var(--text-secondary)]">{error}</div>
       ) : loading ? (
-        <div className="text-center py-12 text-gray-500">Loading eligible instruments...</div>
+        <div className="text-center py-12 text-slate-500">Loading eligible instruments...</div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {instruments.map((inst: any) => {
             const isSelected = selectedIds.includes(inst.id);
             const typeClass = TYPE_COLORS[inst.type] || 'text-gray-400 bg-gray-900/30';
@@ -83,18 +83,18 @@ export function InstrumentCatalog() {
               <div
                 key={inst.id}
                 onClick={() => toggleSelect(inst.id)}
-                className={`shadow-card rounded-2xl p-5 cursor-pointer transition-all
+                className={`border border-[var(--border)] p-3 cursor-pointer 
                   ${isSelected ? 'ring-2 ring-teal-500 bg-teal-900/10' : 'hover:bg-gray-800/50'}`}
                 style={{ borderColor: 'var(--border)' }}
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
-                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${typeClass}`}>
+                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 ${typeClass}`}>
                         {inst.type}
                       </span>
                       {isSelected && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-600 text-white">
+                        <span className="text-[10px] font-bold px-2 py-0.5 bg-teal-600 text-white">
                           ✓ SELECTED
                         </span>
                       )}
@@ -102,22 +102,22 @@ export function InstrumentCatalog() {
                     <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
                       {inst.name}
                     </h3>
-                    <p className="text-xs text-gray-500 mt-1">{inst.provider}</p>
-                    <div className="mt-3 flex items-center gap-4 text-xs">
+                    <p className="text-xs text-slate-500 mt-1">{inst.provider}</p>
+                    <div className="mt-3 flex items-center gap-3 text-xs">
                       <div>
-                        <span className="text-gray-500 flex items-center gap-1">Rate reduction <InfoTooltip text={HELP.RATE_REDUCTION_BPS} /></span>
+                        <span className="text-slate-500 flex items-center gap-1">Rate reduction <InfoTooltip text={HELP.RATE_REDUCTION_BPS} /></span>
                         <p className="font-mono font-bold text-teal-400">
                           -{inst.rate_reduction_bps}bps
                         </p>
                       </div>
                       <div>
-                        <span className="text-gray-500">Cost</span>
+                        <span className="text-slate-500">Cost</span>
                         <p className="font-mono font-bold" style={{ color: 'var(--text-primary)' }}>
                           {inst.cost_bps}bps
                         </p>
                       </div>
                       <div>
-                        <span className="text-gray-500 flex items-center gap-1">Coverage <InfoTooltip text={HELP.INSTRUMENT_COVERAGE} /></span>
+                        <span className="text-slate-500 flex items-center gap-1">Coverage <InfoTooltip text={HELP.INSTRUMENT_COVERAGE} /></span>
                         <p className="font-mono font-bold" style={{ color: 'var(--text-primary)' }}>
                           {(inst.coverage * 100).toFixed(0)}%
                         </p>
@@ -125,7 +125,7 @@ export function InstrumentCatalog() {
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1">
                       {(inst.risks_addressed || []).map((r: string) => (
-                        <span key={r} className="text-[10px] px-1.5 py-0.5 rounded bg-gray-800 text-gray-400">
+                        <span key={r} className="text-[10px] px-1.5 py-0.5 bg-slate-800 text-slate-400">
                           {r}
                         </span>
                       ))}

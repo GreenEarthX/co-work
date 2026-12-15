@@ -8,7 +8,7 @@ import { judge, outcomeTone, policyLine, MESSAGES, useDecisionTests } from '@/li
 import { fmtMoney, fmtPct, type DebtMetrics, type Downside, type Provenance } from './returnsModel'
 import { formatTime } from './teaDisplay'
 
-const card = 'rounded border border-[var(--border)] bg-[var(--surface)]'
+const card = 'border border-[var(--border)] bg-[var(--surface)]'
 const title = 'mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]'
 const x = (n: number | null | undefined) => (n == null || !isFinite(n) ? '—' : `${n.toFixed(2)}x`)
 const bps = (n: number | null | undefined) => (n == null ? '—' : `${n >= 0 ? '+' : ''}${n.toFixed(0)} bps`)
@@ -18,23 +18,23 @@ export function DebtMetricsPanel({ dm }: { dm?: DebtMetrics }) {
   if (!dm) return null
   const outcome = judge(dm.dscr_min, tests?.DSCR_COVENANT)
   return (
-    <div className={`${card} p-4`}>
+    <div className={`${card} px-3 py-2`}>
       <div className={title}>Debt metrics, deterministic (PF engine)</div>
       {dm.note ? <div className="text-sm text-[var(--text-secondary)]">{dm.note}</div> : (
         <div className="grid gap-3 md:grid-cols-3 text-sm">
           <div>
             <div className="text-xs text-[var(--text-muted)]">DSCR minimum</div>
-            <div className={`font-mono text-lg ${outcomeTone(outcome)}`}>{x(dm.dscr_min)}</div>
+            <div className={`font-mono text-[13px] ${outcomeTone(outcome)}`}>{x(dm.dscr_min)}</div>
             <div className="text-xs text-[var(--text-secondary)]">Covenant test: {policyLine(tests?.DSCR_COVENANT)}</div>
             {outcome !== 'PASS' && outcome !== 'FAIL' && <div className="text-xs text-[var(--text-muted)]">{MESSAGES[outcome]}</div>}
           </div>
           <div>
             <div className="text-xs text-[var(--text-muted)]">DSCR average</div>
-            <div className="font-mono text-lg">{x(dm.dscr_avg)}</div>
+            <div className="font-mono text-[13px]">{x(dm.dscr_avg)}</div>
           </div>
           <div>
             <div className="text-xs text-[var(--text-muted)]">LLCR at COD</div>
-            <div className="font-mono text-lg">{x(dm.llcr)}</div>
+            <div className="font-mono text-[13px]">{x(dm.llcr)}</div>
             <div className="text-xs text-[var(--text-secondary)]">{dm.llcr_status ?? ''} · no decision test is wired to an LLCR floor</div>
           </div>
         </div>
@@ -46,7 +46,7 @@ export function DebtMetricsPanel({ dm }: { dm?: DebtMetrics }) {
 export function DownsideTable({ d, ccy }: { d?: Downside; ccy: string }) {
   if (!d) return null
   return (
-    <div className={`${card} p-4`}>
+    <div className={`${card} px-3 py-2`}>
       <div className={title}>Downside sensitivities</div>
       <div className="mb-2 text-xs text-[var(--text-secondary)]">{d.basis} Shock set: {d.shock_set_status}.</div>
       <div className="overflow-x-auto">
@@ -77,7 +77,7 @@ export function ProvenancePanel({ p }: { p?: Provenance }) {
   if (!p) return null
   const tea = p.tea_case as { status?: string; note?: string; claim_id?: string }
   return (
-    <div className={`${card} p-4 text-sm`}>
+    <div className={`${card} px-3 py-2 text-sm`}>
       <div className={title}>Calculation provenance</div>
       <dl className="grid grid-cols-[12rem_1fr] gap-x-3 gap-y-1">
         <dt className="text-[var(--text-muted)]">Model</dt>

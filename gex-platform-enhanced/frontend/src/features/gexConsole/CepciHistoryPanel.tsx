@@ -87,6 +87,17 @@ export function CepciHistoryPanel() {
                       .map((v: any) => `${v.year} file ${v.file} vs recorded ${v.recorded}`).join('; ')}</>}
                     {drift.kind_differs?.length > 0 && <>, level kind: {drift.kind_differs
                       .map((v: any) => `${v.year} file ${v.file} vs recorded ${v.recorded}`).join('; ')}</>}
+                    {/* Provenance, since 8 Dec 2026. A source difference is NOT a value
+                        difference and must not read as one: the level is the same and the
+                        claim about where it came from is not. It decides whether the level
+                        may be relied on, and under what licence. */}
+                    {drift.source_differs?.length > 0 && <>; the levels agree but their stated
+                      source does not, for {drift.source_differs.length} year
+                      {drift.source_differs.length === 1 ? '' : 's'}
+                      {' '}({drift.source_differs.slice(0, 4)
+                        .map((v: any) => v.year).join(', ')}
+                      {drift.source_differs.length > 4 ? ', …' : ''})
+                      {drift.source_note ? <> — {drift.source_note}</> : null}</>}
                     {drift.in_file_only?.length > 0 && <>, in the file only: {drift.in_file_only.join(', ')}</>}
                     {drift.recorded_only?.length > 0 && <>, recorded only: {drift.recorded_only.join(', ')}</>}
                     . Resolve it before approving anything that rests on either.

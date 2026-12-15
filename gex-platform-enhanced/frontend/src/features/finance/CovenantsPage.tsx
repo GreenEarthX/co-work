@@ -202,41 +202,41 @@ function CovenantCard({ covenant }: { covenant: Covenant }) {
   const StatusIcon = style.icon
 
   return (
-    <div className={`rounded-xl border p-4 ${style.bg}`}>
+    <div className={`border px-3 py-2 ${style.bg}`}>
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-2">
           <StatusIcon className={`w-5 h-5 ${style.text}`} />
-          <h3 className="font-bold text-gray-900 text-sm">{covenant.name}</h3>
+          <h3 className="font-bold text-slate-900 text-sm">{covenant.name}</h3>
         </div>
-        <span className={`text-xs px-2 py-0.5 rounded border font-semibold ${TYPE_STYLES[covenant.type]}`}>
+        <span className={`text-xs px-2 py-0.5 border font-semibold ${TYPE_STYLES[covenant.type]}`}>
           {covenant.type}
         </span>
       </div>
       <div className="grid grid-cols-2 gap-3 text-sm">
         <div>
-          <div className="text-xs text-gray-500 font-medium flex items-center gap-1">
+          <div className="text-xs text-slate-500 font-medium flex items-center gap-1">
             Metric
             {covenant.id === 'cov_dscr' && <InfoTooltip text={HELP.DSCR_COVENANT} />}
             {covenant.id === 'cov_dsra' && <InfoTooltip text={HELP.DSRA_COVENANT} />}
           </div>
-          <div className="text-gray-800">{covenant.metric}</div>
+          <div className="text-slate-800">{covenant.metric}</div>
         </div>
         <div>
-          <div className="text-xs text-gray-500 font-medium">Threshold</div>
-          <div className="text-gray-800">{covenant.threshold}</div>
+          <div className="text-xs text-slate-500 font-medium">Threshold</div>
+          <div className="text-slate-800">{covenant.threshold}</div>
         </div>
         <div>
-          <div className="text-xs text-gray-500 font-medium">Current</div>
+          <div className="text-xs text-slate-500 font-medium">Current</div>
           <div className={`font-semibold ${style.text}`}>{covenant.current_value}</div>
         </div>
         <div>
-          <div className="text-xs text-gray-500 font-medium">Frequency</div>
-          <div className="text-gray-600">{covenant.frequency}</div>
+          <div className="text-xs text-slate-500 font-medium">Frequency</div>
+          <div className="text-slate-600">{covenant.frequency}</div>
         </div>
       </div>
       {covenant.linked_gate && (
-        <div className="mt-2 pt-2 border-t border-gray-200/50">
-          <span className="text-xs text-gray-500">
+        <div className="mt-2 pt-2 border-t border-slate-200/50">
+          <span className="text-xs text-slate-500">
             Linked gate: <span className="font-mono">{covenant.linked_gate.split('_')[0]}</span>
           </span>
         </div>
@@ -247,7 +247,7 @@ function CovenantCard({ covenant }: { covenant: Covenant }) {
 
 function RegressionRuleCard({ rule }: { rule: RegressionRule }) {
   return (
-    <div className="p-3 rounded-lg bg-red-50 border border-red-200">
+    <div className="p-3 bg-red-50 border border-red-200">
       <div className="flex items-center gap-2 mb-1">
         <AlertTriangle className="w-4 h-4 text-red-500" />
         <span className="text-sm font-bold text-red-800">{rule.from_state.replace(/_/g, ' ')}</span>
@@ -312,35 +312,35 @@ export function CovenantsPage() {
 
   if (loading && !snapshot) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <RefreshCw className="w-8 h-8 animate-spin text-blue-500" />
-        <span className="ml-3 text-gray-600">Loading covenant status...</span>
+      <div className="mx-auto flex max-w-6xl items-center justify-center py-20">
+        <RefreshCw className="w-4 h-4 animate-spin text-slate-400" />
+        <span className="ml-3 text-slate-600">Loading covenant status...</span>
       </div>
     )
   }
 
   if (error && !snapshot) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-xl p-6">
+      <div className="bg-red-50 border border-red-200 p-3">
         <h3 className="font-bold text-red-800 mb-2">Error</h3>
         <p className="text-sm text-red-700">{error}</p>
-        <button onClick={loadData} className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg text-sm">Retry</button>
+        <button onClick={loadData} className="mt-3 px-3 py-2 bg-red-600 text-white text-sm">Retry</button>
       </div>
     )
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-black text-gray-900">Covenants & Compliance</h1>
-          <p className="text-sm text-gray-600 mt-1">
+          <h1 className="text-[15px] font-semibold text-slate-900">Covenants & Compliance</h1>
+          <p className="text-sm text-slate-600 mt-1">
             {TAB_DESCRIPTIONS.COVENANTS}
           </p>
         </div>
-        <button onClick={loadData} disabled={loading} className="p-2 hover:bg-gray-100 rounded-lg">
-          <RefreshCw className={`w-5 h-5 text-gray-600 ${loading ? 'animate-spin' : ''}`} />
+        <button onClick={loadData} disabled={loading} className="p-2 hover:bg-slate-100">
+          <RefreshCw className={`w-5 h-5 text-slate-600 ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
@@ -352,19 +352,19 @@ export function CovenantsPage() {
           { label: 'Breach', count: breaches, color: 'bg-red-50 border-red-200 text-red-700', icon: XCircle },
           { label: 'Pending', count: pending, color: 'bg-gray-50 border-gray-200 text-gray-500', icon: Shield },
         ].map(({ label, count, color, icon: Icon }) => (
-          <div key={label} className={`rounded-xl border p-4 ${color}`}>
+          <div key={label} className={`border px-3 py-2 ${color}`}>
             <div className="flex items-center gap-2 mb-1">
               <Icon className="w-5 h-5" />
               <span className="text-sm font-semibold">{label}</span>
             </div>
-            <div className="text-3xl font-black">{count}</div>
+            <div className="text-3xl font-semibold">{count}</div>
           </div>
         ))}
       </div>
 
       {/* Covenant Cards */}
       <div>
-        <h3 className="font-bold text-gray-900 mb-3">Covenant Status</h3>
+        <h3 className="font-bold text-slate-900 mb-3">Covenant Status</h3>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {covenants.map(cov => (
             <CovenantCard key={cov.id} covenant={cov} />
@@ -375,8 +375,8 @@ export function CovenantsPage() {
       {/* Regression Rules */}
       {regressionRules.length > 0 && (
         <div>
-          <h3 className="font-bold text-gray-900 mb-3">Active Regression Rules</h3>
-          <p className="text-sm text-gray-600 mb-3">
+          <h3 className="font-bold text-slate-900 mb-3">Active Regression Rules</h3>
+          <p className="text-sm text-slate-600 mb-3">
             These rules automatically trigger state regressions if evidence expires or is revoked.
           </p>
           <div className="space-y-2">

@@ -111,7 +111,15 @@ class PlantConfiguration:
     labour_cost_eur_year: float         # 65_000 per FTE
     insurance_pct_capex: float          # 0.005
     contingency_pct: float              # 0.10
-    target_market_price_eur_t: float    # 1_500 for SAF
+    # The molecule's market reference, EUR per tonne, or None when none is recorded.
+    #
+    # OPTIONAL SINCE 9 Dec 2026, and that is the whole point: it was required, so every caller
+    # had to supply something, and four of them supplied a literal (see
+    # `core/market_spot_reference`). The gap and the subsidy are derived from this number, so a
+    # default here is a subsidy figure nobody sourced. None means "not recorded": the gap and
+    # the subsidy come back None and the caller says so, rather than a number that cannot be
+    # told from a measured one.
+    target_market_price_eur_t: Optional[float] = None
     wacc_pct: float = 0.09              # 9% default WACC
     project_life_years: int = 20
     # Fraction of the year the plant actually runs, 0..1. A PROJECT fact, not an
@@ -193,10 +201,12 @@ class PlantBuildResult:
     total_annual_power_mwh: int
     total_annual_water_m3: int
     levelised_cost_eur_t: float
-    market_price_eur_t: float
-    competitive_gap_eur_t: float    # positive = subsidy needed
-    subsidy_needed_eur_t: float     # max(0, gap)
-    subsidy_needed_total_eur_yr: int
+    # All four are None together when no market reference is recorded -- never 0, which would
+    # read as "this plant needs no subsidy" when the truth is "nobody has priced the market".
+    market_price_eur_t: Optional[float]
+    competitive_gap_eur_t: Optional[float]    # positive = subsidy needed
+    subsidy_needed_eur_t: Optional[float]     # max(0, gap)
+    subsidy_needed_total_eur_yr: Optional[int]
 
     # ── Certification ──
     cert_readiness: dict            # {"RFNBO": 85, "RED_III": 92, ...}
@@ -430,9 +440,12 @@ class PlantBuilder:
 
         # ── Gap / Subsidy ──
         market_price = config.target_market_price_eur_t
-        gap = levelised_cost - market_price
-        subsidy_per_t = max(0.0, gap)
-        subsidy_total = int(subsidy_per_t * output)
+        if market_price is None:
+            gap = subsidy_per_t = subsidy_total = None       # withheld, not zero
+        else:
+            gap = levelised_cost - market_price
+            subsidy_per_t = max(0.0, gap)
+            subsidy_total = int(subsidy_per_t * output)
 
         # ── Certification ──
         cert_readiness, cert_blockers, cert_premiums = _compute_cert_readiness(
@@ -463,8 +476,8 @@ class PlantBuilder:
             total_annual_water_m3=int(round(total_annual_water_m3)),
             levelised_cost_eur_t=round(levelised_cost, 2),
             market_price_eur_t=market_price,
-            competitive_gap_eur_t=round(gap, 2),
-            subsidy_needed_eur_t=round(subsidy_per_t, 2),
+            competitive_gap_eur_t=None if gap is None else round(gap, 2),
+            subsidy_needed_eur_t=None if subsidy_per_t is None else round(subsidy_per_t, 2),
             subsidy_needed_total_eur_yr=subsidy_total,
             cert_readiness=cert_readiness,
             cert_blockers=cert_blockers,

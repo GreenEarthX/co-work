@@ -29,7 +29,7 @@ export function Panel({ title, note, children, testId }: { title: string; note?:
 
 export function NotComputed({ what, why }: { what: string; why?: string }) {
   return (
-    <div className="rounded border border-dashed border-slate-300 px-3 py-2 text-[12px] text-slate-600" data-testid="not-computed">
+    <div className="border border-dashed border-slate-300 px-3 py-2 text-[12px] text-slate-600" data-testid="not-computed">
       <span className="font-semibold">{what}: Not computed by this run.</span>{why ? ` ${why}` : ''}
     </div>
   )
@@ -110,7 +110,7 @@ export function SummaryTab({ r }: { r: TeaResults }) {
       </Panel>
       <Panel title="Open items" note="affect the figures above" testId="open-items">
         {r.open_items.length === 0 ? <p className="text-[12px] text-slate-600">None recorded.</p> : (
-          <ul className="space-y-1.5 rounded border-l-4 border-amber-600 bg-amber-50 px-4 py-3 text-[12px] text-slate-800">
+          <ul className="space-y-1.5 border-l-4 border-amber-600 bg-amber-50 px-3 py-2 text-[12px] text-slate-800">
             {r.open_items.map((o, i) => <li key={i}>{o.text}</li>)}
           </ul>)}
       </Panel>

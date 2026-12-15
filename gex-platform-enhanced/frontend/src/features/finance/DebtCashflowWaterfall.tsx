@@ -41,9 +41,9 @@ export function DebtCashflowWaterfall() {
   const v = q.data
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 pb-8">
+    <div className="mx-auto max-w-6xl space-y-2 pb-8">
       <header className="flex items-baseline justify-between border-b border-slate-400 pb-1">
-        <h1 className="text-lg font-semibold">Debt Cashflow &amp; Waterfall — {project?.name ?? 'select a project'}</h1>
+        <h1 className="text-[13px] font-semibold">Debt Cashflow &amp; Waterfall — {project?.name ?? 'select a project'}</h1>
         <Link className="text-xs underline" to="/capital-stack">Capital stack</Link>
       </header>
       {!selectedProjectId || selectedProjectId === 'all' ? <p className={foot}>Select one project.</p>

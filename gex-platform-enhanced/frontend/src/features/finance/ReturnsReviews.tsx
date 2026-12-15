@@ -26,7 +26,7 @@ interface VersionRef { version_id: string; case_name: string; version_number: nu
 const DECISION_LABEL = { CONDITIONS: 'Conditions', QUESTIONS: 'Questions', DECLINED: 'Declined' } as const
 const BASIS_STYLE: Record<string, string> = { CURRENT: 'bg-slate-100 text-slate-800',
   SUPERSEDED: 'bg-amber-100 text-amber-900', WITHDRAWN: 'bg-red-100 text-red-900', UNKNOWN: 'bg-slate-100 text-slate-600' }
-const button = 'rounded border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)] disabled:opacity-40'
+const button = 'border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)] disabled:opacity-40'
 
 export function ReturnsReviews({ projectId, versions, isReader }: { projectId: string; versions: VersionRef[]; isReader: boolean }) {
   const qc = useQueryClient()
@@ -54,7 +54,7 @@ export function ReturnsReviews({ projectId, versions, isReader }: { projectId: s
   }
 
   return (
-    <div data-testid="returns-reviews" className="rounded border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3 text-xs">
+    <div data-testid="returns-reviews" className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2 space-y-2 text-xs">
       <div className="text-sm font-semibold">Reviews of published versions</div>
       {q.data && <div className="text-[var(--text-muted)]">{q.data.meaning}</div>}
       {/* A response without a reviews list (an older server, a stub) shows nothing, never a blank screen. */}
@@ -66,7 +66,7 @@ export function ReturnsReviews({ projectId, versions, isReader }: { projectId: s
             <span className="font-semibold">{DECISION_LABEL[r.decision]}</span>
             <span>on v{r.version_number ?? '?'}</span>
             <span>by {personLabel(q.data!.people, r.reviewer_user_id)}, {formatTime(r.reviewed_at)}</span>
-            <span data-testid="review-basis" className={`rounded px-2 py-0.5 ${BASIS_STYLE[r.basis?.basis] ?? ''}`}>
+            <span data-testid="review-basis" className={`px-2 py-0.5 ${BASIS_STYLE[r.basis?.basis] ?? ''}`}>
               {r.basis?.basis === 'CURRENT' ? 'current version' : (r.basis?.basis ?? 'unknown').toLowerCase()}</span>
           </div>
           {r.basis?.basis !== 'CURRENT' && <div className="text-[var(--text-muted)]">{r.basis?.detail}</div>}
@@ -78,19 +78,19 @@ export function ReturnsReviews({ projectId, versions, isReader }: { projectId: s
           <div className="font-semibold">Record your review</div>
           <div className="flex flex-wrap gap-2">
             <label className="flex flex-col">Version
-              <select aria-label="Version" className="rounded border px-1 py-0.5" value={versionId} onChange={e => setVersionId(e.target.value)}>
+              <select aria-label="Version" className="border px-1 py-0.5" value={versionId} onChange={e => setVersionId(e.target.value)}>
                 {open.map(v => <option key={v.version_id} value={v.version_id}>{v.case_name} v{v.version_number}</option>)}
               </select></label>
             <label className="flex flex-col">Decision
-              <select aria-label="Decision" className="rounded border px-1 py-0.5" value={decision}
+              <select aria-label="Decision" className="border px-1 py-0.5" value={decision}
                 onChange={e => setDecision(e.target.value as Review['decision'])}>
                 {(Object.keys(DECISION_LABEL) as Review['decision'][]).map(d => <option key={d} value={d}>{DECISION_LABEL[d]}</option>)}
               </select></label>
           </div>
           <label className="flex flex-col">{decision === 'QUESTIONS' ? 'Questions' : 'Conditions'}, one per line
-            <textarea aria-label="Items" rows={3} className="rounded border px-1 py-0.5" value={items} onChange={e => setItems(e.target.value)} /></label>
+            <textarea aria-label="Items" rows={3} className="border px-1 py-0.5" value={items} onChange={e => setItems(e.target.value)} /></label>
           <label className="flex flex-col">Note{decision === 'DECLINED' ? ' (the reason, required)' : ''}
-            <input aria-label="Note" className="rounded border px-1 py-0.5" value={note} onChange={e => setNote(e.target.value)} /></label>
+            <input aria-label="Note" className="border px-1 py-0.5" value={note} onChange={e => setNote(e.target.value)} /></label>
           <button type="button" className={button} disabled={busy || !versionId} onClick={submit}>Record review</button>
           <div className="text-[var(--text-muted)]">A review records your position on this version only. It is not a credit approval or a financing commitment.</div>
         </div>)}

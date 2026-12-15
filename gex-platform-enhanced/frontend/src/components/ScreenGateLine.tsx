@@ -30,7 +30,7 @@ export function GateFeedLine({ gateIds, bankability }: {
   if (gateIds.length === 0) return null
   if (bankability.evaluated === false) {
     return (
-      <p data-testid="screen-gate-line" className="mb-4 font-mono text-[11px] text-amber-700">
+      <p data-testid="screen-gate-line" className="mx-auto mb-2 max-w-6xl px-2 text-[12px] text-amber-700">
         This screen feeds {gateIds.map(g => g.split('_')[0]).join(', ')} — not yet evaluated by the GEX engine.
       </p>
     )
@@ -40,7 +40,7 @@ export function GateFeedLine({ gateIds, bankability }: {
     .filter((g): g is NonNullable<typeof g> => !!g)
   if (gates.length === 0) return null
   return (
-    <div data-testid="screen-gate-line" className="mb-4 flex flex-wrap items-baseline gap-x-6 gap-y-1 text-xs">
+    <div data-testid="screen-gate-line" className="mx-auto mb-2 flex max-w-6xl flex-wrap items-baseline gap-x-6 gap-y-1 px-2 text-xs">
       {gates.map(g => {
         const d = DETERMINATION[g.determination ?? ''] ?? DETERMINATION.INCOMPLETE
         const reason = g.determination === 'BLOCKED' || g.determination === 'UNRESOLVED' ? g.blocked_reasons?.[0] : null

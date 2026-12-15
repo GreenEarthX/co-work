@@ -88,31 +88,31 @@ export function GapAnalysis() {
   const count = (s: string) => gaps.filter(g => g.severity === s).length;
 
   return (
-    <div className="p-6 space-y-5">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>Gap Analysis</h1>
+          <h1 className="text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>Gap Analysis</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
             Open requirements by gate, in the gate engine's words, and the decision tests a capital provider applies.
           </p>
         </div>
         <div className="flex items-center gap-2.5 text-sm font-semibold">
-          <span className="rounded-full border border-red-200 bg-white px-3 py-1.5 text-red-700">{count('BLOCKING')} Blocking</span>
-          <span className="rounded-full border border-amber-200 bg-white px-3 py-1.5 text-amber-700">{count('DEGRADING')} Required</span>
-          <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-slate-700">{count('NOT_JUDGED')} Not judged</span>
+          <span className="border border-red-200 bg-white px-3 py-1.5 text-red-700">{count('BLOCKING')} Blocking</span>
+          <span className="border border-amber-200 bg-white px-3 py-1.5 text-amber-700">{count('DEGRADING')} Required</span>
+          <span className="border border-slate-200 bg-white px-3 py-1.5 text-slate-700">{count('NOT_JUDGED')} Not judged</span>
         </div>
       </div>
 
       <ReadinessStamp readiness={data?.readiness} />
 
       {error ? (
-        <div role="alert" className="p-6 text-center text-sm text-[var(--text-secondary)]">{error}</div>
+        <div role="alert" className="p-3 text-center text-sm text-[var(--text-secondary)]">{error}</div>
       ) : loading ? (
         <div className="py-12 text-center text-[var(--text-muted)]">Analysing project gaps...</div>
       ) : (
         <>
           {(data?.gates || []).length > 0 && (
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
               <h2 className="text-sm font-bold text-[var(--text-primary)]">Gates still incomplete</h2>
               <ul className="mt-2 space-y-1 text-xs text-[var(--text-secondary)]">
                 {(data?.gates || []).map(g => (
@@ -124,21 +124,21 @@ export function GapAnalysis() {
               </ul>
             </div>
           )}
-          <div className="space-y-3">
+          <div className="space-y-2">
             {gaps.map(gap => {
               const style = SEVERITY_STYLES[gap.severity] || SEVERITY_STYLES.ADVISORY;
               return (
                 <div key={gap.gap_id}
-                     className={`rounded-xl border border-[var(--border)] border-l-4 bg-[var(--surface)] px-4 py-3.5 shadow-card ${style.border}`}>
+                     className={`border border-[var(--border)] border-l-4 bg-[var(--surface)] px-3 py-3.5 ${style.border}`}>
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px]">
                         <AlertTriangle className={`h-4 w-4 ${style.text}`} />
                         <span className={`font-bold uppercase ${style.text}`}>{gap.severity.replace('_', ' ')}</span>
-                        <span className="rounded-full border px-2 py-0.5">
+                        <span className="border px-2 py-0.5">
                           {gap.kind === 'DECISION_TEST' ? 'Decision test' : gap.kind === 'COMMITMENT' ? 'Commitment' : 'Requirement'}
                         </span>
-                        {gap.gate_name && <span className="rounded-full border px-2 py-0.5">{gap.gate_name}</span>}
+                        {gap.gate_name && <span className="border px-2 py-0.5">{gap.gate_name}</span>}
                       </div>
                       <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{gap.description}</p>
                       {gap.kind === 'DECISION_TEST' && gap.decision_test && <PolicyLine test={gap.decision_test} />}
@@ -153,7 +153,7 @@ export function GapAnalysis() {
                         </p>
                       )}
                     </div>
-                    <button className="ml-4 flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)]">
+                    <button className="ml-4 flex items-center gap-2 border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-hover)]">
                       <Search className="h-4 w-4" /> Find Instruments
                     </button>
                   </div>

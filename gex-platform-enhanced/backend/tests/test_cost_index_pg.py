@@ -174,3 +174,82 @@ def test_an_unknown_index_is_refused_not_invented(pg):
     with pytest.raises(ci.CostIndexError, match="register it in cost_index first"):
         ci.record(conn, {"index_code": "ZZ_NO_SUCH_INDEX", "period": "2025", "value": 1.0,
                          "source": "TEST"}, actor="TEST")
+
+
+# ── the provenance revision of 8 Dec 2026 ─────────────────────────────────────
+
+def test_a_revision_may_correct_only_the_source(pg):
+    """What `scripts/revise_cepci_provenance_20261208.py` relies on.
+
+    A provenance correction is a revision like any other: same value, same kind, new `source`.
+    The record is append-only, so this is the ONLY way the recorded attribution can be brought
+    into line with the load file -- the loader skips a period it already holds, and nothing
+    rewrites a row. `annual_series` must then report the new source, or the correction is
+    invisible to everything downstream (including the bridge, which sends `source` per year).
+    """
+    conn = pg
+    _register(conn)
+    first = conn.execute(
+        "INSERT INTO cost_index_observation (index_code, period, value, kind, source, "
+        "recorded_by) VALUES (?, '2024', 800.3, 'PUBLISHED', 'JML 2026-12-03', 'TEST') "
+        "RETURNING obs_id", (PROBE,)).fetchall()[0]["obs_id"]
+    ci.record(conn, {"index_code": PROBE, "period": "2024", "value": 800.3, "kind": "PUBLISHED",
+                     "source": "Towering Skills (republisher, not the publisher)",
+                     "revision_of": first}, actor="TEST")
+
+    live = ci.in_force(conn, PROBE)
+    assert set(live) == {"2024"}, "a revision must not add a period"
+    assert live["2024"]["source"].startswith("Towering Skills")
+    assert float(live["2024"]["value"]) == 800.3 and live["2024"]["kind"] == "PUBLISHED"
+    # The old row survives and says what replaced it.
+    old = next(r for r in ci.observations(conn, PROBE) if r["obs_id"] == first)
+    assert old["in_force"] is False and old["superseded_by"] == live["2024"]["obs_id"]
+    assert old["source"] == "JML 2026-12-03"
+    # And the series a deflator prices with carries the corrected attribution.
+    series = ci.annual_series(conn, PROBE)
+    assert [r["source"] for r in series] == [live["2024"]["source"]]
+
+
+def test_a_second_revision_wins_so_the_correction_is_idempotent_by_choice_not_by_luck(pg):
+    """Revisions CHAIN, and `in_force` follows the chain to its end.
+
+    That is why the provenance script skips a period whose in-force source is already the
+    file's: re-running it would otherwise stack a second, identical revision on top. Nothing
+    stops that at the database level -- the uniqueness constraint covers ORIGINALS only -- so
+    the idempotency has to be the script's, and this is the behaviour it is written against.
+    """
+    conn = pg
+    _register(conn)
+    a = _obs(conn, PROBE, "2024", value=800.3)
+    b = ci.record(conn, {"index_code": PROBE, "period": "2024", "value": 800.3,
+                         "kind": "PUBLISHED", "source": "second", "revision_of": a},
+                  actor="TEST")["obs_id"]
+    c = ci.record(conn, {"index_code": PROBE, "period": "2024", "value": 800.3,
+                         "kind": "PUBLISHED", "source": "third", "revision_of": b},
+                  actor="TEST")["obs_id"]
+    live = ci.in_force(conn, PROBE)
+    assert live["2024"]["obs_id"] == c and live["2024"]["source"] == "third"
+    rows = {r["obs_id"]: r for r in ci.observations(conn, PROBE)}
+    assert rows[a]["superseded_by"] == b and rows[b]["superseded_by"] == c
+    assert rows[c]["superseded_by"] is None
+    assert len(rows) == 3, "a revision must not erase what it supersedes"
+
+
+def test_the_runtime_still_cannot_update_a_recorded_observation(pg):
+    """The guarantee the revision route exists to respect.
+
+    A provenance correction must go through an INSERT, because `gex_app` holds SELECT and
+    INSERT on this table and nothing else. If an UPDATE ever becomes possible, the cheap fix
+    would be to rewrite `source` in place and the supersession chain would stop existing.
+    """
+    import os
+    from app.core.db_backend import fuelref_connection
+    _register(pg)
+    _obs(pg, PROBE, "2024")
+    grants = {r["privilege_type"] for r in pg.execute(
+        "SELECT privilege_type FROM information_schema.role_table_grants "
+        "WHERE grantee = 'gex_app' AND table_name = 'cost_index_observation'").fetchall()}
+    assert grants == {"SELECT", "INSERT"}, f"gex_app holds {sorted(grants)} on the record"
+    assert "UPDATE" not in grants and "DELETE" not in grants
+    assert os.environ.get("DATABASE_URL"), "export DATABASE_URL — see the Tests section"
+    fuelref_connection  # the shim this module is exercised through

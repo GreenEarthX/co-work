@@ -57,6 +57,7 @@ PUBLIC_ROUTES: dict[str, str] = {
     "/api/v1/auth/oidc-discovery": "public OIDC metadata",
     "/api/v1/onboarding/reference-data/molecules": "public reference data",
     "/api/v1/onboarding/reference-data/fuels": "public reference data",
+    "/api/v1/onboarding/reference-data/pathways": "public reference data",
     "/api/v1/onboarding/reference-data/certifications": "public reference data",
     "/api/v1/onboarding/step1/market-demand": "pre-signup prospect wizard — no account exists yet; rate-limit before GA",
     "/api/v1/onboarding/step2/bankability-check": "pre-signup prospect wizard — no account exists yet; rate-limit before GA",

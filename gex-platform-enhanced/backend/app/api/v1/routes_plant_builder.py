@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 from typing import Optional
 
+from app.core import market_spot_reference as msr
 from app.core.plant_builder import (
     get_plant_builder,
     PlantConfiguration,
@@ -45,7 +46,11 @@ class PlantConfigRequest(BaseModel):
     labour_cost_eur_year: float = Field(default=65_000, ge=10_000, le=500_000)
     insurance_pct_capex: float = Field(default=0.005, ge=0, le=0.05)
     contingency_pct: float = Field(default=0.10, ge=0, le=0.50)
-    target_market_price_eur_t: float = Field(default=5000.0, ge=0)
+    # No default. It was 5000.0, i.e. an API caller who stated no market price silently got
+    # 5_000 EUR/t and a subsidy figure derived from it. Unstated now means "not stated": the
+    # route reads the approved reference row for the molecule, and if there is none the gap and
+    # the subsidy are withheld (core/market_spot_reference).
+    target_market_price_eur_t: Optional[float] = Field(default=None, ge=0)
     wacc_pct: float = Field(default=0.09, ge=0.01, le=0.30)
     project_life_years: int = Field(default=20, ge=5, le=50)
     capacity_factor: float = Field(
@@ -72,6 +77,9 @@ class LevelisedCostRequest(BaseModel):
     wacc_pct: float = 0.09
     project_life_years: int = 20
     capacity_factor: float = None   # see PlantConfigRequest.capacity_factor
+    # Stated by the caller, else the approved reference row, else withheld. There is no
+    # default: this endpoint used to hold a dict of literals, one per molecule.
+    target_market_price_eur_t: Optional[float] = Field(default=None, ge=0)
 
 
 class CertDistanceRequest(BaseModel):
@@ -265,15 +273,14 @@ async def quick_levelised_cost(req: LevelisedCostRequest):
     """
     builder = get_plant_builder()
 
-    # Default market reference prices per molecule
-    default_market_prices = {
-        "H2": 5_000,        # €5/kg = €5,000/t
-        "NH3": 700,         # €700/t
-        "SAF": 1_500,       # €1,500/t
-        "E_METHANOL": 800,  # €800/t
-        "E_NG": 1_200,
-    }
-    market_price = default_market_prices.get(req.molecule, 1_000)
+    # The market reference: stated by the caller, else the APPROVED reference row for this
+    # molecule, else none at all. Until 9 Dec 2026 this was a dict of literals with a 1_000
+    # fallback, and the literals disagreed with the rows a person had approved -- H2 5_000
+    # against 5_500, e-methanol 800 against 1_200, e-NG 1_200 EUR/t against 120 EUR/MWh
+    # (1_668 EUR/t) -- so the subsidy this endpoint reported was derived from a number nobody
+    # had approved and which was wrong by up to a third.
+    mr = msr.stated_or_recorded(req.molecule, req.target_market_price_eur_t)
+    market_price = mr["eur_per_t"]            # None when nothing is recorded: never a default
 
     config = PlantConfiguration(
         project_id="quick-lcoe",
@@ -302,9 +309,16 @@ async def quick_levelised_cost(req: LevelisedCostRequest):
         "jurisdiction": req.location_jurisdiction,
         "levelised_cost_eur_t": result.levelised_cost_eur_t,
         "market_reference_eur_t": market_price,
+        # Where the figure came from, so a reader can tell an approved reference row from the
+        # caller's own assumption -- and, where there is none, why there is none.
+        "market_reference": mr,
         "competitive_gap_eur_t": result.competitive_gap_eur_t,
         "subsidy_needed_eur_t": result.subsidy_needed_eur_t,
         "subsidy_needed_total_eur_yr": result.subsidy_needed_total_eur_yr,
+        # A consumer must not read None as zero. Named, so a screen can say so in words.
+        "withheld": [] if mr["applies"] else
+                    ["competitive_gap_eur_t", "subsidy_needed_eur_t",
+                     "subsidy_needed_total_eur_yr"],
         "annual_output_tonnes": result.annual_output_tonnes,
         "total_capex_eur": result.total_capex_eur,
         "total_annual_opex_eur": result.total_annual_opex_eur,
@@ -345,7 +359,9 @@ async def certification_gap_analysis(req: CertDistanceRequest):
         labour_cost_eur_year=65_000,
         insurance_pct_capex=0.005,
         contingency_pct=0.10,
-        target_market_price_eur_t=1_000,
+        # None since 9 Dec 2026, which is what this comment always meant: the field is
+        # optional now, so this path can state no price instead of a number it ignores.
+        target_market_price_eur_t=None,
         # NOT an economic assumption. This endpoint reads only cert_readiness,
         # cert_premium_eur_t and cert_blockers below, all of which derive from
         # each item's cert_enables/cert_blocks and the jurisdiction — never from

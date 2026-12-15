@@ -58,7 +58,40 @@ def test_what_cannot_be_compared_is_refused_with_its_reason(bd, unit, word):
     assert "levelised_price" not in r
 
 
-def test_an_engine_failure_is_recorded_never_zero(monkeypatch):
+def test_the_engine_is_not_asked_for_a_fuel_curve_at_all(monkeypatch):
+    """Rewritten 9 Dec 2026. This test used to put the PF engine down and assert that the
+    failure reached the reason ("8001"). That premise is gone: Gabillon calibrates the CEPCI
+    forward curve and nothing else, so `fetch` no longer asks the engine for a fuel price.
+
+    What it checks now is stronger than the old assertion -- an engine that is DOWN cannot
+    change the answer, because it is never called. The reason names the rule and the action,
+    and no figure is invented either way, which is what "never zero" always meant.
+    """
+    from app.api.v1 import routes_pricing_proxy as rp
+
+    called = []
+
+    async def must_not_be_called(path, method="GET", json_data=None):
+        called.append(path)
+        raise AssertionError("the PF engine was asked for a fuel curve")
+
+    monkeypatch.setattr(rp, "_call_pricing", must_not_be_called)
+    r = asyncio.run(tmr.fetch("E_METHANOL", BD, 2.62))
+    assert called == [], f"the engine was asked: {called}"
+    assert r["applies"] is False
+    assert r["n_observations"] == 0
+    for field in ("levelised_price", "spot", "capex_floor"):
+        assert r.get(field) is None, f"{field} must not carry a figure"
+    # The reason must name the rule AND what would give you a reference, not just refuse.
+    assert "LBW" in r["reason"] and "records no price history" in r["reason"]
+    assert "Record a price series" in r["reason"]
+
+
+def test_the_withdrawn_gabillon_fetch_is_kept_and_still_asks_the_engine(monkeypatch):
+    """The body is KEPT, not deleted (as the registry's real-terms checks were on 8 Dec):
+    deleting it would make widening one constant silently drop a working implementation. So it
+    must still be exercised -- including that an engine failure there is recorded, never zeroed.
+    """
     from fastapi import HTTPException
     from app.api.v1 import routes_pricing_proxy as rp
 
@@ -66,7 +99,7 @@ def test_an_engine_failure_is_recorded_never_zero(monkeypatch):
         raise HTTPException(503, "Pricing engine unavailable (port 8001)")
 
     monkeypatch.setattr(rp, "_call_pricing", down)
-    r = asyncio.run(tmr.fetch("E_METHANOL", BD, 2.62))
+    r = asyncio.run(tmr._fetch_gabillon_unreachable_by_rule_1("E_METHANOL", BD, 2.62))
     assert r["applies"] is False and "8001" in r["reason"]
 
 

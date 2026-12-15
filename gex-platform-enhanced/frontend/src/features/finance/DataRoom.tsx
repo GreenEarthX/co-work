@@ -65,9 +65,9 @@ export function DataRoom() {
   }
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-6 py-4 shadow-card">
-        <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2 animate-fade-in">
+      <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+        <h1 className="font-display text-[15px] font-bold text-[var(--text-primary)] flex items-center gap-2">
           <FolderOpen className="w-6 h-6 text-[var(--brand)]" /> Data Room
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -76,25 +76,25 @@ export function DataRoom() {
       </div>
 
       {error && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{error}</p>
+        <p className="border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{error}</p>
       )}
       {!error && docs === null && <p className="text-sm text-[var(--text-muted)]">Loading…</p>}
       {!error && docs !== null && docs.length === 0 && (
-        <p className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text-muted)]">
+        <p className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-muted)]">
           No document is on file for this project yet. Upload one against an evidence item on{' '}
           <a className="font-medium text-[var(--brand)] underline" href="/stage-gates">Gates &amp; Evidence</a>.
         </p>
       )}
 
       {byItem.map(([key, items]) => (
-        <div key={key} className={`rounded-2xl border bg-[var(--surface)] shadow-card ${
+        <div key={key} className={`border bg-[var(--surface)] ${
           key === focus ? 'border-[var(--brand)]' : 'border-[var(--border)]'}`}>
-          <div className="border-b border-[var(--border)] px-5 py-3 text-sm font-bold text-[var(--text-primary)]">
+          <div className="border-b border-[var(--border)] px-3 py-2 text-sm font-bold text-[var(--text-primary)]">
             {key.replace(/_/g, ' ')}
           </div>
           <div className="divide-y divide-[var(--border)]">
             {items.map(d => (
-              <div key={d.sha256 + d.uploaded_at} className="flex items-center gap-3 px-5 py-3">
+              <div key={d.sha256 + d.uploaded_at} className="flex items-center gap-3 px-3 py-2">
                 <FileText className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-[var(--text-primary)] truncate">{d.filename}</p>
@@ -104,7 +104,7 @@ export function DataRoom() {
                   </p>
                 </div>
                 <button onClick={() => download(d)}
-                  className="flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">
+                  className="flex items-center gap-1 border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">
                   <Download className="w-3 h-3" /> Download
                 </button>
               </div>

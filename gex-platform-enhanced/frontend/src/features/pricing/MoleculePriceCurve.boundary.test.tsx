@@ -1,3 +1,12 @@
+// RULE 1 (JML, 9 December 2026): this card is WITHDRAWN -- Gabillon calibrates the CEPCI
+// forward curve and nothing else, so a molecule's term structure is not its subject.
+//
+// These tests now exercise the KEPT body, `MoleculePriceCurve.unreachableByRule1`, not the
+// exported wrapper. That is the point of keeping it: "withdrawn but kept" is a claim about a
+// working implementation, and an implementation nothing tests is not one. The regressions
+// below (the shape mismatch that blanked the route, and F6's refusal to invent a curve) stay
+// enforced, so widening the rule cannot hand back a card that has silently rotted.
+
 // The per-card error boundary, pinned.
 //
 // Before it existed, one TypeError in any of the eight cards on /pricing-curves
@@ -20,6 +29,9 @@ vi.mock('recharts', async (importOriginal) => {
 })
 
 import { MoleculePriceCurve } from './MoleculePriceCurve'
+
+// The withdrawn-but-kept implementation these tests cover.
+const Card = MoleculePriceCurve.unreachableByRule1
 
 const SANE_ENGINE_CURVE = {
   molecule: 'SAF',
@@ -44,7 +56,7 @@ describe('MoleculePriceCurve error boundary', () => {
   it('contains a render failure to its own card and leaves the page standing', async () => {
     render(
       <div>
-        <MoleculePriceCurve molecule="SAF" />
+        <Card molecule="SAF" />
         <p>SIBLING_STILL_HERE</p>
       </div>,
     )

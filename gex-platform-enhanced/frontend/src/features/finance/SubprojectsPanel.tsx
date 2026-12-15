@@ -33,7 +33,7 @@ interface Consolidated { segments: Segment[]; years: YearRow[]; checks: { check:
   currency?: string
   internal_amount_eur_per_year: number | null }
 
-const button = 'rounded border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)] disabled:opacity-40'
+const button = 'border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)] disabled:opacity-40'
 // D1: the consolidated view states its currency; a transfer price is read in the project's evaluation currency.
 const mm = (n: number | null | undefined, ccy: string) => millions(n, ccy, 2)
 const pct = (n: number | null | undefined) => n == null ? 'not defined' : `${(n * 100).toFixed(1)}%`
@@ -93,7 +93,7 @@ export function SubprojectsPanel({ projectId, readsFinancialPlans }: { projectId
   }
 
   return (
-    <div data-testid="subprojects" className="rounded border border-[var(--border)] p-3 text-xs space-y-2">
+    <div data-testid="subprojects" className="border border-[var(--border)] p-3 text-xs space-y-2">
       <div className="font-semibold">Management subprojects</div>
       <div className="text-[var(--text-muted)]">{d.meaning}</div>
       {d.parent && <div>This project is a management subproject of <span className="font-semibold">{d.parent.parent_project_name ?? d.parent.parent_project_id}</span>.</div>}
@@ -110,11 +110,11 @@ export function SubprojectsPanel({ projectId, readsFinancialPlans }: { projectId
           ) : <div>No internal transfer recorded.</div>}
           {d.can_record_transfer && (
             <div className="flex flex-wrap items-end gap-2">
-              <label className="flex flex-col">Hydrogen (t/yr)<input aria-label="Hydrogen t/yr" className="rounded border px-1 py-0.5"
+              <label className="flex flex-col">Hydrogen (t/yr)<input aria-label="Hydrogen t/yr" className="border px-1 py-0.5"
                 value={h2.quantity} onChange={e => setH2({ ...h2, quantity: e.target.value })} /></label>
-              <label className="flex flex-col">Transfer price ({ccy}/t, optional)<input aria-label="Transfer price" className="rounded border px-1 py-0.5"
+              <label className="flex flex-col">Transfer price ({ccy}/t, optional)<input aria-label="Transfer price" className="border px-1 py-0.5"
                 value={h2.price} onChange={e => setH2({ ...h2, price: e.target.value })} /></label>
-              <label className="flex flex-col">Basis<input aria-label="Basis" className="rounded border px-1 py-0.5"
+              <label className="flex flex-col">Basis<input aria-label="Basis" className="border px-1 py-0.5"
                 value={h2.basis} onChange={e => setH2({ ...h2, basis: e.target.value })} /></label>
               <button type="button" className={button} disabled={busy || !h2.quantity || !h2.basis}
                 onClick={() => act(() => call(`/api/v1/calculation-chain/${P}/subprojects/${encodeURIComponent(s.subproject_id)}/transfers`,
@@ -126,7 +126,7 @@ export function SubprojectsPanel({ projectId, readsFinancialPlans }: { projectId
       {d.can_link && (
         <div className="flex flex-wrap items-end gap-2 border-t border-[var(--border)] pt-2">
           <label className="flex flex-col">Your project to link as a subproject (id)
-            <input aria-label="Subproject id" className="rounded border px-1 py-0.5" value={subId} onChange={e => setSubId(e.target.value)} /></label>
+            <input aria-label="Subproject id" className="border px-1 py-0.5" value={subId} onChange={e => setSubId(e.target.value)} /></label>
           <button type="button" className={button} disabled={busy || !subId.trim()}
             onClick={() => act(() => call(`/api/v1/calculation-chain/${P}/subprojects`, { method: 'POST',
               body: JSON.stringify({ subproject_id: subId.trim() }) }), 'Subproject linked.')}>Link subproject</button>

@@ -68,7 +68,7 @@ const CAPITAL_LABEL: Record<string, string> = {
 const CAPITAL_NEEDS_FUNDER = new Set(["COMMITTED", "DRAWABLE", "DRAWN"]);
 
 const inputClass =
-  "w-full rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-[7px] text-sm text-[var(--text-primary)] focus:border-[var(--brand)] focus:outline-none";
+  "w-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-[7px] text-sm text-[var(--text-primary)] focus:border-[var(--brand)] focus:outline-none";
 
 const fmtEur = (n?: number | null) =>
   n == null ? "—" : n >= 1_000_000 ? `€${(n / 1_000_000).toFixed(2)}M` : `€${(n / 1_000).toFixed(0)}k`;
@@ -182,20 +182,20 @@ export function PackageDetailDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-[var(--border)] bg-[var(--surface)] shadow-xl">
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] p-4">
+      <div className="relative flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-[var(--border)] bg-[var(--surface)]">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-3 py-2">
           <div>
             <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
               {pkg.package_type} · {pkg.phase_required} · v{pkg.version}
             </div>
-            <h2 className="font-display text-base font-bold text-[var(--text-primary)]">{pkg.package_name}</h2>
+            <h2 className="font-display text-[13px] font-bold text-[var(--text-primary)]">{pkg.package_name}</h2>
           </div>
-          <button type="button" onClick={onClose} className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--surface-hover)]">
+          <button type="button" onClick={onClose} className="p-1 text-[var(--text-muted)] hover:bg-[var(--surface-hover)]">
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="space-y-5 p-4">
+        <div className="space-y-2 px-3 py-2">
           {/* ── Cost basis ── */}
           <section>
             <div className="mb-2 flex items-center justify-between">
@@ -232,10 +232,10 @@ export function PackageDetailDrawer({
                 </Labeled>
                 {costErr && <ErrorLine msg={costErr} />}
                 <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => setEditing(false)} className="rounded border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">Cancel</button>
+                  <button type="button" onClick={() => setEditing(false)} className="border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">Cancel</button>
                   <button type="button" disabled={saveCost.isPending || !(Number(p50) > 0)}
                     onClick={() => { setCostErr(null); saveCost.mutate({ changed_by: changedBy, cost_amount: Number(p50), cost_p10: p10 ? Number(p10) : undefined, cost_p90: p90 ? Number(p90) : undefined, estimate_class: estClass }); }}
-                    className="inline-flex items-center gap-1 rounded bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
+                    className="inline-flex items-center gap-1 bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
                     {saveCost.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />} Save cost basis
                   </button>
                 </div>
@@ -270,7 +270,7 @@ export function PackageDetailDrawer({
             ) : (
               <ol className="space-y-1">
                 {evidence.map((d, i) => (
-                  <li key={i} className="flex items-start gap-2 rounded bg-[var(--surface-muted)] px-2 py-1.5 text-[12px]">
+                  <li key={i} className="flex items-start gap-2 bg-[var(--surface-muted)] px-2 py-1.5 text-[12px]">
                     <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                     <div className="min-w-0">
                       <div className="truncate font-medium text-[var(--text-primary)]">{d.title || d.filename}</div>
@@ -284,11 +284,11 @@ export function PackageDetailDrawer({
             )}
             {canWrite && <div className="mt-2 space-y-2">
               <input className={inputClass} placeholder="Document title (e.g. Owner's Engineer SoW)" value={evTitle} onChange={(e) => setEvTitle(e.target.value)} />
-              <input ref={fileRef} type="file" className="block w-full text-[12px] text-[var(--text-secondary)] file:mr-2 file:rounded file:border-0 file:bg-[var(--surface-muted)] file:px-2 file:py-1 file:text-[12px] file:text-[var(--text-primary)]" />
+              <input ref={fileRef} type="file" className="block w-full text-[12px] text-[var(--text-secondary)] file:mr-2 file:border-0 file:bg-[var(--surface-muted)] file:px-2 file:py-1 file:text-[12px] file:text-[var(--text-primary)]" />
               {evErr && <ErrorLine msg={evErr} />}
               <button type="button" disabled={uploadEvidence.isPending}
                 onClick={() => { setEvErr(null); const f = fileRef.current?.files?.[0]; if (!f) { setEvErr("Choose a file to attach."); return; } uploadEvidence.mutate({ file: f, title: evTitle.trim() }); }}
-                className="inline-flex items-center gap-1.5 rounded bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
+                className="inline-flex items-center gap-1.5 bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
                 {uploadEvidence.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />} Attach document
               </button>
             </div>}
@@ -330,10 +330,10 @@ export function PackageDetailDrawer({
                 </Labeled>
                 {linksErr && <ErrorLine msg={linksErr} />}
                 <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => setEditLinks(false)} className="rounded border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">Cancel</button>
+                  <button type="button" onClick={() => setEditLinks(false)} className="border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">Cancel</button>
                   <button type="button" disabled={saveLinks.isPending}
                     onClick={() => { setLinksErr(null); saveLinks.mutate({ changed_by: changedBy, gex_gate: gexGate || undefined, downstream_effect: splitList(downstream), unlock_condition: splitList(unlockCond) }); }}
-                    className="inline-flex items-center gap-1 rounded bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
+                    className="inline-flex items-center gap-1 bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
                     {saveLinks.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />} Save links
                   </button>
                 </div>
@@ -349,11 +349,11 @@ export function PackageDetailDrawer({
                 const done = i < idx, current = i === idx;
                 return (
                   <li key={s} className="flex items-center gap-2 text-[12px]">
-                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] ${done ? "bg-[var(--brand)] text-white" : current ? "ring-2 ring-[var(--brand)] text-[var(--brand)]" : "bg-[var(--surface-muted)] text-[var(--text-muted)]"}`}>
+                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center text-[9px] ${done ? "bg-[var(--brand)] text-white" : current ? "ring-2 ring-[var(--brand)] text-[var(--brand)]" : "bg-[var(--surface-muted)] text-[var(--text-muted)]"}`}>
                       {done ? <Check className="h-2.5 w-2.5" /> : i + 1}
                     </span>
                     <span className={`font-mono ${current ? "font-bold text-[var(--text-primary)]" : done ? "text-[var(--text-secondary)]" : "text-[var(--text-muted)]"}`}>{s}</span>
-                    {current && <span className="ml-1 rounded bg-[var(--brand)]/10 px-1.5 text-[10px] text-[var(--brand)]">current</span>}
+                    {current && <span className="ml-1 bg-[var(--brand)]/10 px-1.5 text-[10px] text-[var(--brand)]">current</span>}
                   </li>
                 );
               })}
@@ -361,21 +361,21 @@ export function PackageDetailDrawer({
 
             {canWrite && nextState && !advancing && (
               <button type="button" onClick={() => { setAdvancing(true); setAdvErr(null); }}
-                className="mt-3 inline-flex items-center gap-1.5 rounded bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
+                className="mt-3 inline-flex items-center gap-1.5 bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
                 <ArrowRight className="h-3.5 w-3.5" /> Advance to {nextState}
               </button>
             )}
             {nextState && advancing && (
-              <div className="mt-3 space-y-2 rounded border border-[var(--border)] p-3">
+              <div className="mt-3 space-y-2 border border-[var(--border)] p-3">
                 <div className="text-xs font-semibold text-[var(--text-primary)]">Advance {pkg.workflow_state} → {nextState}</div>
                 <textarea className={`${inputClass} min-h-[64px]`} placeholder="Justification (≥10 chars) — what was done to reduce this uncertainty?"
                   value={justification} onChange={(e) => setJustification(e.target.value)} />
                 {advErr && <ErrorLine msg={advErr} />}
                 <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => { setAdvancing(false); setAdvErr(null); }} className="rounded border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">Cancel</button>
+                  <button type="button" onClick={() => { setAdvancing(false); setAdvErr(null); }} className="border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">Cancel</button>
                   <button type="button" disabled={advance.isPending || justification.trim().length < 10}
                     onClick={() => { setAdvErr(null); advance.mutate({ new_state: nextState, changed_by: changedBy, actor_type: actorType, justification: justification.trim() }); }}
-                    className="inline-flex items-center gap-1 rounded bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
+                    className="inline-flex items-center gap-1 bg-[var(--brand)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
                     {advance.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <ArrowRight className="h-3 w-3" />} Confirm
                   </button>
                 </div>
@@ -397,11 +397,11 @@ export function PackageDetailDrawer({
                 const done = i < capIdx, current = i === capIdx;
                 return (
                   <li key={s} className="flex items-center gap-2 text-[12px]">
-                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] ${done ? "bg-amber-500 text-white" : current ? "ring-2 ring-amber-500 text-amber-600" : "bg-[var(--surface-muted)] text-[var(--text-muted)]"}`}>
+                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center text-[9px] ${done ? "bg-amber-500 text-white" : current ? "ring-2 ring-amber-500 text-amber-600" : "bg-[var(--surface-muted)] text-[var(--text-muted)]"}`}>
                       {done ? <Check className="h-2.5 w-2.5" /> : i + 1}
                     </span>
                     <span className={`${current ? "font-bold text-[var(--text-primary)]" : done ? "text-[var(--text-secondary)]" : "text-[var(--text-muted)]"}`}>{CAPITAL_LABEL[s]}</span>
-                    {current && <span className="ml-1 rounded bg-amber-500/10 px-1.5 text-[10px] text-amber-600">current</span>}
+                    {current && <span className="ml-1 bg-amber-500/10 px-1.5 text-[10px] text-amber-600">current</span>}
                     {CAPITAL_NEEDS_FUNDER.has(s) && !done && (
                       <span className="ml-1 text-[10px] text-[var(--text-muted)]">· funder action</span>
                     )}
@@ -412,7 +412,7 @@ export function PackageDetailDrawer({
 
             {canWrite && nextCapital && !capAdvancing && (
               <button type="button" onClick={() => { setCapAdvancing(true); setCapErr(null); }}
-                className="mt-3 inline-flex items-center gap-1.5 rounded bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
+                className="mt-3 inline-flex items-center gap-1.5 bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
                 <ArrowRight className="h-3.5 w-3.5" /> Advance to {CAPITAL_LABEL[nextCapital]}
               </button>
             )}
@@ -424,16 +424,16 @@ export function PackageDetailDrawer({
               </p>
             )}
             {nextCapital && capAdvancing && (
-              <div className="mt-3 space-y-2 rounded border border-[var(--border)] p-3">
+              <div className="mt-3 space-y-2 border border-[var(--border)] p-3">
                 <div className="text-xs font-semibold text-[var(--text-primary)]">Advance {CAPITAL_LABEL[pkg.capital_status]} → {CAPITAL_LABEL[nextCapital]}</div>
                 <textarea className={`${inputClass} min-h-[64px]`} placeholder="Justification (≥10 chars) — what changed in the capital engagement?"
                   value={capJust} onChange={(e) => setCapJust(e.target.value)} />
                 {capErr && <ErrorLine msg={capErr} />}
                 <div className="flex justify-end gap-2">
-                  <button type="button" onClick={() => { setCapAdvancing(false); setCapErr(null); }} className="rounded border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">Cancel</button>
+                  <button type="button" onClick={() => { setCapAdvancing(false); setCapErr(null); }} className="border border-[var(--border)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">Cancel</button>
                   <button type="button" disabled={advanceCapital.isPending || capJust.trim().length < 10}
                     onClick={() => { setCapErr(null); advanceCapital.mutate({ new_status: nextCapital, changed_by: changedBy, actor_type: actorType, justification: capJust.trim() }); }}
-                    className="inline-flex items-center gap-1 rounded bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
+                    className="inline-flex items-center gap-1 bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50">
                     {advanceCapital.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <ArrowRight className="h-3 w-3" />} Confirm
                   </button>
                 </div>
@@ -447,7 +447,7 @@ export function PackageDetailDrawer({
               <h3 className="mb-2 text-sm font-semibold text-[var(--text-primary)]">Audit trail</h3>
               <ol className="space-y-1">
                 {events.slice().reverse().map((e, i) => (
-                  <li key={i} className="rounded bg-[var(--surface-muted)] px-2 py-1 text-[11px]">
+                  <li key={i} className="bg-[var(--surface-muted)] px-2 py-1 text-[11px]">
                     <span className="font-mono text-[var(--text-primary)]">{e.event_type || "event"}</span>
                     {e.field_changed && <span className="text-[var(--text-secondary)]"> · {e.field_changed}: {clip(e.old_value)} → {clip(e.new_value)}</span>}
                     <div className="text-[var(--text-muted)]">{(e.changed_by || "")} · {(e.created_at || "").slice(0, 16).replace("T", " ")}</div>
@@ -464,7 +464,7 @@ export function PackageDetailDrawer({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded border border-[var(--border)] px-2 py-1.5">
+    <div className="border border-[var(--border)] px-2 py-1.5">
       <div className="font-mono text-[10px] uppercase text-[var(--text-muted)]">{label}</div>
       <div className="font-mono text-sm font-semibold text-[var(--text-primary)]">{value}</div>
     </div>
@@ -480,7 +480,7 @@ function Labeled({ label, children }: { label: string; children: React.ReactNode
 }
 function ErrorLine({ msg }: { msg: string }) {
   return (
-    <div className="flex items-start gap-1.5 rounded border border-rose-300 bg-rose-50 px-2 py-1.5 text-[12px] text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+    <div className="flex items-start gap-1.5 border border-rose-300 bg-rose-50 px-2 py-1.5 text-[12px] text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> <span>{msg}</span>
     </div>
   );

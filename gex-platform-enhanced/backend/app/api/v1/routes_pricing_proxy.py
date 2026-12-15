@@ -118,19 +118,77 @@ async def _emit_calibration_event(request: Request, project_id: str, result: dic
         return
 
 
-@router.get("/molecules")
+# ─────────────────────────────────────────────────────────────────────────────────────────
+# RULE 1 (JML, 9 December 2026): the Gabillon two-factor model calibrates the CEPCI forward
+# curve and NOTHING ELSE. A renewable fuel's price curve is LBW's subject (rule 2).
+#
+# The engine routes behind /molecules, /spot/{m}, /term-curve/{m} and both /decomposition
+# paths run on the engine's SEED_PARAMS -- six molecules of hardcoded expert priors, every one
+# with n_observations = 0 -- so each is a Gabillon curve fitted to a fuel. The ENGINE refuses
+# them too (pf_engine/api/routes_pricing.py). The platform refuses FIRST, for one reason: the
+# rule is the platform's, so the answer must not depend on the engine being up. With the engine
+# down, a proxied refusal would arrive as 503 "engine unavailable", which reads as "come back
+# later" -- the opposite of what is true.
+#
+# NOT refused here, and the distinction matters:
+#   . /curve/calibrate, /curve/pricing, /curve/forecast, /curve/{id}/memory and /offtake/* are
+#     a PROJECT-scoped curve, fitted to that project's own LCOF from its financial model and
+#     explicitly "not against a molecule market" (the engine's own words). That is a third
+#     subject: not the CEPCI forward, and not a fuel's market price curve. The two rules as
+#     given do not assign it, so it is left alone rather than retired on an assumption.
+#     OPEN FOR JML -- see docs/CLAUDE_HANDOFF.md item 126.
+PER_FUEL_REFUSAL_CODE = "GABILLON_NOT_THE_MODEL_FOR_A_FUEL"
+
+#: The proxy paths that serve a per-fuel Gabillon curve. Listed beside the rule, so the
+#: guardrail test checks the live router against this rather than against its own copy.
+PER_FUEL_PROXY_PATHS = (
+    "/molecules", "/spot/{molecule}", "/term-curve/{molecule}",
+    "/decomposition", "/decomposition/multi-tenor",
+)
+
+
+def _refuse_per_fuel_gabillon(molecule: str | None = None) -> None:
+    """Refuse a per-fuel Gabillon curve by name, without asking the engine."""
+    raise HTTPException(
+        status_code=409,
+        detail={
+            "code": PER_FUEL_REFUSAL_CODE,
+            "subject": molecule,
+            "reason": (
+                "the Gabillon two-factor model calibrates the CEPCI forward curve and nothing "
+                f"else, so it is not the model for {molecule or 'a renewable fuel'}'s price "
+                "curve. LBW is (rule 2, JML, 9 December 2026)."),
+            "why_no_lbw_curve": (
+                "No LBW curve is served in its place: LBW needs at least ten annual "
+                "observations and this platform records no price history for any fuel -- there "
+                "is no price-series table. The figures these routes returned came from the "
+                "engine's SEED_PARAMS, expert priors with n_observations = 0, and were never "
+                "market observations."),
+            "action": (
+                "Record a price series for the fuel. Until one exists, a fuel price is a "
+                "stated assumption or an approved reference value (see "
+                "app/core/market_spot_reference.py), not a model output."),
+        },
+    )
+
+
+#: Put this in a route's `dependencies=[...]` to refuse it by rule 1.
+REFUSED_BY_RULE_1 = Depends(_refuse_per_fuel_gabillon)
+
+
+@router.get("/molecules", dependencies=[REFUSED_BY_RULE_1])  # rule 1
 async def list_molecules():
     """Available molecules for pricing."""
     return await _call_pricing("/molecules")
 
 
-@router.get("/spot/{molecule}")
+@router.get("/spot/{molecule}", dependencies=[REFUSED_BY_RULE_1])  # rule 1
 async def spot_price(molecule: str):
     """Current spot price for a molecule."""
     return await _call_pricing(f"/spot/{molecule}")
 
 
-@router.get("/term-curve/{molecule}")
+@router.get("/term-curve/{molecule}", dependencies=[REFUSED_BY_RULE_1])  # rule 1
 async def term_curve(molecule: str):
     """Gabillon term structure curve for a molecule."""
     return await _call_pricing(f"/term-curve/{molecule}")
@@ -138,7 +196,8 @@ async def term_curve(molecule: str):
 
 @router.post(
     "/decomposition",
-    dependencies=[Depends(require_finance_entitlement("price_decomposition"))],
+    dependencies=[REFUSED_BY_RULE_1,   # rule 1: not Gabillon's subject
+                  Depends(require_finance_entitlement("price_decomposition"))],
 )
 async def price_decomposition(body: dict, project_id: str | None = Query(default=None)):
     """
@@ -155,7 +214,8 @@ async def price_decomposition(body: dict, project_id: str | None = Query(default
 
 @router.post(
     "/decomposition/multi-tenor",
-    dependencies=[Depends(require_finance_entitlement("price_decomposition_multi_tenor"))],
+    dependencies=[REFUSED_BY_RULE_1,   # rule 1: not Gabillon's subject
+                  Depends(require_finance_entitlement("price_decomposition_multi_tenor"))],
 )
 async def price_decomposition_multi_tenor(body: dict, project_id: str | None = Query(default=None)):
     """

@@ -74,13 +74,13 @@ function subScoreBarColor(score: number): string {
 function consentStatusBadge(status: ConsentStatus) {
   switch (status) {
     case 'CLEAR':
-      return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-green-100 border border-green-300 text-green-700 text-xs font-semibold"><CheckCircle2 className="w-3 h-3" /> CLEAR</span>
+      return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-100 border border-green-300 text-green-700 text-xs font-semibold"><CheckCircle2 className="w-3 h-3" /> CLEAR</span>
     case 'CONDITIONAL':
-      return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-700 text-xs font-semibold"><Clock className="w-3 h-3" /> CONDITIONAL</span>
+      return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 border border-amber-300 text-amber-700 text-xs font-semibold"><Clock className="w-3 h-3" /> CONDITIONAL</span>
     case 'REQUIRED':
-      return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-100 border border-orange-300 text-orange-700 text-xs font-semibold"><AlertTriangle className="w-3 h-3" /> REQUIRED</span>
+      return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-orange-100 border border-orange-300 text-orange-700 text-xs font-semibold"><AlertTriangle className="w-3 h-3" /> REQUIRED</span>
     case 'MISSING':
-      return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-100 border border-red-300 text-red-700 text-xs font-semibold"><AlertTriangle className="w-3 h-3" /> MISSING</span>
+      return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-100 border border-red-300 text-red-700 text-xs font-semibold"><AlertTriangle className="w-3 h-3" /> MISSING</span>
   }
 }
 
@@ -126,21 +126,21 @@ const SUB_ICONS = [FileCheck, TrendingUp, ShieldCheck, Award]
 function SubScoreCard({ sub, icon: Icon }: { sub: SubScore; icon: React.ElementType }) {
   const [expanded, setExpanded] = useState(false)
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-card">
+    <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
       <div className="flex items-start justify-between mb-2">
         <div className="flex items-center gap-2">
           <Icon className="w-4 h-4 text-[var(--brand)] shrink-0" />
           <span className="text-xs font-bold text-[var(--text-primary)]">{sub.label}</span>
         </div>
-        <span className={`text-xl font-extrabold font-mono ${subScoreColor(sub.score)}`}>{sub.score}</span>
+        <span className={`text-[14px] font-semibold font-mono ${subScoreColor(sub.score)}`}>{sub.score}</span>
       </div>
-      <div className="h-1.5 rounded-full bg-[var(--border)] overflow-hidden mb-2">
+      <div className="h-1.5 bg-[var(--border)] overflow-hidden mb-2">
         <div
-          className={`h-full rounded-full transition-all duration-700 ${subScoreBarColor(sub.score)}`}
+          className={`h-full duration-700 ${subScoreBarColor(sub.score)}`}
           style={{ width: `${sub.score}%` }}
         />
       </div>
-      <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border mb-2 ${
+      <span className={`inline-block px-2 py-0.5 text-[10px] font-bold border mb-2 ${
         sub.score >= 70 ? 'bg-green-100 border-green-300 text-green-700' :
         sub.score >= 40 ? 'bg-amber-100 border-amber-300 text-amber-700' :
         'bg-red-100 border-red-300 text-red-700'
@@ -187,13 +187,13 @@ function TransferReadinessBody({ project, data, verification }: {
   const subScores: SubScore[] = [data.assignable, data.dscrPostTransfer, data.warrantyTail, data.gooPorts]
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2 animate-fade-in">
 
       {/* ── Header ── */}
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-6 py-4 shadow-card">
+      <div className="flex flex-wrap items-start justify-between gap-3 border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
         <div>
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
+            <h1 className="font-display text-[15px] font-bold text-[var(--text-primary)] flex items-center gap-2">
               <ArrowRightLeft className="w-6 h-6 text-[var(--brand)]" />
               Transfer Readiness
             </h1>
@@ -213,7 +213,7 @@ function TransferReadinessBody({ project, data, verification }: {
       </div>
 
       {/* ── TRI Score card ── */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-6 py-6 shadow-card flex flex-col items-center gap-2">
+      <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-6 flex flex-col items-center gap-2">
         <div className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">Transfer Readiness Index (indicative)</div>
         <ArcGauge value={data.overall} />
         <div className={`text-sm font-bold ${arcTextColor(data.overall)}`}>
@@ -225,15 +225,15 @@ function TransferReadinessBody({ project, data, verification }: {
       </div>
 
       {/* ── 4 sub-score cards in 2×2 grid ── */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-3">
         {subScores.map((sub, i) => (
           <SubScoreCard key={sub.label} sub={sub} icon={SUB_ICONS[i]} />
         ))}
       </div>
 
       {/* ── Consent Matrix ── */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-card overflow-hidden">
-        <div className="border-b border-[var(--border)] px-5 py-3">
+      <div className="border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+        <div className="border-b border-[var(--border)] px-3 py-2">
           <h2 className="text-sm font-bold text-[var(--text-primary)]">Consent Matrix</h2>
           <p className="text-xs text-[var(--text-muted)] mt-0.5">Contract-by-contract assignment and counterparty consent status</p>
         </div>
@@ -241,21 +241,21 @@ function TransferReadinessBody({ project, data, verification }: {
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-[var(--border)] bg-[var(--surface-hover)]">
-                <th className="text-left py-2.5 px-4 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Asset / Agreement</th>
-                <th className="text-left py-2.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Assignment Clause</th>
-                <th className="text-left py-2.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Counterparty Consent</th>
-                <th className="text-left py-2.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Status</th>
-                <th className="text-left py-2.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Time to Clear</th>
+                <th className="text-left py-1.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Asset / Agreement</th>
+                <th className="text-left py-1.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Assignment Clause</th>
+                <th className="text-left py-1.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Counterparty Consent</th>
+                <th className="text-left py-1.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Status</th>
+                <th className="text-left py-1.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Time to Clear</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {data.consentMatrix.map((row, idx) => (
                 <tr key={idx} className="hover:bg-[var(--surface-hover)] transition-colors">
-                  <td className="py-3 px-4 font-medium text-[var(--text-primary)]">{row.asset}</td>
-                  <td className="py-3 px-3 text-[var(--text-secondary)]">{row.assignmentClause}</td>
-                  <td className="py-3 px-3 text-[var(--text-secondary)]">{row.counterpartyConsent}</td>
-                  <td className="py-3 px-3">{consentStatusBadge(row.status)}</td>
-                  <td className="py-3 px-3 text-[var(--text-muted)] font-mono">{row.timeToClear}</td>
+                  <td className="py-2 px-3 font-medium text-[var(--text-primary)]">{row.asset}</td>
+                  <td className="py-2 px-3 text-[var(--text-secondary)]">{row.assignmentClause}</td>
+                  <td className="py-2 px-3 text-[var(--text-secondary)]">{row.counterpartyConsent}</td>
+                  <td className="py-2 px-3">{consentStatusBadge(row.status)}</td>
+                  <td className="py-2 px-3 text-[var(--text-muted)] font-mono">{row.timeToClear}</td>
                 </tr>
               ))}
             </tbody>
@@ -264,10 +264,10 @@ function TransferReadinessBody({ project, data, verification }: {
       </div>
 
       {/* ── Timeline to Transfer ── */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-6 py-5 shadow-card">
+      <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-5">
         <h2 className="text-sm font-bold text-[var(--text-primary)] mb-3">Estimated Timeline to Transfer</h2>
-        <div className="flex items-center gap-4">
-          <div className={`text-3xl font-extrabold font-mono ${arcTextColor(data.overall)}`}>
+        <div className="flex items-center gap-3">
+          <div className={`text-3xl font-semibold font-mono ${arcTextColor(data.overall)}`}>
             {data.timeToTransfer}
           </div>
           <div className="flex-1 text-xs text-[var(--text-muted)] border-l border-[var(--border)] pl-4">

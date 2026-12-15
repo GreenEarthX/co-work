@@ -1,3 +1,4 @@
+import { PerFuelCurveWithdrawn } from './PerFuelCurveWithdrawn'
 // Screen: Molecule lineage screen (/pricing-lineage)
 /**
  * MoleculeLineage — Information Lineage for molecule pricing.
@@ -396,7 +397,7 @@ function engineFinancing(stack: { tranches: RecordedTranche[] }) {
   }
 }
 
-export default function MoleculeLineage({ molecule: moleculeProp, compact }: Props) {
+function MoleculeLineageUnreachableByRule1({ molecule: moleculeProp, compact }: Props) {
   const { selectedProjectId } = useSelectedProject()
   const { projects: visibleProjects } = useVisibleProjects()
   const { authSession } = useUserRole()
@@ -775,3 +776,16 @@ export default function MoleculeLineage({ molecule: moleculeProp, compact }: Pro
     </div>
   )
 }
+
+
+/*
+ * RULE 1 (JML, 9 December 2026): this screen decomposed a FUEL's forward price into cost
+ * drivers through /pricing/decomposition, which runs on the engine's SEED_PARAMS. Gabillon's
+ * one subject is the CEPCI forward curve, so the screen is withdrawn and the route refuses.
+ * The body is KEPT (see PerFuelCurveWithdrawn's note on why).
+ */
+export default function MoleculeLineage(_props?: Partial<Props>) {
+  return <PerFuelCurveWithdrawn screen="Price decomposition (per fuel) — withdrawn" />
+}
+
+MoleculeLineage.unreachableByRule1 = MoleculeLineageUnreachableByRule1

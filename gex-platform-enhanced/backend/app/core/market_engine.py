@@ -247,17 +247,28 @@ def commodities() -> list[dict]:
         conn.close()
 
 
-def _normalise_spot_to_per_tonne(prices: dict) -> None:
+def normalise_spot_to_per_tonne(prices: dict) -> None:
     """Add `eur_per_t` to every spot row, in place, with how it was derived.
 
     An energy-priced molecule needs the fuel's specific energy to reach a per-tonne
     basis. Where that is unknown the field is None and `eur_per_t_basis` says why —
     a screen must be able to tell "no price" from "price in another unit".
     """
+    # `find_fuel`, NOT `get_fuel`: the molecule here is the MARKET name from `tb_commodity`
+    # ("e-NG", "e-Methanol"), and `get_fuel` matches `fuel_id` exactly ("E_METHANE",
+    # "E_METHANOL"). So this conversion silently failed for e-NG from the day it was written --
+    # the catalogue has carried its 13.9 kWh/kg all along, under E_METHANE with "e-NG" among
+    # its legacy aliases, and `find_fuel` is the function that resolves those. Fixed 9 Dec 2026
+    # while removing the hardcoded market prices, because e-NG's literal (1_200 EUR/t) could
+    # only be replaced by a real figure once this resolved: 120 EUR/MWh x 13.9 = 1_668 EUR/t,
+    # which is the number this module's own comment below says it should be.
     try:
-        from app.core.fuel_catalog import get_fuel
+        from app.core.fuel_catalog import find_fuel, get_fuel
+
+        def _fuel(name):
+            return find_fuel(name) or get_fuel(name)
     except Exception:                                    # noqa: BLE001
-        get_fuel = None                                  # type: ignore
+        _fuel = None                                     # type: ignore
 
     for molecule, row in prices.items():
         unit = (row.get("unit") or "").strip()
@@ -276,10 +287,10 @@ def _normalise_spot_to_per_tonne(prices: dict) -> None:
             continue
         if unit in ("EUR/MWh", "EUR/kWh"):
             mwh_per_t = None
-            if get_fuel is not None:
+            if _fuel is not None:
                 try:
                     # kWh/kg is numerically identical to MWh/t, no factor needed
-                    f = get_fuel(molecule) or {}
+                    f = _fuel(molecule) or {}
                     sev = (f.get("measures") or {}).get("specific_energy_value")
                     if sev:
                         mwh_per_t = float(sev)
@@ -329,7 +340,7 @@ def project_economics(party: Party) -> dict:
         # value_base and unit are left untouched — a consumer that wants the raw row
         # still has it. `eur_per_t` is the normalised figure with its own provenance, and
         # is None (never a guess) when the conversion cannot be made.
-        _normalise_spot_to_per_tonne(prices)
+        normalise_spot_to_per_tonne(prices)
         sales = _rows(conn, "SELECT * FROM project_sales_detail")
         lines = _rows(conn, "SELECT * FROM project_input_line ORDER BY project_id, seq")
         classes = _rows(conn, "SELECT * FROM input_classification")

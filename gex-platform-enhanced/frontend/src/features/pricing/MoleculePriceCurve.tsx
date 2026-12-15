@@ -14,6 +14,7 @@
  *   <MoleculePriceCurve molecule="SAF" showTable />
  */
 import React, { useState, useEffect } from 'react';
+import { PerFuelCurveWithdrawn } from './PerFuelCurveWithdrawn';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   ReferenceLine, ResponsiveContainer,
@@ -404,7 +405,7 @@ function MoleculePriceCurveCard({ molecule, compact = false, showTable = false, 
   );
 }
 
-export function MoleculePriceCurve(props: Props) {
+function MoleculePriceCurveUnreachableByRule1(props: Props) {
   const label = MOLECULE_META[props.molecule]?.label ?? props.molecule;
   return (
     <CurveErrorBoundary label={label}>
@@ -412,5 +413,23 @@ export function MoleculePriceCurve(props: Props) {
     </CurveErrorBoundary>
   );
 }
+
+/*
+ * RULE 1 (JML, 9 December 2026): Gabillon calibrates the CEPCI forward curve and nothing else,
+ * so a molecule's term structure is not its subject. This card read /pricing/term-curve/{m},
+ * which runs on the engine's SEED_PARAMS; the route refuses now.
+ *
+ * The CARD is withdrawn, not just the /pricing-curves route, because the rule is about the
+ * curve wherever it is shown -- a card left working would price a fuel again the moment any
+ * page embedded it.
+ *
+ * `props` is accepted and ignored so no caller has to change shape to be refused, and the body
+ * is KEPT (see PerFuelCurveWithdrawn's note on why a withdrawn implementation is not deleted).
+ */
+export function MoleculePriceCurve(_props?: Partial<Props>) {
+  return <PerFuelCurveWithdrawn screen="Forward curve (per fuel) — withdrawn" />;
+}
+
+MoleculePriceCurve.unreachableByRule1 = MoleculePriceCurveUnreachableByRule1;
 
 export default MoleculePriceCurve;

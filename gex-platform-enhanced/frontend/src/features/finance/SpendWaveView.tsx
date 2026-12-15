@@ -95,27 +95,27 @@ function SpendWaveBody({ data, verification }: { data: YearSpend[]; verification
   }
 
   return (
-    <div className="space-y-4 max-w-5xl mx-auto pb-8">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
 
       {/* Header */}
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-        <div className="flex items-start justify-between px-6 py-4 bg-gradient-to-r from-gray-900 to-gray-800">
+      <div className="border border-slate-200 bg-white overflow-hidden">
+        <div className="flex items-start justify-between px-3 py-2 bg-gradient-to-r from-slate-900 to-slate-800">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Banknote className="w-4 h-4 text-gray-400" />
-              <span className="text-xs font-bold uppercase tracking-widest text-gray-400">Pre-FID Spend Wave</span>
+              <Banknote className="w-4 h-4 text-slate-400" />
+              <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Pre-FID Spend Wave</span>
             </div>
-            <h1 className="text-2xl font-black text-white flex items-center gap-2">Annual Capital Deployment <UnverifiedBadge verification={verification} /></h1>
-            <p className="text-sm text-gray-400 mt-0.5">Stacked by capital layer, pre-Financial Investment Decision</p>
+            <h1 className="text-[15px] font-semibold text-white flex items-center gap-2">Annual Capital Deployment <UnverifiedBadge verification={verification} /></h1>
+            <p className="text-sm text-slate-400 mt-0.5">Stacked by capital layer, pre-Financial Investment Decision</p>
           </div>
           <div className="flex items-center gap-2 mt-2">
             {equityFirstLossCompliant ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-600 text-white text-xs font-bold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600 text-white text-xs font-bold">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Equity First-Loss: COMPLIANT
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white text-xs font-bold">
                 Equity First-Loss: NON-COMPLIANT
               </span>
             )}
@@ -125,41 +125,41 @@ function SpendWaveBody({ data, verification }: { data: YearSpend[]; verification
 
       {/* Summary KPIs */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm text-center">
-          <div className="text-2xl font-black tabular-nums text-gray-900">{fmt(totalPreFID)}M</div>
-          <div className="text-xs font-semibold text-gray-500 mt-1">Total Pre-FID Spend</div>
+        <div className="border border-slate-200 bg-white px-3 py-2 text-center">
+          <div className="text-[15px] font-semibold tabular-nums text-slate-900">{fmt(totalPreFID)}M</div>
+          <div className="text-xs font-semibold text-slate-500 mt-1">Total Pre-FID Spend</div>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm text-center">
-          <div className="text-2xl font-black tabular-nums text-gray-900">{data.length}</div>
-          <div className="text-xs font-semibold text-gray-500 mt-1">Years</div>
+        <div className="border border-slate-200 bg-white px-3 py-2 text-center">
+          <div className="text-[15px] font-semibold tabular-nums text-slate-900">{data.length}</div>
+          <div className="text-xs font-semibold text-slate-500 mt-1">Years</div>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm text-center">
-          <div className="text-2xl font-black tabular-nums text-gray-900">
+        <div className="border border-slate-200 bg-white px-3 py-2 text-center">
+          <div className="text-[15px] font-semibold tabular-nums text-slate-900">
             {Object.keys(layerTotals).length}
           </div>
-          <div className="text-xs font-semibold text-gray-500 mt-1">Active Layers</div>
+          <div className="text-xs font-semibold text-slate-500 mt-1">Active Layers</div>
         </div>
       </div>
 
       {/* Stacked bar chart */}
-      <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50 rounded-t-xl flex items-center gap-2">
-          <h3 className="text-xs font-black uppercase tracking-widest text-gray-600">
+      <div className="border border-slate-200 bg-white overflow-hidden">
+        <div className="px-3 py-1.5 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-600">
             Annual Spend by Capital Layer
           </h3>
           <InfoTooltip text="Each horizontal bar represents one year's pre-FID spend, segmented by capital layer. Senior debt should NOT appear pre-FID in a compliant structure." />
         </div>
-        <div className="px-4 py-4 space-y-3">
+        <div className="px-3 py-2 space-y-2">
           {data.map(yearData => {
             const total = yearTotal(yearData)
             return (
               <div key={yearData.year} className="flex items-center gap-3">
                 {/* Year label */}
-                <div className="w-12 text-right text-xs font-bold tabular-nums text-gray-700 shrink-0">
+                <div className="w-12 text-right text-xs font-bold tabular-nums text-slate-700 shrink-0">
                   {yearData.year}
                 </div>
                 {/* Bar */}
-                <div className="flex-1 flex h-8 rounded-lg overflow-hidden bg-gray-100">
+                <div className="flex-1 flex h-8 overflow-hidden bg-slate-100">
                   {LAYER_ORDER.map(layer => {
                     const amt = yearData.layers[layer]
                     if (!amt || amt <= 0) return null
@@ -168,7 +168,7 @@ function SpendWaveBody({ data, verification }: { data: YearSpend[]; verification
                     return (
                       <div
                         key={layer}
-                        className={`${meta.color} flex items-center justify-center text-white text-[10px] font-bold transition-all`}
+                        className={`${meta.color} flex items-center justify-center text-white text-[10px] font-bold`}
                         style={{ width: `${widthPct}%`, minWidth: widthPct > 3 ? undefined : '12px' }}
                         title={`${meta.label}: ${fmt(amt)}M`}
                       >
@@ -178,7 +178,7 @@ function SpendWaveBody({ data, verification }: { data: YearSpend[]; verification
                   })}
                 </div>
                 {/* Total */}
-                <div className="w-16 text-right text-xs font-semibold tabular-nums text-gray-600 shrink-0">
+                <div className="w-16 text-right text-xs font-semibold tabular-nums text-slate-600 shrink-0">
                   {fmt(total)}M
                 </div>
               </div>
@@ -193,64 +193,64 @@ function SpendWaveBody({ data, verification }: { data: YearSpend[]; verification
           const meta = LAYER_META[layer]
           return (
             <div key={layer} className="flex items-center gap-1.5">
-              <div className={`w-3 h-3 rounded-sm ${meta.color}`} />
-              <span className="text-xs text-gray-600">{meta.label}</span>
-              <span className="text-xs font-semibold tabular-nums text-gray-800">{fmt(layerTotals[layer] ?? 0)}M</span>
+              <div className={`w-3 h-3 ${meta.color}`} />
+              <span className="text-xs text-slate-600">{meta.label}</span>
+              <span className="text-xs font-semibold tabular-nums text-slate-800">{fmt(layerTotals[layer] ?? 0)}M</span>
             </div>
           )
         })}
       </div>
 
       {/* Detail breakdown (collapsible) */}
-      <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+      <div className="border border-slate-200 bg-white overflow-hidden">
         <button
           type="button"
           onClick={() => setDetailOpen(v => !v)}
-          className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
+          className="w-full flex items-center justify-between px-3 py-2 bg-slate-50 hover:bg-slate-100 transition-colors"
         >
-          <span className="text-xs font-black uppercase tracking-widest text-gray-600">
+          <span className="text-xs font-semibold uppercase tracking-widest text-slate-600">
             Detailed Year-by-Layer Breakdown
           </span>
-          {detailOpen ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
+          {detailOpen ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
         </button>
         {detailOpen && (
-          <div className="px-4 py-3 overflow-x-auto">
+          <div className="px-3 py-2 overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-gray-100">
-                  <th className="text-left py-1.5 pr-3 font-semibold text-gray-500 uppercase tracking-wide">Year</th>
+                <tr className="border-b border-slate-100">
+                  <th className="text-left py-1.5 pr-3 font-semibold text-slate-500 uppercase tracking-wide">Year</th>
                   {LAYER_ORDER.filter(l => layerTotals[l]).map(layer => (
-                    <th key={layer} className="text-right py-1.5 px-2 font-semibold text-gray-500 uppercase tracking-wide whitespace-nowrap">
+                    <th key={layer} className="text-right py-1.5 px-2 font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap">
                       {LAYER_META[layer].label}
                     </th>
                   ))}
-                  <th className="text-right py-1.5 pl-3 font-semibold text-gray-500 uppercase tracking-wide">Total</th>
+                  <th className="text-right py-1.5 pl-3 font-semibold text-slate-500 uppercase tracking-wide">Total</th>
                 </tr>
               </thead>
               <tbody>
                 {data.map(yearData => (
-                  <tr key={yearData.year} className="border-b border-gray-50 hover:bg-gray-50/60">
-                    <td className="py-2 pr-3 font-bold text-gray-800 tabular-nums">{yearData.year}</td>
+                  <tr key={yearData.year} className="border-b border-slate-50 hover:bg-slate-50/60">
+                    <td className="py-2 pr-3 font-bold text-slate-800 tabular-nums">{yearData.year}</td>
                     {LAYER_ORDER.filter(l => layerTotals[l]).map(layer => (
-                      <td key={layer} className="py-2 px-2 text-right tabular-nums text-gray-700">
+                      <td key={layer} className="py-2 px-2 text-right tabular-nums text-slate-700">
                         {yearData.layers[layer] ? `${fmt(yearData.layers[layer]!)}M` : '--'}
                       </td>
                     ))}
-                    <td className="py-2 pl-3 text-right tabular-nums font-bold text-gray-900">
+                    <td className="py-2 pl-3 text-right tabular-nums font-bold text-slate-900">
                       {fmt(yearTotal(yearData))}M
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t-2 border-gray-200">
-                  <td className="pt-2 pr-3 text-xs font-black text-gray-700 uppercase">Total</td>
+                <tr className="border-t-2 border-slate-200">
+                  <td className="pt-2 pr-3 text-xs font-semibold text-slate-700 uppercase">Total</td>
                   {LAYER_ORDER.filter(l => layerTotals[l]).map(layer => (
-                    <td key={layer} className="pt-2 px-2 text-right tabular-nums font-bold text-gray-900">
+                    <td key={layer} className="pt-2 px-2 text-right tabular-nums font-bold text-slate-900">
                       {fmt(layerTotals[layer] ?? 0)}M
                     </td>
                   ))}
-                  <td className="pt-2 pl-3 text-right tabular-nums font-black text-gray-900">
+                  <td className="pt-2 pl-3 text-right tabular-nums font-semibold text-slate-900">
                     {fmt(totalPreFID)}M
                   </td>
                 </tr>
@@ -262,7 +262,7 @@ function SpendWaveBody({ data, verification }: { data: YearSpend[]; verification
 
       {/* Compliance note */}
       {!equityFirstLossCompliant && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-900 space-y-1">
+        <div className="border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-900 space-y-1">
           <p className="font-bold">Senior Debt Detected Pre-FID</p>
           <p>
             Senior debt tranches should not appear in the pre-FID capital structure.

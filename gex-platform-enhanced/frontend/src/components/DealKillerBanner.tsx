@@ -78,16 +78,16 @@ export function DealKillerBanner({
       {/* Header row */}
       <header className="flex items-baseline justify-between gap-2 border-b border-slate-200 dark:border-slate-800 px-2 py-1">
         <div className="flex items-baseline gap-2 min-w-0">
-          <span className="font-mono text-[10px] uppercase tracking-[0.12em] font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+          <span className="text-[11px] uppercase tracking-[0.12em] font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
             {headline}
           </span>
           {projectName && (
-            <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 truncate">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
               · {projectName}
             </span>
           )}
         </div>
-        <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 select-none whitespace-nowrap">
+        <span className="text-[10px] uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 select-none whitespace-nowrap font-semibold">
           cannot be dismissed
         </span>
       </header>
@@ -108,13 +108,13 @@ export function DealKillerBanner({
               >
                 {killer.severity}
               </span>
-              <span className="font-mono text-[11px] text-slate-800 dark:text-slate-200 leading-snug min-w-0">
+              <span className="text-[12px] text-slate-800 dark:text-slate-200 leading-snug min-w-0">
                 {killer.plain_language}
               </span>
               {killer.page ? (
                 <button
                   onClick={() => navigate(killer.page)}
-                  className="justify-self-end font-mono text-[10px] uppercase tracking-[0.08em] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:underline whitespace-nowrap"
+                  className="justify-self-end text-[11px] uppercase tracking-[0.08em] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:underline whitespace-nowrap font-semibold"
                 >
                   resolve →
                 </button>
@@ -128,12 +128,12 @@ export function DealKillerBanner({
       {(fatalCount > 0 || hiddenCount > 0) && (
         <footer className="border-t border-slate-200 dark:border-slate-800 px-2 py-1 space-y-0.5">
           {fatalCount > 0 && (
-            <p className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
+            <p className="text-[11px] text-slate-600 dark:text-slate-400">
               IC Pack export, committee-ready signal, and capital unlock classification are blocked until all FATAL killers are resolved.
             </p>
           )}
           {hiddenCount > 0 && (
-            <p className="font-mono text-[10px] text-slate-600 dark:text-slate-400">
+            <p className="text-[11px] text-slate-600 dark:text-slate-400">
               {hiddenCount} blocker{hiddenCount > 1 ? "s" : ""} outside your current gate scope.
             </p>
           )}

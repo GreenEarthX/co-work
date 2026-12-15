@@ -68,3 +68,46 @@ def test_the_route_returns_the_forward_with_its_provenance(service_client):
     assert body["measure"] == "P" and "lambda_S" in body["provenance"]
     bad = client.post("/pf/index/forward", json={"index_name": "x", "source": "x", "series": series[:5]})
     assert bad.status_code == 422
+
+
+# ── R6 (4 Dec 2026): the calibration must be reproducible from the record ───────────────────────
+R6_PARAMS = GabillonParams(kappa=0.8, sigma_S=0.04, sigma_L=0.02, rho=0.2, mu_L=0.03, lambda_S=0.0)
+
+
+def _r6_series():
+    vals = _simulate(R6_PARAMS, 40)
+    return list(range(1985, 2025)), vals
+
+
+def test_the_calibration_names_the_series_it_was_fitted_on_and_the_engine_that_fitted_it():
+    from pf_engine.pricing.gabillon.history import history_forward
+    years, values = _r6_series()
+    series = [{"year": y, "value": v} for y, v in zip(years, values)]
+    cal = history_forward(series, 5, "CEPCI", "test")["calibration"]
+    assert len(cal["series_sha256"]) == 64
+    assert cal["engine_version"].startswith("pf_engine ")
+    # everything a bank needs to ask "why this number?"
+    for k in ("loglik", "observations", "first_year", "last_year", "params", "standard_errors",
+              "parameters_on_a_bound", "bounds", "fixed", "observed_log_growth_per_year",
+              "filtered_long_term_level"):
+        assert k in cal, k
+
+
+def test_the_hash_is_the_series_not_the_window():
+    """A restated level inside the window changes the fit without changing the first or last
+    year, so naming the window is not enough to pin what was fitted."""
+    from pf_engine.pricing.gabillon.history import series_sha256
+    years, values = _r6_series()
+    a = series_sha256(years, values)
+    moved = list(values)
+    moved[len(moved) // 2] += 0.1              # one restatement, same window
+    assert series_sha256(years, moved) != a
+    # order of the input does not matter; the content does
+    pairs = sorted(zip(years, values), reverse=True)
+    assert series_sha256([y for y, _ in pairs], [v for _, v in pairs]) == a
+
+
+def test_the_same_series_hashes_the_same_twice():
+    from pf_engine.pricing.gabillon.history import series_sha256
+    years, values = _r6_series()
+    assert series_sha256(years, values) == series_sha256(years, values)

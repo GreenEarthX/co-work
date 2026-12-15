@@ -57,9 +57,9 @@ export function useProjectDataset<T>(kind: string, projectId: string | null | un
 
 /** The state of a dataset when there is nothing to draw: loading, not recorded, or refused. */
 export function DatasetNotice({ ds, what }: { ds: ProjectDataset<unknown>; what: string }) {
-  if (ds.loading) return <div className="p-6 text-sm text-[var(--text-muted)]">Loading {what}…</div>
+  if (ds.loading) return <div className="mx-auto max-w-6xl px-2 py-2 text-sm text-[var(--text-muted)]">Loading {what}…</div>
   return (
-    <div className="m-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-800/40 dark:bg-amber-900/10 dark:text-amber-300">
+    <div className="mx-auto mt-2 flex max-w-6xl items-start gap-3 border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-800/40 dark:bg-amber-900/10 dark:text-amber-300">
       <Info className="mt-0.5 h-4 w-4 shrink-0" />
       {ds.error ? `${what} unavailable: ${ds.error}` : `No ${what} is recorded for this project yet.`}
     </div>
@@ -70,7 +70,7 @@ export function DatasetNotice({ ds, what }: { ds: ProjectDataset<unknown>; what:
 export function UnverifiedBadge({ verification }: { verification: string | null }) {
   if (verification !== 'UNVERIFIED') return null
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+    <span className="inline-flex items-center gap-1 bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
       title="Recorded, not yet confirmed by the project">
       <AlertTriangle className="h-3 w-3" /> Unverified
     </span>

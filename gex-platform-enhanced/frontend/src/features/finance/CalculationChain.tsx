@@ -36,8 +36,8 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T
 }
 
-const card = 'rounded border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3'
-const button = 'rounded border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)] disabled:opacity-40'
+const card = 'border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3'
+const button = 'border border-[var(--border)] px-2 py-1 text-xs hover:bg-[var(--surface-hover,#f8fafc)] disabled:opacity-40'
 // D1: every amount in the record's own currency (lib/money). A check's difference carries its unit ("USD", "USD/yr").
 const mm = (n: number | null | undefined, ccy: string) => millions(n, ccy)
 
@@ -59,7 +59,7 @@ function Step({ n, name, why, children }: { n: number; name: string; why: string
   return (
     <section className={card} data-testid={`chain-step-${n}`}>
       <div className="flex items-baseline gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-teal-700 text-xs font-bold text-white">{n}</span>
+        <span className="flex h-6 w-6 items-center justify-center bg-teal-700 text-xs font-bold text-white">{n}</span>
         <h2 className="text-sm font-semibold">{name}</h2>
       </div>
       <p className="text-xs text-[var(--text-secondary)]">{why}</p>
@@ -74,9 +74,9 @@ function TermInput({ label, k, terms, setTerms, unit }: { label: string; k: stri
   return (
     <div className="grid grid-cols-[10rem_8rem_1fr] items-center gap-2 text-xs">
       <span>{label} <span className="text-[var(--text-muted)]">({unit})</span></span>
-      <input aria-label={`${label} value`} className="rounded border px-2 py-1 font-mono" value={t.value}
+      <input aria-label={`${label} value`} className="border px-2 py-1 font-mono" value={t.value}
         onChange={e => setTerms({ ...terms, [k]: { ...t, value: e.target.value } })} />
-      <input aria-label={`${label} source`} placeholder="source (required)" className="rounded border px-2 py-1" value={t.source}
+      <input aria-label={`${label} source`} placeholder="source (required)" className="border px-2 py-1" value={t.source}
         onChange={e => setTerms({ ...terms, [k]: { ...t, source: e.target.value } })} />
     </div>
   )
@@ -103,25 +103,25 @@ function TeaRunForm({ cb, busy, onRun }: { cb: any; busy: boolean; onRun: (state
   })
   const outputs = Object.entries(cb.outputs_by_molecule || {})
   return (
-    <div className="space-y-2 rounded border border-[var(--border)] p-2 text-xs" data-testid="tea-run-form">
+    <div className="space-y-2 border border-[var(--border)] p-2 text-xs" data-testid="tea-run-form">
       <div className="font-semibold">Run the TEA from cost basis v{cb.version_number}: state what the cost basis does not</div>
       {outputs.length > 0 && <div className="text-[var(--text-muted)]">This plant makes, at its run time: {outputs.map(([m, t]) => `${m} ${Math.round(Number(t)).toLocaleString('en-GB')} t/yr`).join(' · ')}</div>}
       <div className="grid grid-cols-[9rem_8rem_1fr] items-center gap-2">
         <span>Process type</span>
-        <select aria-label="Process type" className="rounded border px-1 py-1" value={ptype.value} onChange={e => setPtype({ ...ptype, value: e.target.value })}>
+        <select aria-label="Process type" className="border px-1 py-1" value={ptype.value} onChange={e => setPtype({ ...ptype, value: e.target.value })}>
           {['Fluids', 'Solids', 'Mixed'].map(v => <option key={v}>{v}</option>)}</select>
-        <input aria-label="Process type basis" placeholder="basis (required)" className="rounded border px-2 py-1" value={ptype.basis} onChange={e => setPtype({ ...ptype, basis: e.target.value })} />
+        <input aria-label="Process type basis" placeholder="basis (required)" className="border px-2 py-1" value={ptype.basis} onChange={e => setPtype({ ...ptype, basis: e.target.value })} />
         <span>Location factor</span>
-        <input aria-label="Location factor" className="rounded border px-2 py-1 font-mono" value={loc.value} onChange={e => setLoc({ ...loc, value: e.target.value })} />
-        <input aria-label="Location factor basis" placeholder="basis (required)" className="rounded border px-2 py-1" value={loc.basis} onChange={e => setLoc({ ...loc, basis: e.target.value })} />
+        <input aria-label="Location factor" className="border px-2 py-1 font-mono" value={loc.value} onChange={e => setLoc({ ...loc, value: e.target.value })} />
+        <input aria-label="Location factor basis" placeholder="basis (required)" className="border px-2 py-1" value={loc.basis} onChange={e => setLoc({ ...loc, basis: e.target.value })} />
       </div>
       <table className="w-full">
         <thead><tr className="text-left text-[var(--text-muted)]"><th>Feedstock</th><th>On site t/yr</th><th>Basis</th><th>Bought: price {ccyOf(cb)}/unit</th><th>unit</th><th>per day</th><th>Source</th></tr></thead>
         <tbody>{feeds.map((f, i) => (
           <tr key={i}>
-            {(['stream', 'onSite', 'basis', 'price'] as const).map(k => <td key={k}><input aria-label={`${f.stream || 'feedstock'} ${k}`} className="w-full rounded border px-1 py-0.5" value={f[k]} onChange={e => set(i, k, e.target.value)} /></td>)}
-            <td><select aria-label={`${f.stream} unit`} className="rounded border px-1 py-0.5" value={f.unit} onChange={e => set(i, 'unit', e.target.value)}>{['kg/day', 't/day', 'Nm3/day', 'MWh/day', 'm3/day'].map(u => <option key={u}>{u}</option>)}</select></td>
-            {(['perDay', 'source'] as const).map(k => <td key={k}><input aria-label={`${f.stream || 'feedstock'} ${k}`} className="w-full rounded border px-1 py-0.5" value={f[k]} onChange={e => set(i, k, e.target.value)} /></td>)}
+            {(['stream', 'onSite', 'basis', 'price'] as const).map(k => <td key={k}><input aria-label={`${f.stream || 'feedstock'} ${k}`} className="w-full border px-1 py-0.5" value={f[k]} onChange={e => set(i, k, e.target.value)} /></td>)}
+            <td><select aria-label={`${f.stream} unit`} className="border px-1 py-0.5" value={f.unit} onChange={e => set(i, 'unit', e.target.value)}>{['kg/day', 't/day', 'Nm3/day', 'MWh/day', 'm3/day'].map(u => <option key={u}>{u}</option>)}</select></td>
+            {(['perDay', 'source'] as const).map(k => <td key={k}><input aria-label={`${f.stream || 'feedstock'} ${k}`} className="w-full border px-1 py-0.5" value={f[k]} onChange={e => set(i, k, e.target.value)} /></td>)}
           </tr>))}</tbody>
       </table>
       <div className="flex gap-2">
@@ -147,9 +147,9 @@ export function CalculationChain() {
   const [formFor, setFormFor] = useState<string | null>(null)
   const [openRun, setOpenRun] = useState<string | null>(null)
 
-  if (!pid || pid === 'all') return <div className="p-6 text-sm">Select a project.</div>
-  if (chain.isLoading) return <div className="p-6 text-sm">Loading the calculation chain…</div>
-  if (chain.error) return <div className="p-6 text-sm text-red-700">{(chain.error as Error).message}</div>
+  if (!pid || pid === 'all') return <div className="p-3 text-sm">Select a project.</div>
+  if (chain.isLoading) return <div className="p-3 text-sm">Loading the calculation chain…</div>
+  if (chain.error) return <div className="p-3 text-sm text-red-700">{(chain.error as Error).message}</div>
   const d = chain.data
   const refresh = () => qc.invalidateQueries({ queryKey: ['calc-chain', pid] })
   async function act(fn: () => Promise<unknown>, ok: string): Promise<boolean> {
@@ -168,18 +168,18 @@ export function CalculationChain() {
   const latestOfCase = (f: any) => d.financing_cases.filter((g: any) => g.case_id === f.case_id).slice(-1)[0]?.version_id === f.version_id
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-6">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
       <header>
-        <h1 className="text-lg font-semibold">Calculation chain — {d.project_name}</h1>
+        <h1 className="text-[13px] font-semibold">Calculation chain — {d.project_name}</h1>
         <p className="text-sm text-[var(--text-secondary)]">
           Plant → economics → financing → returns. Each step cites the exact saved version before it. No figure is
           carried by hand: what the chain sets cannot be typed, and what it does not set is listed as an assumption
           with its source.
         </p>
-        {isDelegate && <div data-testid="delegate-banner" className="mt-2 rounded border border-[var(--border)] px-3 py-2 text-xs">
+        {isDelegate && <div data-testid="delegate-banner" className="mt-2 border border-[var(--border)] px-3 py-2 text-xs">
           You work on this project's technical record as the engineer its owner delegated it to: you save cost bases
           and run the TEA, each version under your name. Financing, offtake and returns stay the owner's.</div>}
-        {msg && <div role="status" className="mt-2 rounded bg-[var(--surface-hover,#f8fafc)] px-3 py-2 text-xs">{msg}</div>}
+        {msg && <div role="status" className="mt-2 bg-[var(--surface-hover,#f8fafc)] px-3 py-2 text-xs">{msg}</div>}
       </header>
 
       <Step n={1} name="Cost Basis — saved versions" why="Why: the plant and its cost build-up, fixed. The server recomputes the result from the saved configuration and hashes both, so a later change cannot alter what was saved.">
@@ -245,7 +245,7 @@ export function CalculationChain() {
               {b.can_review && (
                 <div className="flex flex-wrap items-end gap-2 pt-1">
                   <div className="w-full font-semibold">Your review will be recorded as: {reviewLabel(b.review_would_be)}{b.failed_checks?.length ? ` · plain approval refused while ${b.failed_checks.length} check(s) fail` : ''}</div>
-                  <label>Conditions (one per line)<textarea aria-label="Review conditions" className="ml-1 block w-96 rounded border px-2 py-1" rows={2} value={conditions} onChange={e => setConditions(e.target.value)} /></label>
+                  <label>Conditions (one per line)<textarea aria-label="Review conditions" className="ml-1 block w-96 border px-2 py-1" rows={2} value={conditions} onChange={e => setConditions(e.target.value)} /></label>
                   {(['approve', 'approve_with_conditions', 'reject'] as const).map(o => (
                     <button key={o} type="button" className={button} disabled={busy}
                       onClick={() => act(() => api(`/api/v1/tea-review/${P}/${b.claim_id}`, { method: 'POST',
@@ -269,12 +269,12 @@ export function CalculationChain() {
         })()}
       </Step>
 
-      {isReviewer || isDelegate || d.viewer?.reads_financial_plans === false ? <div data-testid="financial-plans-withheld" className="rounded border border-[var(--border)] p-3 text-xs text-[var(--text-secondary)]">{d.withheld}</div> : <>
+      {isReviewer || isDelegate || d.viewer?.reads_financial_plans === false ? <div data-testid="financial-plans-withheld" className="border border-[var(--border)] p-3 text-xs text-[var(--text-secondary)]">{d.withheld}</div> : <>
       <Step n={3} name="Financing case — drafts, then promoted on one independently reviewed TEA" why="Why: debt is sized against the reviewed CAPEX, not a typed figure. A draft records indicative terms before that review, with what stops it stated; only a case promoted on a TEA reviewed by an appointed independent engineer can feed returns. Each term states its source; none is verified until a lender confirms it.">
         {d.financing_cases.map((f: any) => (
           <div key={f.version_id} className="text-xs border-t border-[var(--border)] pt-1 space-y-0.5" data-testid="financing-version">
             <div><span className="font-semibold">v{f.version_number}</span>{' '}
-              <span data-testid="financing-standing" className={`rounded px-1 font-semibold ${f.standing?.standing === 'ELIGIBLE' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>{STANDING_LABEL[f.standing?.standing as keyof typeof STANDING_LABEL] ?? 'standing not read'}</span>
+              <span data-testid="financing-standing" className={`px-1 font-semibold ${f.standing?.standing === 'ELIGIBLE' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>{STANDING_LABEL[f.standing?.standing as keyof typeof STANDING_LABEL] ?? 'standing not read'}</span>
               {' '}case <span className="font-mono">{String(f.case_id).slice(0, 8)}</span> · on {f.tea_claim_id ?? 'no TEA run'} · FCI {mm(f.fci_eur, ccyOf(f))} · debt {mm(f.debt_eur, ccyOf(f))}{f.debt_eur != null && f.fci_eur ? ` (${(f.debt_eur / f.fci_eur * 100).toFixed(0)}%)` : ''} · {f.interest_rate != null ? `${(f.interest_rate * 100).toFixed(2)}%` : 'rate —'} · {f.debt_tenor_years ?? '—'} yr · grant {mm(f.grant_eur, ccyOf(f))} · <span className="font-mono">{f.content_sha256.slice(0, 10)}</span></div>
             {(f.standing?.reasons || []).length > 0 && <ul className="ml-4 list-disc text-amber-900">{f.standing.reasons.map((r: string, i: number) => <li key={i}>{r}</li>)}</ul>}
             <FundingSummary f={f.funding} />
@@ -301,7 +301,7 @@ export function CalculationChain() {
         {!latestFin ? <div className="text-xs text-[var(--text-muted)]">Needs an eligible financing case first (a draft does not feed returns).</div> : (
           <div className="space-y-1">
             <div className="text-xs">From financing case v{latestFin.version_number}</div>
-            <label className="text-xs">Case name<input className="ml-1 rounded border px-2 py-1" value={caseName} onChange={e => setCaseName(e.target.value)} /></label>
+            <label className="text-xs">Case name<input className="ml-1 border px-2 py-1" value={caseName} onChange={e => setCaseName(e.target.value)} /></label>
             <TermInput label="Product price" k="product_price_eur_t" unit={`${ccyOf(latestFin)}/t`} terms={stated} setTerms={setStated} />
             <TermInput label="Tax rate" k="tax_rate" unit="fraction" terms={stated} setTerms={setStated} />
             <TermInput label="Depreciation" k="depreciation_years" unit="years" terms={stated} setTerms={setStated} />
@@ -315,7 +315,7 @@ export function CalculationChain() {
           <div key={v.version_id} className="border-t border-[var(--border)] pt-2 space-y-2">
             <div className="text-xs font-semibold">{v.case_name} v{v.version_number} · published {formatTime(v.published_at)} · sha256 {v.content_sha256.slice(0, 12)}
               {' '}· <Link className="text-[var(--brand)] underline" to="/finance/returns">open and share on Returns</Link></div>
-            {v.withdrawal && <div className="rounded border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">WITHDRAWN from reliance {formatTime(v.withdrawal.withdrawn_at)} by {personLabel(d.people, v.withdrawal.withdrawn_by)}: {v.withdrawal.reason}</div>}
+            {v.withdrawal && <div className="border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">WITHDRAWN from reliance {formatTime(v.withdrawal.withdrawn_at)} by {personLabel(d.people, v.withdrawal.withdrawn_by)}: {v.withdrawal.reason}</div>}
             <ChainTrace chain={v.chain as Chain} />
           </div>
         ))}

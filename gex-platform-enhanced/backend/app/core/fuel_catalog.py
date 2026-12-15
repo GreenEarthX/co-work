@@ -491,6 +491,85 @@ def offered_molecule_payload() -> list[dict[str, Any]]:
     ]
 
 
+# Declared inputs a pathway needs — the preset the wizard offers. A preset, not a verdict: the
+# producer may change it, and what is declared is recorded as declared. Electricity is not an input
+# here; it is the project's energy boundary (step 1), declared once.
+FEEDSTOCK_INPUTS: dict[str, str] = {
+    "water": "Water (electrolysis)",
+    "co2": "Captured CO\u2082 (DAC or point source)",
+    "biomass": "Biomass",
+    "waste": "Waste & residues",
+    "oils_fats": "Waste oils & fats",
+    "natural_gas": "Natural gas",
+    "coal": "Coal",
+    "methanol": "Methanol (intermediate)",
+    "off_gas": "Industrial off-gas",
+}
+_CARBON_MOLECULES = {"METHANE", "METHANOL", "ETHANOL", "KEROSENE", "DIESEL", "GASOLINE"}
+
+
+def pathway_inputs(pathway_id: str, molecule: str, origin_class: str) -> list[str]:
+    pid = pathway_id.upper()
+    if pid.endswith("_HEFA") or pid == "KERO_CATALYTIC_HYDROTHERMOLYSIS":
+        return ["oils_fats"]
+    if pid == "DIESEL_TRANSESTERIFICATION":
+        return ["oils_fats", "methanol"]
+    if "_MTJ_" in pid or pid == "GASOLINE_MTG":
+        return ["methanol"]
+    if pid == "ETOH_SYNGAS_FERMENTATION":
+        return ["off_gas", "biomass"]
+    if pid == "CH4_ANAEROBIC_DIGESTION":
+        return ["biomass", "waste"]
+    if origin_class == "SYNTHETIC":
+        return ["water", "co2"] if molecule in _CARBON_MOLECULES else ["water"]
+    if origin_class == "FOSSIL":
+        return ["coal"] if "COAL" in pid else ["natural_gas"]
+    if origin_class == "BIOGENIC":
+        return ["biomass"]
+    return []
+
+
+def list_pathways(*, molecule: str | None = None, fuel_id: str | None = None) -> list[dict[str, Any]]:
+    """Production pathways (alembic 143): molecule x pathway, feedstock origin, TRL range, cohorts.
+
+    `catalog_fuel_id` is the local product a pathway belongs to; None means the online
+    pathway has no local product yet. PostgreSQL only: the table has no SQLite schema.
+    """
+    conn = _get_conn()
+    try:
+        conditions: list[str] = []
+        params: list[Any] = []
+        if molecule:
+            conditions.append("molecule = ?")
+            params.append(molecule.upper())
+        if fuel_id:
+            conditions.append("catalog_fuel_id = ?")
+            params.append(fuel_id)
+        where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        rows = conn.execute(
+            f"SELECT * FROM production_pathways {where} ORDER BY molecule_order, sort_order",
+            params,
+        ).fetchall()
+        return [
+            {
+                "pathway_id": r["pathway_id"],
+                "molecule": r["molecule"],
+                "label": r["label"],
+                "feedstock_origin": r["feedstock_origin"],
+                "trl_min": r["trl_min"],
+                "trl_max": r["trl_max"],
+                "cohorts": json.loads(r["cohorts_json"] or "[]"),
+                "catalog_fuel_id": r["catalog_fuel_id"],
+                "origin_class": r["origin_class"],
+                "typical_inputs": pathway_inputs(r["pathway_id"], r["molecule"], r["origin_class"]),
+                "source": r["source"],
+            }
+            for r in rows
+        ]
+    finally:
+        conn.close()
+
+
 def convert_fuel_value(fuel_id: str, value: float, from_unit: str, to_unit: str) -> dict[str, Any]:
     init_fuel_catalog_db()
     conn = _get_conn()

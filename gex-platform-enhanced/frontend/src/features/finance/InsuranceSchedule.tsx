@@ -56,24 +56,24 @@ interface InsuranceScheduleData {
 function lineStatusBadge(status: LineStatus) {
   switch (status) {
     case 'PLACED':
-      return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-green-100 border border-green-300 text-green-700 text-xs font-semibold"><CheckCircle2 className="w-3 h-3" /> PLACED</span>
+      return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-100 border border-green-300 text-green-700 text-xs font-semibold"><CheckCircle2 className="w-3 h-3" /> PLACED</span>
     case 'QUOTED':
-      return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-700 text-xs font-semibold"><Clock className="w-3 h-3" /> QUOTED</span>
+      return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 border border-amber-300 text-amber-700 text-xs font-semibold"><Clock className="w-3 h-3" /> QUOTED</span>
     case 'PENDING':
-      return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-100 border border-blue-300 text-blue-700 text-xs font-semibold"><Clock className="w-3 h-3" /> PENDING</span>
+      return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 border border-blue-300 text-blue-700 text-xs font-semibold"><Clock className="w-3 h-3" /> PENDING</span>
     case 'REQUIRED':
-      return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-100 border border-red-300 text-red-700 text-xs font-semibold"><XCircle className="w-3 h-3" /> REQUIRED</span>
+      return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-100 border border-red-300 text-red-700 text-xs font-semibold"><XCircle className="w-3 h-3" /> REQUIRED</span>
   }
 }
 
 function endorsementStatusBadge(status: 'PLACED' | 'PENDING' | 'REQUIRED') {
   switch (status) {
     case 'PLACED':
-      return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-green-100 border border-green-300 text-green-700 text-[10px] font-semibold"><CheckCircle2 className="w-3 h-3" /> PLACED</span>
+      return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-100 border border-green-300 text-green-700 text-[10px] font-semibold"><CheckCircle2 className="w-3 h-3" /> PLACED</span>
     case 'PENDING':
-      return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-700 text-[10px] font-semibold"><Clock className="w-3 h-3" /> PENDING</span>
+      return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100 border border-amber-300 text-amber-700 text-[10px] font-semibold"><Clock className="w-3 h-3" /> PENDING</span>
     case 'REQUIRED':
-      return <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-100 border border-red-300 text-red-700 text-[10px] font-semibold"><AlertTriangle className="w-3 h-3" /> REQUIRED</span>
+      return <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-100 border border-red-300 text-red-700 text-[10px] font-semibold"><AlertTriangle className="w-3 h-3" /> REQUIRED</span>
   }
 }
 
@@ -104,13 +104,13 @@ function InsuranceScheduleBody({ project, data, verification }: {
   const g7Pct = Math.round((g7Satisfied / g7Total) * 100)
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2 animate-fade-in">
 
       {/* ── Header ── */}
-      <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-6 py-4 shadow-card">
+      <div className="flex flex-wrap items-start justify-between gap-3 border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
         <div>
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
+            <h1 className="font-display text-[15px] font-bold text-[var(--text-primary)] flex items-center gap-2">
               <ShieldCheck className="w-6 h-6 text-[var(--brand)]" />
               Insurance Schedule
             </h1>
@@ -130,44 +130,44 @@ function InsuranceScheduleBody({ project, data, verification }: {
       </div>
 
       {/* ── Program Summary strip ── */}
-      <div className="grid grid-cols-4 gap-4">
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4 shadow-card">
+      <div className="grid grid-cols-4 gap-3">
+        <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
           <div className="flex items-center gap-2 mb-1">
             <Building2 className="w-4 h-4 text-[var(--brand)]" />
             <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-[0.1em]">Lines Active</span>
           </div>
-          <div className="text-3xl font-black text-[var(--text-primary)]">{data.linesActive}</div>
+          <div className="text-3xl font-semibold text-[var(--text-primary)]">{data.linesActive}</div>
           <div className="text-xs text-[var(--text-muted)] mt-1">of {data.lines.length} required</div>
         </div>
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4 shadow-card">
+        <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
           <div className="flex items-center gap-2 mb-1">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-[0.1em]">Total Limit</span>
           </div>
-          <div className="text-3xl font-black text-[var(--text-primary)]">{data.totalLimit}</div>
+          <div className="text-3xl font-semibold text-[var(--text-primary)]">{data.totalLimit}</div>
           <div className="text-xs text-[var(--text-muted)] mt-1">Aggregate placed cover</div>
         </div>
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4 shadow-card">
+        <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
           <div className="flex items-center gap-2 mb-1">
             <CheckCircle2 className="w-4 h-4 text-blue-600" />
             <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-[0.1em]">Annual Premium</span>
           </div>
-          <div className="text-3xl font-black text-[var(--text-primary)]">{data.annualPremium}</div>
+          <div className="text-3xl font-semibold text-[var(--text-primary)]">{data.annualPremium}</div>
           <div className="text-xs text-[var(--text-muted)] mt-1">Total insurance cost</div>
         </div>
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-4 shadow-card">
+        <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
           <div className="flex items-center gap-2 mb-1">
             <Clock className="w-4 h-4 text-amber-600" />
             <span className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-[0.1em]">Next Renewal</span>
           </div>
-          <div className="text-2xl font-black text-[var(--text-primary)]">{data.nextRenewal}</div>
+          <div className="text-[15px] font-semibold text-[var(--text-primary)]">{data.nextRenewal}</div>
           <div className="text-xs text-[var(--text-muted)] mt-1">Earliest policy renewal date</div>
         </div>
       </div>
 
       {/* ── Insurance lines table ── */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-card overflow-hidden">
-        <div className="border-b border-[var(--border)] px-5 py-3 flex items-center justify-between">
+      <div className="border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+        <div className="border-b border-[var(--border)] px-3 py-2 flex items-center justify-between">
           <div>
             <h2 className="text-sm font-bold text-[var(--text-primary)]">Insurance Program Lines</h2>
             <p className="text-xs text-[var(--text-muted)] mt-0.5">
@@ -183,31 +183,31 @@ function InsuranceScheduleBody({ project, data, verification }: {
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-[var(--border)] bg-[var(--surface-hover)]">
-                <th className="text-left py-2.5 px-4 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Line</th>
-                <th className="text-left py-2.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Insurer</th>
-                <th className="text-left py-2.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Limit</th>
-                <th className="text-left py-2.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Deductible</th>
-                <th className="text-left py-2.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Trigger</th>
-                <th className="text-left py-2.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Status</th>
-                <th className="text-left py-2.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Renewal</th>
-                <th className="text-left py-2.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Endorsements</th>
+                <th className="text-left py-1.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Line</th>
+                <th className="text-left py-1.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Insurer</th>
+                <th className="text-left py-1.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Limit</th>
+                <th className="text-left py-1.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Deductible</th>
+                <th className="text-left py-1.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Trigger</th>
+                <th className="text-left py-1.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Status</th>
+                <th className="text-left py-1.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Renewal</th>
+                <th className="text-left py-1.5 px-3 font-semibold text-[var(--text-muted)] uppercase tracking-[0.08em]">Endorsements</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               {data.lines.map((line, idx) => (
                 <tr key={idx} className="hover:bg-[var(--surface-hover)] transition-colors">
-                  <td className="py-3 px-4 font-medium text-[var(--text-primary)]">{line.line}</td>
-                  <td className="py-3 px-3 text-[var(--text-secondary)]">{line.insurer}</td>
-                  <td className="py-3 px-3 font-mono text-[var(--text-primary)] font-semibold">{line.limit}</td>
-                  <td className="py-3 px-3 text-[var(--text-secondary)]">{line.deductible}</td>
-                  <td className="py-3 px-3 text-[var(--text-muted)] max-w-[160px]">{line.trigger}</td>
-                  <td className="py-3 px-3">{lineStatusBadge(line.status)}</td>
-                  <td className="py-3 px-3 font-mono text-[var(--text-muted)]">{line.renewal}</td>
-                  <td className="py-3 px-3">
+                  <td className="py-2 px-3 font-medium text-[var(--text-primary)]">{line.line}</td>
+                  <td className="py-2 px-3 text-[var(--text-secondary)]">{line.insurer}</td>
+                  <td className="py-2 px-3 font-mono text-[var(--text-primary)] font-semibold">{line.limit}</td>
+                  <td className="py-2 px-3 text-[var(--text-secondary)]">{line.deductible}</td>
+                  <td className="py-2 px-3 text-[var(--text-muted)] max-w-[160px]">{line.trigger}</td>
+                  <td className="py-2 px-3">{lineStatusBadge(line.status)}</td>
+                  <td className="py-2 px-3 font-mono text-[var(--text-muted)]">{line.renewal}</td>
+                  <td className="py-2 px-3">
                     {line.endorsements.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
                         {line.endorsements.map((e, i) => (
-                          <span key={i} className="inline-block px-1.5 py-0.5 rounded bg-[var(--border)] text-[var(--text-muted)] text-[10px]">{e}</span>
+                          <span key={i} className="inline-block px-1.5 py-0.5 bg-[var(--border)] text-[var(--text-muted)] text-[10px]">{e}</span>
                         ))}
                       </div>
                     ) : (
@@ -222,10 +222,10 @@ function InsuranceScheduleBody({ project, data, verification }: {
       </div>
 
       {/* ── Endorsements panel ── */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-card overflow-hidden">
+      <div className="border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
         <button
           onClick={() => setShowEndorsements(v => !v)}
-          className="w-full border-b border-[var(--border)] px-5 py-3 flex items-center justify-between hover:bg-[var(--surface-hover)] transition-colors"
+          className="w-full border-b border-[var(--border)] px-3 py-2 flex items-center justify-between hover:bg-[var(--surface-hover)] transition-colors"
         >
           <div>
             <h2 className="text-sm font-bold text-[var(--text-primary)] text-left">Lender Endorsement Requirements</h2>
@@ -236,7 +236,7 @@ function InsuranceScheduleBody({ project, data, verification }: {
         {showEndorsements && (
           <div className="divide-y divide-[var(--border)]">
             {data.endorsements.map((end, idx) => (
-              <div key={idx} className="px-5 py-3.5 flex items-start gap-4">
+              <div key={idx} className="px-3 py-3.5 flex items-start gap-3">
                 <div className="shrink-0 pt-0.5">{endorsementStatusBadge(end.status)}</div>
                 <div>
                   <div className="text-xs font-semibold text-[var(--text-primary)]">{end.name}</div>
@@ -249,16 +249,16 @@ function InsuranceScheduleBody({ project, data, verification }: {
       </div>
 
       {/* ── G7 Gate Completeness ── */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-5 shadow-card">
+      <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-5">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-bold text-[var(--text-primary)]">G7 Gate Completeness</h2>
           <span className={`text-sm font-bold font-mono ${g7Pct >= 75 ? 'text-emerald-600' : g7Pct >= 40 ? 'text-amber-600' : 'text-red-600'}`}>
             {g7Pct}% ({g7Satisfied}/{g7Total})
           </span>
         </div>
-        <div className="h-2.5 rounded-full bg-[var(--border)] overflow-hidden mb-3">
+        <div className="h-2.5 bg-[var(--border)] overflow-hidden mb-3">
           <div
-            className={`h-full rounded-full transition-all duration-700 ${g7Pct >= 75 ? 'bg-emerald-500' : g7Pct >= 40 ? 'bg-amber-400' : 'bg-red-500'}`}
+            className={`h-full duration-700 ${g7Pct >= 75 ? 'bg-emerald-500' : g7Pct >= 40 ? 'bg-amber-400' : 'bg-red-500'}`}
             style={{ width: `${g7Pct}%` }}
           />
         </div>
@@ -275,7 +275,7 @@ function InsuranceScheduleBody({ project, data, verification }: {
           ))}
         </div>
         {g7Pct < 100 && (
-          <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+          <div className="mt-3 p-3 bg-amber-50 border border-amber-200 text-xs text-amber-800">
             <AlertTriangle className="w-3.5 h-3.5 inline mr-1.5 text-amber-600" />
             <strong>{g7Total - g7Satisfied} item{g7Total - g7Satisfied !== 1 ? 's' : ''}</strong> outstanding before G7 gate can be confirmed as complete.
           </div>

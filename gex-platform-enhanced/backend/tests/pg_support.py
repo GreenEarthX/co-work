@@ -258,3 +258,28 @@ def throwaway_pg_database(name: str):
     finally:
         admin_sql(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
 
+
+
+def admit_any_cost_index(monkeypatch):
+    """Widen the one model/subject declaration so a THROWAWAY index code is a valid subject.
+
+    Rule 1 (JML, 9 Dec 2026) applies the Gabillon model to the CEPCI and nothing else. Tests of
+    the window, calibration and weighting machinery cannot use the CEPCI: they would write the
+    live record. They fit synthetic codes instead, so the rule has to be widened for them
+    deliberately and in one place, exactly as `PRICING_TERMS` is widened for the real-terms
+    checks (8 Dec). Their subject is the machinery; the rule itself is owned by
+    `tests/test_model_subject_rules.py`, which runs with it in force.
+
+    Patched on the MODULE attribute, which is what every enforcement point resolves at call
+    time -- `rc.model_may_be_applied(...)`, or a function-local import of it. A test that
+    patched a name bound at import would widen nothing and pass for the wrong reason.
+    """
+    from app.core import reference_catalog as rc
+    real = rc.model_may_be_applied
+
+    def any_index(model, kind, code=None):
+        if (kind or "").strip().upper() == "COST_INDEX":
+            return (model or "").strip().upper() == rc.model_for_subject("COST_INDEX")
+        return real(model, kind, code)
+
+    monkeypatch.setattr(rc, "model_may_be_applied", any_index)

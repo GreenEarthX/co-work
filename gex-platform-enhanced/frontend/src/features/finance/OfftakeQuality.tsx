@@ -137,9 +137,9 @@ function ScoreBar({ score }: { score: number }) {
   const color = scoreColor(score);
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden">
+      <div className="flex-1 h-2 bg-slate-100 overflow-hidden">
         <div
-          className="h-full rounded-full transition-all duration-500"
+          className="h-full duration-500"
           style={{ width: `${score}%`, backgroundColor: color }}
         />
       </div>
@@ -157,11 +157,11 @@ function TestCard({ test }: { test: OfftakeTest }) {
 
   return (
     <div
-      className="rounded-xl overflow-hidden"
+      className="overflow-hidden"
       style={{ border: "1px solid var(--border, #e2e8f0)" }}
     >
       <button
-        className="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-opacity-80"
+        className="w-full flex items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-opacity-80"
         style={{ backgroundColor: "var(--surface-raised, #f8fafc)" }}
         onClick={() => setOpen((o) => !o)}
       >
@@ -178,7 +178,7 @@ function TestCard({ test }: { test: OfftakeTest }) {
           )}
         </span>
         <span
-          className={`px-2 py-0.5 rounded-full text-xs font-bold ${meta.bg} ${meta.text}`}
+          className={`px-2 py-0.5 text-xs font-bold ${meta.bg} ${meta.text}`}
         >
           {meta.label}
         </span>
@@ -194,7 +194,7 @@ function TestCard({ test }: { test: OfftakeTest }) {
       </button>
       {open && (
         <div
-          className="px-4 py-3 text-sm"
+          className="px-3 py-2 text-sm"
           style={{
             borderTop: "1px solid var(--border, #e2e8f0)",
             color: "var(--text-muted, #64748b)",
@@ -240,13 +240,12 @@ export function OfftakeQuality() {
   if (visibleProjects.length === 0) {
     return (
       <div
-        className="min-h-screen p-6 flex items-center justify-center"
-        style={{ backgroundColor: "var(--surface, #f8fafc)" }}
-      >
+        className="mx-auto flex max-w-6xl items-center justify-center px-2 py-8"
+              >
         <div className="text-center max-w-md">
-          <AlertTriangle size={40} className="mx-auto mb-4 text-amber-500" />
+          <AlertTriangle size={40} className="mx-auto mb-2 text-amber-500" />
           <h2
-            className="text-lg font-bold mb-2"
+            className="text-[13px] font-bold mb-2"
             style={{ color: "var(--text, #0f172a)" }}
           >
             No Projects Available
@@ -268,13 +267,12 @@ export function OfftakeQuality() {
   if (!data) {
     return (
       <div
-        className="min-h-screen p-6 flex items-center justify-center"
-        style={{ backgroundColor: "var(--surface, #f8fafc)" }}
-      >
+        className="mx-auto flex max-w-6xl items-center justify-center px-2 py-8"
+              >
         <div className="text-center max-w-md">
-          <AlertTriangle size={40} className="mx-auto mb-4 text-amber-500" />
+          <AlertTriangle size={40} className="mx-auto mb-2 text-amber-500" />
           <h2
-            className="text-lg font-bold mb-2"
+            className="text-[13px] font-bold mb-2"
             style={{ color: "var(--text, #0f172a)" }}
           >
             Offtake assessment unavailable
@@ -295,15 +293,12 @@ export function OfftakeQuality() {
 
   return (
     <div
-      className="min-h-screen p-6"
-      style={{
-        backgroundColor: "var(--surface, #f8fafc)",
-        color: "var(--text, #0f172a)",
-      }}
+      className="mx-auto max-w-6xl space-y-2 px-2 py-2"
+      style={{ color: "var(--text, #0f172a)" }}
     >
       {/* ── Header ──────────────────────────────────────────── */}
-      <div className="mb-6">
-        <h1 className="text-xl font-bold mb-1 flex items-center gap-2">Offtake Quality Assessment <UnverifiedBadge verification={ds.verification} /></h1>
+      <div className="mb-3">
+        <h1 className="text-[14px] font-bold mb-1 flex items-center gap-2">Offtake Quality Assessment <UnverifiedBadge verification={ds.verification} /></h1>
         <p className="text-sm" style={{ color: "var(--text-muted, #64748b)" }}>
           {TAB_DESCRIPTIONS.OFFTAKE_QUALITY}
         </p>
@@ -311,7 +306,7 @@ export function OfftakeQuality() {
 
       {/* ── Project selector + quality ring ─────────────────── */}
       <div
-        className="rounded-xl p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center gap-6"
+        className="p-3 mb-3 flex flex-col sm:flex-row items-start sm:items-center gap-6"
         style={{
           border: "1px solid var(--border, #e2e8f0)",
           backgroundColor: "var(--surface-raised, #f8fafc)",
@@ -327,7 +322,7 @@ export function OfftakeQuality() {
           <select
             value={selectedProjectId}
             onChange={(e) => setSelectedProjectId(e.target.value)}
-            className="w-full rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2"
+            className="w-full px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2"
             style={{
               border: "1px solid var(--border, #e2e8f0)",
               backgroundColor: "var(--surface, #fff)",
@@ -348,7 +343,7 @@ export function OfftakeQuality() {
           </p>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <QualityRing score={data.overall} />
           <div>
             <p
@@ -358,7 +353,7 @@ export function OfftakeQuality() {
               Overall Offtake Quality
             </p>
             <p
-              className="text-2xl font-bold"
+              className="text-[15px] font-bold"
               style={{ color: scoreColor(data.overall) }}
             >
               {data.overall}/100
@@ -380,7 +375,7 @@ export function OfftakeQuality() {
       </div>
 
       {/* ── Five Test Cards ──────────────────────────────────── */}
-      <div className="flex flex-col gap-3 mb-6">
+      <div className="flex flex-col gap-3 mb-3">
         <h2
           className="text-sm font-bold uppercase tracking-wide"
           style={{ color: "var(--brand, #0ea5e9)" }}
@@ -395,7 +390,7 @@ export function OfftakeQuality() {
       {/* ── Red Flags ────────────────────────────────────────── */}
       {hasFlags && (
         <div
-          className="rounded-xl p-5 mb-4"
+          className="p-3 mb-2"
           style={{ border: "1px solid #fca5a5", backgroundColor: "#fff1f2" }}
         >
           <div className="flex items-center gap-2 mb-3">
@@ -421,7 +416,7 @@ export function OfftakeQuality() {
       {/* ── Remedies ─────────────────────────────────────────── */}
       {hasRemedies && (
         <div
-          className="rounded-xl p-5"
+          className="p-3"
           style={{ border: "1px solid #93c5fd", backgroundColor: "#eff6ff" }}
         >
           <div className="flex items-center gap-2 mb-3">
@@ -438,7 +433,7 @@ export function OfftakeQuality() {
               >
                 {/* Visual checkbox — not interactive */}
                 <span
-                  className="mt-0.5 shrink-0 w-4 h-4 rounded border-2 border-blue-400 inline-flex items-center justify-center"
+                  className="mt-0.5 shrink-0 w-4 h-4 border-2 border-blue-400 inline-flex items-center justify-center"
                   style={{ minWidth: 16 }}
                 />
                 {remedy}
@@ -451,7 +446,7 @@ export function OfftakeQuality() {
       {/* No flags — confirmation message */}
       {!hasFlags && !hasRemedies && (
         <div
-          className="rounded-xl p-4 flex items-center gap-3"
+          className="px-3 py-2 flex items-center gap-3"
           style={{ border: "1px solid #86efac", backgroundColor: "#f0fdf4" }}
         >
           <CheckCircle2 size={18} className="text-green-600 shrink-0" />

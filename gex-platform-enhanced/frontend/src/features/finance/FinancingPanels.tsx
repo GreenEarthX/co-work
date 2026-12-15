@@ -29,7 +29,7 @@ export function PublishedStatus({ p, people }: { p: Published; people: Financing
 
 export function NothingPublished({ view }: { view: FinancingView }) {
   return (
-    <div className="rounded border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nothing-published">
+    <div className="border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700" data-testid="nothing-published">
       {view.published_none}{' '}
       {view.disclosure === 'OWNER'
         ? <>Figures appear here once a returns version is published from <Link className="underline" to={CHAIN}>the calculation chain</Link> (step 4).</>
@@ -78,7 +78,8 @@ export function WorkingCases({ cases, people }: { cases: WorkingCase[]; people: 
         <table className="w-full text-xs">
           <thead><tr><th className={th}>Case</th><th className={th}>Standing</th><th className={th}>TEA run</th><th className={thr}>FCI</th>
             <th className={thr}>Debt</th><th className={thr}>Grant</th><th className={thr}>Rate</th><th className={thr}>Tenor</th>
-            <th className={thr}>Unfunded need</th><th className={th}>Saved</th></tr></thead>
+            <th className={thr}>Unfunded need</th><th className={thr}>at index 95%</th>
+            <th className={th}>Saved</th></tr></thead>
           <tbody>{cases.map(c => (
             <tr key={c.version_id} data-testid={`case-${c.standing.standing}`}>
               <td className={td}>v{c.version_number}</td>
@@ -88,10 +89,19 @@ export function WorkingCases({ cases, people }: { cases: WorkingCase[]; people: 
               <td className={tdr}>{eurM(c.fci_eur)}</td><td className={tdr}>{eurM(c.debt_eur)}</td><td className={tdr}>{eurM(c.grant_eur)}</td>
               <td className={tdr}>{pct(c.interest_rate)}</td><td className={tdr}>{c.debt_tenor_years ?? '—'}</td>
               <td className={tdr}>{c.funding ? (c.funding.remaining_need_eur == null ? 'unknown' : eurM(c.funding.remaining_need_eur)) : 'no plan'}</td>
+              {/* R7: the same need with the cost index at the top of its 90% band. A dash means
+                  the run records no band that applies, which the funding panel states in words. */}
+              <td className={tdr} data-testid={`case-index-need-${c.version_id}`}>
+                {c.funding?.index_exposure?.applies
+                  ? (c.funding.index_exposure.remaining_need_at_index_high == null
+                      ? 'unknown' : eurM(c.funding.index_exposure.remaining_need_at_index_high))
+                  : '—'}</td>
               <td className={td}>{personLabel(people, c.saved_by)}, {formatTime(c.saved_at)}</td>
             </tr>))}</tbody>
         </table>)}
-      <p className={foot}>{[...new Set(cases.map(c => millionsLabel(ccyOf(c))))].join(', ') || millionsLabel(ccyOf())}. Standing is re-derived on every read from the TEA run each case cites. Only a version published
+      {/* The unit names the cases' own currencies. With no case there is no amount to label, so no unit is
+          printed: a default would name a currency nothing on the screen is in (an INR project read "M EUR"). */}
+      <p className={foot} data-testid="working-cases-foot">{cases.length ? <>{[...new Set(cases.map(c => millionsLabel(ccyOf(c))))].join(', ')}. Standing is re-derived on every read from the TEA run each case cites. </> : null}Only a version published
         from <Link className="underline" to={CHAIN}>the chain</Link> reaches a lender.</p>
     </section>
   )

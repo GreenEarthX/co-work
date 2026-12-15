@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import re
 
-from typing import NamedTuple
+from typing import Iterable, NamedTuple, Optional
 
 # Subset of the frontend's unit families that the registry uses.
 UNIT_FAMILIES: dict[str, tuple[str, ...]] = {
@@ -245,14 +245,381 @@ def index_forward_def(parameter_key: str) -> ParameterDef | None:
         f"period with no published observation -- a published value always wins.")
 
 
+# ── index estimation windows: the window is a decision, so it is an approvable row ───────────
+# R4 (4 Dec 2026). A Gabillon fit has no window parameter -- the window IS which points are sent --
+# and the window moves the answer: the CEPCI's nominal escalation runs 2.37%/yr on 1990-2025
+# against 3.40%/yr on 1963-2025, about 8.5% on the 2030 forward. That is a judgement about which
+# past is evidence for the future, not a calculation, so it belongs where every other judgement
+# of its kind lives: a reference row a named person approves.
+#
+# TWO keys, because there are two different decisions:
+#   index_window_CEPCI                      fit the index in NOMINAL terms
+#   index_window_CEPCI_real_US_GDPDEF       fit it in REAL terms against that deflator,
+#                                           and carry the inflation view separately
+# `_real_` is lowercase and an index code is not, so the split point is unambiguous however many
+# underscores either code carries.
+#
+# value_base is the window's FIRST year; value_low / value_high are the range of first years
+# examined, so the row records what was considered and rejected as well as what was chosen. The
+# last year is not a choice -- a fit always runs to the last observation in the record.
+#
+# As with the forwards, whether CODE and the deflator name real indices, and whether the chosen
+# year exists in the record, cannot be answered here (this module must import without a database):
+# `reference_registry._check_index_window` asks, where there is a connection.
+INDEX_WINDOW_RE = re.compile(
+    r"^index_window_([A-Z][A-Z0-9_]{1,39})(?:_real_([A-Z][A-Z0-9_]{1,39}))?$")
+
+# ── which terms can be a DECISION, and which are a STUDY (8 Dec 2026) ────────────────────────
+# The shape above admits both, and it has to: three REAL rows were approved on 4 Dec and the
+# screens that drive their withdrawal must still be able to read, parse and describe them.
+# Proposing a fourth is a different matter.
+#
+# A REAL fit prices in constant money. `propose_cepci_forward_20261203.py` refuses to build a
+# forward from one, because nothing in the platform carries an inflation view to turn it back
+# into a nominal index -- so a REAL window, standing alone, can never price anything. That makes
+# it a sensitivity study, and `index_calibration` already has the right word for one: a run is
+# BASIS or SENSITIVITY, and `for_key` never answers from a SENSITIVITY row. All four real-deflated
+# CEPCI fits are on record there, correctly marked SENSITIVITY.
+#
+# What went wrong is that the same studies were ALSO written into `reference_parameter`, which
+# has no such axis -- its only axis is `state` -- and `index_calibration.require_window` reads
+# the registry, not the calibration record. So a study marked "not the decision" one layer down
+# arrived as `approved` one layer up, and the production gate read the upper layer. Three
+# approved studies then deadlocked the gate (CONFLICT), which is why no forward can be proposed
+# and the band in force is still the narrow one.
+#
+# The fix is that a study must not be PROPOSABLE as a decision. It stays previewable on the
+# console and recordable as a SENSITIVITY calibration; it simply cannot occupy an approval slot.
+# This is the ONE declaration of the rule: `reference_registry` enforces it at propose and at
+# approve, and the forward script asks it rather than repeating the comparison. A second literal
+# `!= "NOMINAL"` anywhere is a second rule that can drift from this one.
+PRICING_TERMS = ("NOMINAL",)
+
+
+def terms_can_price(terms: Optional[str]) -> bool:
+    """Can a window in these terms produce a forward that prices a TEA run?"""
+    return (terms or "").strip().upper() in PRICING_TERMS
+
+
+def window_terms(parameter_key: str) -> Optional[str]:
+    """NOMINAL or REAL for a well-shaped window key, else None."""
+    parsed = parse_index_window(parameter_key)
+    if not parsed:
+        return None
+    return "REAL" if parsed[1] else "NOMINAL"
+
+
+def why_terms_cannot_price(terms: Optional[str], deflator_code: Optional[str] = None) -> str:
+    """The refusal, in the words a person acting on it needs."""
+    against = f" against {deflator_code}" if deflator_code else ""
+    return (
+        f"a {(terms or 'REAL').upper()} window{against} prices in constant money, and nothing in "
+        f"the platform carries an inflation view to turn its forward back into a nominal index, "
+        f"so it can never price a TEA run. That makes it a sensitivity study, not a decision: "
+        f"run it on the console and record it with index_calibration.record(standing="
+        f"'SENSITIVITY'), where it is comparable with every other window examined. Only "
+        f"{' / '.join(PRICING_TERMS)} terms may be proposed as the window in force.")
+
+
+def index_window_key(index_code: str, deflator_code: str | None = None) -> str:
+    """The registry key for one index's estimation window, in nominal or real terms."""
+    return (f"index_window_{index_code}_real_{deflator_code}" if deflator_code
+            else f"index_window_{index_code}")
+
+
+def parse_index_window(parameter_key: str) -> tuple[str, str | None] | None:
+    """`index_window_CEPCI` -> ('CEPCI', None); `..._real_US_GDPDEF` -> ('CEPCI', 'US_GDPDEF')."""
+    m = INDEX_WINDOW_RE.match(parameter_key or "")
+    return (m.group(1), m.group(2)) if m else None
+
+
+def index_window_def(parameter_key: str) -> ParameterDef | None:
+    """The ParameterDef for a well-shaped index window key, or None."""
+    parsed = parse_index_window(parameter_key)
+    if not parsed:
+        return None
+    code, deflator = parsed
+    terms = f"REAL, deflated by {deflator}" if deflator else "NOMINAL"
+    return ParameterDef(
+        "DIMENSIONLESS",
+        f"{code} estimation window ({terms}): value_base = the FIRST year of the window a "
+        f"calibration may be fitted on, value_low / value_high = the range of first years "
+        f"examined. The window always runs to the last observation in the record. Approving one "
+        f"of these rows chooses the terms as well as the window; two approved at once is a "
+        f"conflict, not a choice.")
+
+
+# ── a DERIVED level a person accepts ─────────────────────────────────────────────────────────
+# JML, 4 Dec 2026: "Accept the CEPCI 2025 provenance, allow the input revision. accept the
+# 1963-2025 historical as true."
+#
+# The record holds 2025 at 813.1 with kind DERIVED: the publisher stated a CHANGE (+1.6% on 2024)
+# and not a level, so 800.3 x 1.016 is GEX's arithmetic, not a publication. `kind` is a fact about
+# provenance and does not become PUBLISHED because somebody accepts the number -- the publisher
+# still has not printed it. What acceptance settles is a different question: whether the year may
+# be USED. Today the bridge sends PUBLISHED levels only, so a derived year prices nothing and a
+# quote dated in it is refused by name.
+#
+# So the acceptance is its own row, and it goes where every other judgement about a number lives:
+#
+#   index_level_CEPCI_2025     value_base = the level accepted, which must EQUAL the level in the
+#                              record. Approving this does not restate the number -- it authorises
+#                              the one already recorded. A restatement is a new observation with
+#                              `revision_of`, by whoever can show the publication.
+#
+# Low and high are the same number: a level is not a range. Approving one of these lets exactly
+# that year's derived level price a run, and the run records that it did (kind DERIVED travels
+# with the value into the engine, which labels it).
+INDEX_LEVEL_RE = re.compile(r"^index_level_([A-Z][A-Z0-9_]{1,39})_(\d{4})$")
+
+
+def index_level_key(index_code: str, year: str | int) -> str:
+    """The registry key accepting one index's DERIVED level for one year."""
+    return f"index_level_{index_code}_{year}"
+
+
+def parse_index_level(parameter_key: str) -> tuple[str, str] | None:
+    """`index_level_CEPCI_2025` -> ('CEPCI', '2025'); anything else -> None."""
+    m = INDEX_LEVEL_RE.match(parameter_key or "")
+    return (m.group(1), m.group(2)) if m else None
+
+
+def index_level_def(parameter_key: str) -> ParameterDef | None:
+    """The ParameterDef for a well-shaped accepted-level key, or None."""
+    parsed = parse_index_level(parameter_key)
+    if not parsed:
+        return None
+    code, year = parsed
+    return ParameterDef(
+        "DIMENSIONLESS",
+        f"{code} {year}: acceptance of a level the record carries as DERIVED -- GEX computed it "
+        f"from a publisher-reported change, nobody published it. value_base must equal the level "
+        f"in force in the record; approving this authorises that level to price a run for this "
+        f"one year, and does not make it published. A FORWARD is a forecast; this is not.")
+
+
+# ── the calibration bounds: a declared judgement that sets the width of a priced band ───────
+# 6 Dec 2026. `BOUNDS` in the engine's `pricing/gabillon/history.py` was written as a guard
+# against a degenerate optimum ("without them the likelihood runs to a degenerate corner"). It is
+# no longer only that. `parameter_envelope` reports the widest band any parameter vector inside
+# the 95% profile-likelihood region produces, and on the CEPCI's 63 points BOTH edges of that
+# band are produced by vectors sitting on three declared bounds at once (kappa on its 0.05 floor,
+# rho at -0.95, mu_L at its 15% ceiling). `funding.index_exposure` prices construction at the top
+# of the band. So these five intervals set a capital figure, and they were five numbers in a
+# source file with no recorded provenance.
+#
+#   index_bound_GABILLON2F_KAPPA_min       value_base = the floor, in the parameter's own units
+#   index_bound_GABILLON2F_KAPPA_max       value_base = the ceiling
+#
+# ONE ROW PER ENDPOINT, not one per parameter, because `value_base` is required and must be a
+# number somebody decided: the midpoint of an admissible interval is not a decision, and the
+# fitted value is not a bound. Each side is also its own judgement -- raising a floor is not
+# loosening a ceiling -- and the registry supersedes within a key, so a new floor replaces the
+# floor alone.
+#
+# This family is CLOSED, not admitted by shape, which is the opposite choice from the index
+# forwards and windows. The difference is real: an index code names a row in `cost_index`, so the
+# catalogue cannot know the codes and must admit them by shape. A model is CODE -- adding one
+# means writing an engine module anyway, so editing this table is proportionate, and closing the
+# set removes the shape ambiguity that `<MODEL>_<PARAM>` would otherwise carry (both are uppercase
+# with underscores, so `..._GABILLON2F_SIGMA_S_min` has two readings and a greedy regex would pick
+# one silently).
+#
+# NOT every constant in the model: MEASUREMENT_SD, PRIOR_L_SD and lambda_S = 0 are declared and
+# fixed, and a bound on them is not a bound -- changing one changes the model, not its admissible
+# region. They stay in the engine, stated in the run's `provenance.fixed`.
+
+# A bound's own units and what it means. The engine is the authority on the model; this table is
+# the authority on what a reader is shown and which unit family the value is stored in.
+_BOUND_UNITS: dict[str, tuple[str, str, str]] = {
+    # parameter -> (unit family, description of the quantity, its unit in words)
+    "KAPPA": ("DIMENSIONLESS",
+              "speed at which the published index is pulled towards the latent long-run level",
+              "per year"),
+    "SIGMA_S": ("DIMENSIONLESS",
+                "volatility of the transient (short-factor) shock to the published index",
+                "log units per square root of a year"),
+    "SIGMA_L": ("DIMENSIONLESS",
+                "volatility of the permanent shock to the latent long-run level",
+                "log units per square root of a year"),
+    "RHO": ("DIMENSIONLESS",
+            "correlation between the transient and permanent shocks",
+            "a correlation, between -1 and 1"),
+    "MU_L": ("RATE_PER_YEAR",
+             "drift of the latent long-run level: the long-run escalation the forward extrapolates",
+             "a fraction per year"),
+    "ALPHA": ("DIMENSIONLESS",
+              "speed at which annual log growth reverts towards its long-run rate",
+              "per year"),
+    "H1": ("DIMENSIONLESS",
+           "volatility of the shock to annual log growth",
+           "log units per square root of a year"),
+    "H2": ("RATE_PER_YEAR",
+           "long-run log growth TIMES alpha; only the ratio H2/alpha is identified",
+           "a fraction per year, times alpha"),
+}
+
+# Which model has which parameters. A model code names engine code, never a database row.
+CALIBRATION_MODELS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "GABILLON2F": ("Gabillon two-factor on log levels (pf_engine.pricing.gabillon.history), the "
+                   "model that calibrates the CEPCI forward curve",
+                   ("KAPPA", "SIGMA_S", "SIGMA_L", "RHO", "MU_L")),
+    "LBW": ("reduced mean-reverting log-growth model (pf_engine.pricing.cost_index_lbw), the "
+            "model for a renewable fuel's price curve",
+            ("ALPHA", "H1", "H2")),
+}
+
+# ── WHICH MODEL MAY BE APPLIED TO WHAT (JML, 9 December 2026) ────────────────
+#
+# Two standing rules:
+#
+#   1. The Gabillon two-factor model is for the CEPCI forward curve calibration
+#      and for nothing else.
+#   2. The reduced LBW log-growth model is for each renewable fuel curve and for
+#      nothing else.
+#
+# They are a SWAP of what the tree had grown into, so read them against it:
+#
+#   · Gabillon was doing TWO jobs. `pricing/gabillon/history.py` calibrates the
+#     CEPCI forward — rule 1, correct, and all six calibrations on record are
+#     that. But `pricing/gabillon/engine.py` + `core/gabillon.py` also drew a
+#     price curve for each MOLECULE (H2, SAF, e-methanol ...) from a hardcoded
+#     SEED_PARAMS table, and `core/tea_market_reference.py` put that curve on
+#     every chain TEA run's report. Rule 1 takes Gabillon off the fuel.
+#   · LBW was applied to the COST INDEX — it was built on 5 Dec as a second
+#     CEPCI model, it is what `/pf/index/forward-lbw` and the weighted
+#     calibration workbench fit, and `docs/reference/cost_index_lbw_model.py`
+#     is the reference for that use. Rule 2 takes LBW off the cost index.
+#
+# A SUBJECT is what a model is applied to. A deflator is NOT a subject: a
+# real-terms study of the CEPCI divides the CEPCI by US_GDPDEF and the subject
+# is still the CEPCI, which is why `deflator_code` is checked separately.
+#
+# THE RULE IS ONE DECLARATION. Do not restate it as a literal anywhere: a
+# comparison against "GABILLON2F" or "CEPCI" spelled out in a script or a route
+# is how the terms rule came to be enforced in one script and unknown to the
+# registry (8 Dec). Call `model_for_subject` / `model_may_be_applied`.
+#
+#: The one cost index whose forward curve Gabillon calibrates.
+CEPCI_CODE = "CEPCI"
+#: subject kind -> the model that may be applied to it. Nothing else may be.
+MODEL_FOR_SUBJECT: dict[str, str] = {
+    "COST_INDEX": "GABILLON2F",
+    "FUEL_CURVE": "LBW",
+}
+SUBJECT_KINDS = tuple(MODEL_FOR_SUBJECT)
+
+
+def model_for_subject(kind: str) -> Optional[str]:
+    """The only model that may be applied to this subject kind, or None if unknown."""
+    return MODEL_FOR_SUBJECT.get((kind or "").strip().upper())
+
+
+def model_may_be_applied(model: str, kind: str, code: Optional[str] = None) -> bool:
+    """May `model` be applied to a subject of this kind (and, for a cost index, this code)?
+
+    `code` is the subject's identifier: a cost index code, or a fuel id. For a cost
+    index only the CEPCI qualifies — rule 1 names the CEPCI forward curve, not cost
+    indices in general, so a Eurostat component or a BEA deflator is not a subject
+    Gabillon may be applied to even though both are recorded cost indices.
+    """
+    model = (model or "").strip().upper()
+    if model_for_subject(kind) != model:
+        return False
+    if model == "GABILLON2F":
+        return (code or "").strip().upper() == CEPCI_CODE
+    return True
+
+
+def model_from_parameters(parameter_names: Iterable[str]) -> Optional[str]:
+    """Which declared model reported THESE parameters, or None if no declared model did.
+
+    Identification from the fit's own evidence, so a model that does not name itself is still
+    recognised and -- the point -- still cannot be MIStaken. Taking the subject's declared model
+    as the fallback was not safe: it could not tell an old Gabillon build that predates
+    `model_code` from an LBW fit that failed to state one, and would have recorded the second as
+    the first. The parameter sets are disjoint and already declared in `CALIBRATION_MODELS`
+    (kappa / sigma_S / sigma_L / rho / mu_L against alpha / H1 / H2), so the fit says which
+    model made it whether or not the engine was polite enough to.
+
+    Exact match on purpose: a response carrying a superset or a subset is not a fit of a model
+    this platform knows, and None sends it to a refusal rather than to a guess.
+    """
+    from app.core.index_bounds import ENGINE_NAMES
+    got = {str(n) for n in parameter_names}
+    for model, names in ENGINE_NAMES.items():
+        if got == set(names.values()):
+            return model
+    return None
+
+
+def why_model_cannot_be_applied(model: str, kind: str, code: Optional[str] = None) -> str:
+    """The refusal, in words, naming the rule and what to use instead."""
+    model = (model or "").strip().upper()
+    kind = (kind or "").strip().upper()
+    allowed = model_for_subject(kind)
+    subject = f"{code}" if code else f"a {kind.lower().replace('_', ' ')}"
+    if model == "GABILLON2F" and kind == "COST_INDEX" and allowed == model:
+        return (f"the Gabillon two-factor model calibrates the {CEPCI_CODE} forward curve and "
+                f"nothing else, and {subject} is not the {CEPCI_CODE}. A recorded index other "
+                f"than the {CEPCI_CODE} is kept and shown as history; it may serve as the "
+                f"deflator of a real-terms {CEPCI_CODE} study, which leaves the {CEPCI_CODE} "
+                f"the subject. It is not itself a subject for this model.")
+    if allowed and allowed != model:
+        return (f"the {model} model may not be applied to {subject}: {allowed} is the model for "
+                f"a {kind.lower().replace('_', ' ')}. Gabillon calibrates the {CEPCI_CODE} "
+                f"forward curve; LBW calibrates a renewable fuel's price curve. Neither crosses.")
+    return (f"{model!r} is not a model this platform applies to "
+            f"{subject}: the subject kinds are {' / '.join(SUBJECT_KINDS)}.")
+
+
+SIDES = ("min", "max")
+
+# Every key this family admits, built once. A lookup, so there is nothing to parse ambiguously.
+INDEX_BOUND_KEYS: dict[str, tuple[str, str, str]] = {
+    f"index_bound_{model}_{param}_{side}": (model, param, side)
+    for model, (_, params) in CALIBRATION_MODELS.items()
+    for param in params for side in SIDES}
+
+
+def index_bound_key(model: str, parameter: str, side: str) -> str:
+    """The registry key for one endpoint of one model parameter's admissible interval."""
+    return f"index_bound_{model}_{parameter}_{side}"
+
+
+def parse_index_bound(parameter_key: str) -> tuple[str, str, str] | None:
+    """`index_bound_GABILLON2F_KAPPA_min` -> ('GABILLON2F', 'KAPPA', 'min'); else None."""
+    return INDEX_BOUND_KEYS.get(parameter_key or "")
+
+
+def index_bound_def(parameter_key: str) -> ParameterDef | None:
+    """The ParameterDef for a declared calibration-bound key, or None."""
+    parsed = parse_index_bound(parameter_key)
+    if not parsed:
+        return None
+    model, param, side = parsed
+    family, what, unit = _BOUND_UNITS[param]
+    edge = "lowest" if side == "min" else "highest"
+    return ParameterDef(
+        family,
+        f"{model} {param} {side}: the {edge} value a calibration of this model may return for "
+        f"{what} ({unit}). value_base is that endpoint; low and high are the range considered. "
+        f"A fit that ends ON this bound is reported and is not an estimate from the data, and the "
+        f"width of the forward band depends on these endpoints -- the band GEX prices capital at.")
+
+
 def family_of(parameter_key: str) -> str | None:
-    pdef = PARAMETERS.get(parameter_key) or index_forward_def(parameter_key)
+    pdef = (PARAMETERS.get(parameter_key) or index_forward_def(parameter_key)
+            or index_window_def(parameter_key) or index_level_def(parameter_key)
+            or index_bound_def(parameter_key))
     return pdef.family if pdef else None
 
 
 def describe(parameter_key: str) -> str | None:
-    """The catalogue's description of a key, generated for an index forward."""
-    pdef = PARAMETERS.get(parameter_key) or index_forward_def(parameter_key)
+    """The catalogue's description of a key, generated for an index forward or window."""
+    pdef = (PARAMETERS.get(parameter_key) or index_forward_def(parameter_key)
+            or index_window_def(parameter_key) or index_level_def(parameter_key)
+            or index_bound_def(parameter_key))
     return pdef.description if pdef else None
 
 

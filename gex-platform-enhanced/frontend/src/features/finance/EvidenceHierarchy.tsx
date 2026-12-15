@@ -557,17 +557,17 @@ export default function EvidenceHierarchy() {
         : activeProject.name;
 
   return (
-    <div className="max-w-7xl space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-lg font-bold text-[var(--text-primary)]">
+          <h1 className="font-display text-[13px] font-bold text-[var(--text-primary)]">
             Evidence Hierarchy
           </h1>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
             {introCopy}
           </p>
         </div>
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-right">
+        <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-right">
           <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
             Access scope
           </div>
@@ -589,7 +589,7 @@ export default function EvidenceHierarchy() {
         <DealKillerBanner killers={killers} projectName={activeProject.name} />
       )}
 
-      <div className="gex-card rounded-2xl p-4">
+      <div className="gex-card px-3 py-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
@@ -612,7 +612,7 @@ export default function EvidenceHierarchy() {
                 onClick={() =>
                   setProjectDataFilter(filter.id as ProjectDataFilter)
                 }
-                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                className={`border px-3 py-1.5 text-xs font-semibold ${
                   projectDataFilter === filter.id
                     ? "border-[var(--brand)] bg-[var(--brand-light)] text-[var(--brand)]"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]"
@@ -625,7 +625,7 @@ export default function EvidenceHierarchy() {
               <button
                 type="button"
                 onClick={() => setScopeProjectId("ALL")}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                className={`border px-3 py-1.5 text-xs font-semibold ${
                   scopeProjectId === "ALL"
                     ? "border-[var(--brand)] bg-[var(--brand-light)] text-[var(--brand)]"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]"
@@ -642,7 +642,7 @@ export default function EvidenceHierarchy() {
                   setScopeProjectId(project.id);
                   setSelectedProjectId(project.id);
                 }}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                className={`border px-3 py-1.5 text-xs font-semibold ${
                   scopeProjectId === project.id
                     ? "border-[var(--brand)] bg-[var(--brand-light)] text-[var(--brand)]"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]"
@@ -655,51 +655,51 @@ export default function EvidenceHierarchy() {
         </div>
 
         {projects.length === 0 && (
-          <div className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text-secondary)]">
+          <div className="mt-2 border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-secondary)]">
             No visible projects match the current data filter.
           </div>
         )}
 
-        <div className="mt-4 grid gap-3 md:grid-cols-4">
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+        <div className="mt-2 grid gap-3 md:grid-cols-4">
+          <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
             <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
               Projects
             </div>
-            <div className="mt-1 text-xl font-bold text-[var(--text-primary)]">
+            <div className="mt-1 text-[14px] font-bold text-[var(--text-primary)]">
               {scopedProjects.length}
             </div>
             <div className="mt-1 text-xs text-[var(--text-secondary)]">
               Geographies: {scopeMeta.geographies.join(", ") || "N/A"}
             </div>
           </div>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+          <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
             <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
               Molecules
             </div>
-            <div className="mt-1 text-xl font-bold text-[var(--text-primary)]">
+            <div className="mt-1 text-[14px] font-bold text-[var(--text-primary)]">
               {scopeMeta.molecules.length}
             </div>
             <div className="mt-1 text-xs text-[var(--text-secondary)]">
               {scopeMeta.molecules.join(", ") || "N/A"}
             </div>
           </div>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+          <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
             <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
               Average Size
             </div>
-            <div className="mt-1 text-xl font-bold text-[var(--text-primary)]">
+            <div className="mt-1 text-[14px] font-bold text-[var(--text-primary)]">
               {averageProjectSize} MTPD
             </div>
             <div className="mt-1 text-xs text-[var(--text-secondary)]">
               Current rights-scoped portfolio
             </div>
           </div>
-          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+          <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
             <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
               Verified Share
             </div>
             <div
-              className={`mt-1 text-xl font-bold ${metricTone(verifiedPct, 70)}`}
+              className={`mt-1 text-[14px] font-bold ${metricTone(verifiedPct, 70)}`}
             >
               {verifiedPct}%
             </div>
@@ -724,9 +724,9 @@ export default function EvidenceHierarchy() {
         ].map((item) => (
           <div
             key={item.label}
-            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3"
+            className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
           >
-            <div className="text-lg font-bold tabular-nums text-[var(--text-primary)]">
+            <div className="text-[13px] font-bold tabular-nums text-[var(--text-primary)]">
               {item.count}
             </div>
             <div className="text-xs font-semibold text-[var(--text-secondary)]">
@@ -742,39 +742,39 @@ export default function EvidenceHierarchy() {
         The weights feed the Effective column only, as a reading aid. Gates are decided by the status of each evidence item, never by a weighted score. The split between audited and confirmed items is estimated from the verified count on the project file.
       </p>
 
-      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="overflow-hidden border border-[var(--border)] bg-[var(--surface)]">
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-[var(--border)] bg-[var(--surface-muted)]">
-              <th className="w-10 px-3 py-3" />
-              <th className="px-4 py-3 text-left font-semibold text-[var(--text-secondary)]">
+              <th className="w-10 px-3 py-2" />
+              <th className="px-3 py-2 text-left font-semibold text-[var(--text-secondary)]">
                 Gate
               </th>
-              <th className="px-3 py-3 text-right font-semibold text-[var(--text-secondary)]">
+              <th className="px-3 py-2 text-right font-semibold text-[var(--text-secondary)]">
                 Projects
               </th>
-              <th className="px-3 py-3 text-right font-semibold text-[var(--text-secondary)]">
+              <th className="px-3 py-2 text-right font-semibold text-[var(--text-secondary)]">
                 Solved
               </th>
-              <th className="px-3 py-3 text-right font-semibold text-[var(--text-secondary)]">
+              <th className="px-3 py-2 text-right font-semibold text-[var(--text-secondary)]">
                 Pending
               </th>
-              <th className="px-3 py-3 text-right font-semibold text-[var(--text-secondary)]">
+              <th className="px-3 py-2 text-right font-semibold text-[var(--text-secondary)]">
                 Unresolved
               </th>
-              <th className="px-3 py-3 text-right font-semibold text-[var(--text-secondary)]">
+              <th className="px-3 py-2 text-right font-semibold text-[var(--text-secondary)]">
                 Audited
               </th>
-              <th className="px-3 py-3 text-right font-semibold text-[var(--text-secondary)]">
+              <th className="px-3 py-2 text-right font-semibold text-[var(--text-secondary)]">
                 Confirmed
               </th>
-              <th className="px-3 py-3 text-right font-semibold text-[var(--text-secondary)]">
+              <th className="px-3 py-2 text-right font-semibold text-[var(--text-secondary)]">
                 Submitted
               </th>
-              <th className="px-3 py-3 text-right font-semibold text-[var(--text-secondary)]">
+              <th className="px-3 py-2 text-right font-semibold text-[var(--text-secondary)]">
                 Unverified
               </th>
-              <th className="px-4 py-3 text-right font-semibold text-[var(--text-secondary)]">
+              <th className="px-3 py-2 text-right font-semibold text-[var(--text-secondary)]">
                 <div className="flex items-center justify-end gap-1">
                   Effective
                   <InfoTooltip text={HELP.EVIDENCE_HIERARCHY_EFFECTIVE} />
@@ -808,34 +808,34 @@ export default function EvidenceHierarchy() {
           <tfoot>
             <tr className="border-t border-[var(--border)] bg-[var(--surface-muted)]">
               <td />
-              <td className="px-4 py-3 font-bold text-[var(--text-primary)]">
+              <td className="px-3 py-2 font-bold text-[var(--text-primary)]">
                 Portfolio total
               </td>
-              <td className="px-3 py-3 text-right font-bold tabular-nums text-[var(--text-primary)]">
+              <td className="px-3 py-2 text-right font-bold tabular-nums text-[var(--text-primary)]">
                 {scopedProjects.length}
               </td>
-              <td className="px-3 py-3 text-right font-bold tabular-nums text-[var(--text-primary)]">
+              <td className="px-3 py-2 text-right font-bold tabular-nums text-[var(--text-primary)]">
                 {totals.solved}
               </td>
-              <td className="px-3 py-3 text-right font-bold tabular-nums text-[var(--text-primary)]">
+              <td className="px-3 py-2 text-right font-bold tabular-nums text-[var(--text-primary)]">
                 {totals.pending}
               </td>
-              <td className="px-3 py-3 text-right font-bold tabular-nums text-[var(--text-primary)]">
+              <td className="px-3 py-2 text-right font-bold tabular-nums text-[var(--text-primary)]">
                 {totals.unresolved}
               </td>
-              <td className="px-3 py-3 text-right font-bold tabular-nums text-[var(--text-primary)]">
+              <td className="px-3 py-2 text-right font-bold tabular-nums text-[var(--text-primary)]">
                 {totals.AUDITED}
               </td>
-              <td className="px-3 py-3 text-right font-bold tabular-nums text-[var(--text-primary)]">
+              <td className="px-3 py-2 text-right font-bold tabular-nums text-[var(--text-primary)]">
                 {totals.CONFIRMED}
               </td>
-              <td className="px-3 py-3 text-right font-bold tabular-nums text-[var(--text-primary)]">
+              <td className="px-3 py-2 text-right font-bold tabular-nums text-[var(--text-primary)]">
                 {totals.SUBMITTED}
               </td>
-              <td className="px-3 py-3 text-right font-bold tabular-nums text-[var(--text-primary)]">
+              <td className="px-3 py-2 text-right font-bold tabular-nums text-[var(--text-primary)]">
                 {totals.UNVERIFIED}
               </td>
-              <td className="px-4 py-3 text-right font-bold text-[var(--text-primary)]">
+              <td className="px-3 py-2 text-right font-bold text-[var(--text-primary)]">
                 {verifiedPct}% verified
               </td>
             </tr>
@@ -857,7 +857,7 @@ export default function EvidenceHierarchy() {
 
 function ManagementSummaryPanel({ summary }: { summary: ManagementSummary }) {
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+    <div className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
@@ -870,7 +870,7 @@ function ManagementSummaryPanel({ summary }: { summary: ManagementSummary }) {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-3">
+      <div className="mt-2 grid gap-3 md:grid-cols-3">
         {[
           {
             label: "Gates requiring intervention",
@@ -890,12 +890,12 @@ function ManagementSummaryPanel({ summary }: { summary: ManagementSummary }) {
         ].map((item) => (
           <div
             key={item.label}
-            className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3"
+            className="border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2"
           >
             <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
               {item.label}
             </div>
-            <div className="mt-1 text-xl font-bold text-[var(--text-primary)]">
+            <div className="mt-1 text-[14px] font-bold text-[var(--text-primary)]">
               {item.value}
             </div>
             <div className="mt-1 text-xs text-[var(--text-secondary)]">
@@ -905,8 +905,8 @@ function ManagementSummaryPanel({ summary }: { summary: ManagementSummary }) {
         ))}
       </div>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-4">
+      <div className="mt-2 grid gap-3 md:grid-cols-2">
+        <div className="border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2">
           <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
             Priority gates
           </div>
@@ -915,7 +915,7 @@ function ManagementSummaryPanel({ summary }: { summary: ManagementSummary }) {
               summary.priorityGates.map((gate) => (
                 <div
                   key={gate.gateId}
-                  className="rounded-lg bg-[var(--surface)] px-3 py-2 text-xs"
+                  className="bg-[var(--surface)] px-3 py-2 text-xs"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="font-semibold text-[var(--text-primary)]">
@@ -935,14 +935,14 @@ function ManagementSummaryPanel({ summary }: { summary: ManagementSummary }) {
                 </div>
               ))
             ) : (
-              <div className="rounded-lg bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+              <div className="bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-secondary)]">
                 No management escalation required in the current scope.
               </div>
             )}
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-4">
+        <div className="border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2">
           <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
             Priority owners
           </div>
@@ -951,7 +951,7 @@ function ManagementSummaryPanel({ summary }: { summary: ManagementSummary }) {
               summary.priorityOwners.map((owner) => (
                 <div
                   key={`${owner.name}-${owner.role}`}
-                  className="rounded-lg bg-[var(--surface)] px-3 py-2 text-xs"
+                  className="bg-[var(--surface)] px-3 py-2 text-xs"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="font-semibold text-[var(--text-primary)]">
@@ -970,7 +970,7 @@ function ManagementSummaryPanel({ summary }: { summary: ManagementSummary }) {
                 </div>
               ))
             ) : (
-              <div className="rounded-lg bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+              <div className="bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-secondary)]">
                 No owner escalation required in the current scope.
               </div>
             )}
@@ -995,11 +995,11 @@ function FragmentRow({
   return (
     <>
       <tr className="border-b border-[var(--border)] hover:bg-[var(--surface-hover)]">
-        <td className="px-3 py-3">
+        <td className="px-3 py-2">
           <button
             type="button"
             onClick={onToggle}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]"
+            className="inline-flex h-7 w-7 items-center justify-center border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)]"
           >
             {isExpanded ? (
               <ChevronDown className="h-4 w-4" />
@@ -1008,7 +1008,7 @@ function FragmentRow({
             )}
           </button>
         </td>
-        <td className="px-4 py-3">
+        <td className="px-3 py-2">
           <div className="flex items-center gap-2">
             <span className="font-bold text-[var(--text-primary)]">
               {row.gate_id}
@@ -1021,32 +1021,32 @@ function FragmentRow({
             {row.molecules.join(", ")} · {row.geographies.join(", ")}
           </div>
         </td>
-        <td className="px-3 py-3 text-right font-semibold tabular-nums text-[var(--text-primary)]">
+        <td className="px-3 py-2 text-right font-semibold tabular-nums text-[var(--text-primary)]">
           {row.projectCount}
         </td>
-        <td className="px-3 py-3 text-right font-semibold tabular-nums text-[var(--text-primary)]">
+        <td className="px-3 py-2 text-right font-semibold tabular-nums text-[var(--text-primary)]">
           {row.solved}
         </td>
-        <td className="px-3 py-3 text-right font-semibold tabular-nums text-[var(--text-primary)]">
+        <td className="px-3 py-2 text-right font-semibold tabular-nums text-[var(--text-primary)]">
           {row.pending}
         </td>
-        <td className="px-3 py-3 text-right font-semibold tabular-nums text-amber-700">
+        <td className="px-3 py-2 text-right font-semibold tabular-nums text-amber-700">
           {row.unresolved}
         </td>
-        <td className="px-3 py-3 text-right font-semibold tabular-nums text-[var(--text-primary)]">
+        <td className="px-3 py-2 text-right font-semibold tabular-nums text-[var(--text-primary)]">
           {row.AUDITED}
         </td>
-        <td className="px-3 py-3 text-right font-semibold tabular-nums text-[var(--text-primary)]">
+        <td className="px-3 py-2 text-right font-semibold tabular-nums text-[var(--text-primary)]">
           {row.CONFIRMED}
         </td>
-        <td className="px-3 py-3 text-right font-semibold tabular-nums text-[var(--text-primary)]">
+        <td className="px-3 py-2 text-right font-semibold tabular-nums text-[var(--text-primary)]">
           {row.SUBMITTED}
         </td>
-        <td className="px-3 py-3 text-right font-semibold tabular-nums text-amber-700">
+        <td className="px-3 py-2 text-right font-semibold tabular-nums text-amber-700">
           {row.UNVERIFIED}
         </td>
         <td
-          className={`px-4 py-3 text-right font-bold tabular-nums ${effectiveTone}`}
+          className={`px-3 py-2 text-right font-bold tabular-nums ${effectiveTone}`}
         >
           {row.effective_score}
           <span className="ml-1 font-normal text-[var(--text-muted)]">
@@ -1058,12 +1058,12 @@ function FragmentRow({
       {isExpanded && (
         <tr className="border-b border-[var(--border)] bg-[var(--surface-muted)]">
           <td />
-          <td colSpan={10} className="px-4 py-4">
+          <td colSpan={10} className="px-3 py-2">
             <div className="grid gap-3">
               {row.projects.map((project) => (
                 <div
                   key={`${row.gate_id}-${project.projectId}`}
-                  className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4"
+                  className="border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -1096,7 +1096,7 @@ function FragmentRow({
                         {project.owners.map((owner) => (
                           <div
                             key={`${owner.name}-${owner.role}`}
-                            className="flex items-center justify-between rounded-lg bg-[var(--surface-muted)] px-3 py-2 text-xs"
+                            className="flex items-center justify-between bg-[var(--surface-muted)] px-3 py-2 text-xs"
                           >
                             <span className="font-medium text-[var(--text-primary)]">
                               {owner.name}
@@ -1117,7 +1117,7 @@ function FragmentRow({
                         />
                       </div>
                       <div className="mt-2 space-y-1.5">
-                        <div className="flex items-center justify-between rounded-lg bg-[var(--surface-muted)] px-3 py-2 text-xs">
+                        <div className="flex items-center justify-between bg-[var(--surface-muted)] px-3 py-2 text-xs">
                           <span className="text-[var(--text-secondary)]">
                             Coverage
                           </span>
@@ -1135,7 +1135,7 @@ function FragmentRow({
                         ).map((state) => (
                           <div
                             key={state}
-                            className="flex items-center justify-between rounded-lg bg-[var(--surface-muted)] px-3 py-2 text-xs"
+                            className="flex items-center justify-between bg-[var(--surface-muted)] px-3 py-2 text-xs"
                           >
                             <span className="text-[var(--text-secondary)]">
                               {state}
@@ -1157,13 +1157,13 @@ function FragmentRow({
                           project.blockers.map((blocker) => (
                             <div
                               key={blocker}
-                              className="rounded-lg bg-[var(--surface-muted)] px-3 py-2 text-xs text-[var(--text-secondary)]"
+                              className="bg-[var(--surface-muted)] px-3 py-2 text-xs text-[var(--text-secondary)]"
                             >
                               {blocker.replace(/_/g, " ")}
                             </div>
                           ))
                         ) : (
-                          <div className="rounded-lg bg-[var(--surface-muted)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                          <div className="bg-[var(--surface-muted)] px-3 py-2 text-xs text-[var(--text-secondary)]">
                             No active blocker recorded
                           </div>
                         )}

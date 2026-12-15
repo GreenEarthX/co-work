@@ -336,7 +336,7 @@ export const MENU_TABS: MenuTab[] = [
       // Gabillon decomposition = model-facing, RESTRICTED (same entitlement set as DSCR).
       // Broad commercial-facing "Price Explanation" is a separate, deferred view.
       // Frontend route is FinanceRouteGuard-wrapped; backend /decomposition is 403-protected.
-      { id: 'pricing-lineage', path: '/pricing-lineage', label: 'Price Decomposition (Gabillon)', section: 'DEAL STRUCTURING',
+      { id: 'pricing-lineage', path: '/pricing-lineage', label: 'Price Decomposition (withdrawn)', section: 'DEAL STRUCTURING',
         visible_to: [
           PROD('FINANCE_TREASURY'), PROD('EXECUTIVE'),
           OFT('FINANCE_TREASURY'), OFT('EXECUTIVE'),
@@ -504,8 +504,8 @@ export const CISO_ITEMS: MenuItem[] = [
   { id: 'ciso-screen-access', path: '/ciso-screen-access', label: 'Screen Access by Role', section: 'SECURITY', visible_to: [ALL] },
   // Event Bus Monitor merged into Security Overview (same /ciso-dashboard screen).
   // ── Webmaster / Orchestrator ──
-  { id: 'pricing-admin',  path: '/ciso-pricing',         label: 'Pricing Curves (Gabillon)', section: 'WEBMASTER', visible_to: [ALL] },
-  { id: 'pricing-curves-view', path: '/pricing-curves',  label: 'Forward Curves (Project view)', section: 'WEBMASTER', visible_to: [ALL] },
+  { id: 'pricing-admin',  path: '/ciso-pricing',         label: 'Pricing Curves (withdrawn)', section: 'WEBMASTER', visible_to: [ALL] },
+  { id: 'pricing-curves-view', path: '/pricing-curves',  label: 'Forward Curves (withdrawn)', section: 'WEBMASTER', visible_to: [ALL] },
 ];
 
 // GEX's own console (JML, 2026-11-03). Shown to GEX staff (service type PLATFORM)
@@ -514,6 +514,9 @@ export const GEX_STAFF_ITEMS: MenuItem[] = [
   { id: 'gex-console', path: '/gex-console', label: 'GEX Staff Console', section: 'GEX STAFF', visible_to: [TP('PLATFORM')] },
   { id: 'gex-gabillon-parameters', path: '/gex-console/gabillon', label: 'Gabillon parameters', section: 'GEX STAFF', visible_to: [TP('PLATFORM')] },
   { id: 'gex-tea-parameters', path: '/gex-console/tea-parameters', label: 'TEA parameters', section: 'GEX STAFF', visible_to: [TP('PLATFORM')] },
+  // 7 Dec 2026: the cost index record had a ROUTE and no link — reachable only by typing
+  // the URL. It carries the forward curve, the calibrations and the estimation window.
+  { id: 'gex-cost-indices', path: '/gex-console/cost-indices', label: 'Cost indices', section: 'GEX STAFF', visible_to: [TP('PLATFORM')] },
 ];
 
 export function cisoMenuItems(role: Pick<UserRole, 'service_type'> | null | undefined): MenuItem[] {

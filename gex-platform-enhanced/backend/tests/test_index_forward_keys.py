@@ -102,9 +102,38 @@ def _proposal(key, base=900.0):
 
 
 def test_a_forward_for_an_unregistered_index_is_refused(pg):
-    """Shape alone is not enough: a typo would otherwise sit in the registry describing nothing."""
-    with pytest.raises(reg.RegistryError, match="no cost index"):
+    """Shape alone is not enough: a typo would otherwise sit in the registry describing nothing.
+
+    Since 9 Dec 2026 rule 1 answers first and the MESSAGE changed: a forward row is the output
+    of a Gabillon calibration, Gabillon is applied to the CEPCI alone, so every key naming
+    another index is refused whether or not that index exists. Rule 1 reads the KEY and needs no
+    connection, which is why it is taken before the registration lookup -- the registration
+    check is still reachable, and `test_the_cepci_key_still_meets_the_registration_check` below
+    takes it with the only code rule 1 admits.
+    """
+    with pytest.raises(reg.RegistryError, match="not the CEPCI"):
         reg.propose(pg, _proposal("index_forward_TYPO_NOT_REGISTERED_2031"), actor="TEST")
+
+
+def test_the_cepci_key_still_meets_the_registration_check(pg, monkeypatch):
+    """Rule 1 must not leave the registration check dead. Reached with the one code it admits,
+    against a record that does not hold it."""
+    # The CEPCI row is there, so the check passes; remove it from the lookup's answer and the
+    # check is what refuses, with its own words.
+    orig = pg.execute
+
+    def no_cepci(sql, params=()):
+        if "FROM cost_index WHERE index_code" in sql:
+            class _R:
+                @staticmethod
+                def fetchall():
+                    return []
+            return _R()
+        return orig(sql, params)
+
+    monkeypatch.setattr(pg, "execute", no_cepci)
+    with pytest.raises(reg.RegistryError, match="no cost index 'CEPCI'"):
+        reg.propose(pg, _proposal("index_forward_CEPCI_2031"), actor="TEST")
 
 
 def test_a_period_must_match_the_registered_frequency(pg):
@@ -118,9 +147,13 @@ def test_a_forward_past_the_old_cap_is_accepted_for_a_registered_index(pg):
 
 
 def test_the_registered_index_is_the_authority_on_what_may_be_proposed(pg):
+    """The PCD is still not proposable, and since 9 Dec 2026 for a stronger reason than not
+    being registered: Gabillon is applied to the CEPCI alone, so registering the PCD tomorrow
+    would not make a PCD forward proposable. Keeping both facts, since the first was the point
+    of this test and the second is what now enforces it."""
     assert "CEPCI" in ci.known_codes(pg)
     assert "PCD" not in ci.known_codes(pg), "no European index is registered yet"
-    with pytest.raises(reg.RegistryError, match="no cost index 'PCD'"):
+    with pytest.raises(reg.RegistryError, match="not the CEPCI"):
         reg.propose(pg, _proposal("index_forward_PCD_2031"), actor="TEST")
 
 
@@ -132,12 +165,37 @@ class _NullConn:
 
 
 def test_the_deprecated_key_still_feeds_the_engine(pg):
-    """The six rows approved on 20 Nov are read unchanged -- R1 orphaned nothing."""
-    from app.api.v1.routes_tea import approved_cepci_forward
+    """R1 orphaned nothing: every year a legacy row covers is still reachable.
+
+    Rewritten 8 Dec 2026. It used to assert that the row returned for each year carries the
+    LEGACY key, which was the state of 20 Nov and contradicted the precedence rule the very
+    next test pins: on 7 Dec the 63-point forward was approved under BOTH keys for 2026-2030,
+    so the new key correctly wins there and this test went red for a reason that is not a
+    defect. A test that encodes which rows a person has approved will keep doing that.
+
+    The invariant instead: every year is found, under one of the two accepted keys, and the
+    legacy key is the answer exactly where no new-key row is in force. 2025 is live proof the
+    fallback still runs -- it has a legacy row and no `index_forward_CEPCI_2025`.
+    """
+    from app.api.v1.routes_tea import approved_cepci_forward, approved_index_forward
     rows = approved_cepci_forward(set(LEGACY_RANGE))
     assert set(rows) == set(LEGACY_RANGE), "every approved legacy row must still be found"
+    fell_back = []
     for y, r in rows.items():
-        assert r["parameter_key"] == f"cepci_forward_{y}" and r["index_code"] == "CEPCI"
+        assert r["index_code"] == "CEPCI", f"{y}: not read as a CEPCI forward"
+        assert r["parameter_key"] in (f"index_forward_CEPCI_{y}", f"cepci_forward_{y}"), \
+            f"{y}: unexpected key {r['parameter_key']}"
+        if r["parameter_key"] == f"cepci_forward_{y}":
+            fell_back.append(y)
+    assert fell_back, ("no year resolved through the deprecated key, so this test no longer "
+                       "exercises the fallback at all -- check the registry before relaxing it")
+    # The fallback is a fallback, not a preference: where a new-key row is in force it wins.
+    # `approved_index_forward` keys by PERIOD STRING; only `approved_cepci_forward` converts
+    # to int. A period is not always a year (R1 admits a quarter), which is why.
+    new = approved_index_forward("CEPCI", {str(y) for y in LEGACY_RANGE})
+    for y in set(LEGACY_RANGE) - set(fell_back):
+        assert new[str(y)]["parameter_key"] == f"index_forward_CEPCI_{y}", \
+            f"{y}: both keys are in force and the deprecated one answered"
 
 
 def test_the_new_key_wins_where_both_are_in_force(monkeypatch):
@@ -258,3 +316,70 @@ def test_a_database_without_the_index_registry_does_not_poison_the_transaction(p
     assert "CEPCI" in ci.known_codes(pg)
     row = reg.propose(pg, _proposal("index_forward_CEPCI_2032"), actor="TEST")
     assert row["state"] == "proposed"
+
+
+# ── the engine's contract ─────────────────────────────────────────────────────
+# R1 added `parameter_key`, `index_code` and `period` to the reader for the PLATFORM's use.
+# The engine's `CepciForward` is `extra="forbid"`, so those three reached it as a 422 on
+# every run that needed a forward -- every run, since the 2026 cost base has no published
+# observation. Found 4 Dec 2026 while verifying the 2025 acceptance.
+
+def _engine_models():
+    """`tea_engine` is a sibling of `backend`, not a package on the test path.
+
+    Imported inside the test, like `test_tea_escalation_seam.py` does, so this file stays
+    importable where the engine tree is absent instead of failing at collection.
+    """
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    from tea_engine.models import TEAComputeRequest
+    return TEAComputeRequest
+
+
+def _fake_registry(monkeypatch, rows):
+    """Make the registry answer for these keys without touching a database."""
+    def fake_in_force(conn, key, pathway, region, **kw):
+        if key not in rows:
+            return None
+        return {"value_base": rows[key], "value_low": rows[key] * 0.9,
+                "value_high": rows[key] * 1.1, "ref_id": f"ref-{key}",
+                "source_name": "Gabillon two-factor P-forward (TEST)"}
+    monkeypatch.setattr(reg, "registry_available", lambda: True)
+    monkeypatch.setattr(reg, "in_force", fake_in_force)
+    monkeypatch.setattr(reg, "_connection", lambda: _NullConn())
+
+
+def test_the_engine_payload_validates_against_the_engines_own_model(monkeypatch):
+    """The real guard: build the payload the bridge sends and hand it to the engine's model.
+
+    Asserting a field list would only pin today's list. Validating against `TEAComputeRequest`
+    means any field added to the reader, or removed from the engine, fails HERE rather than as
+    a 422 from a service that is often not running while the platform suite passes.
+    """
+    from types import SimpleNamespace
+
+    from app.api.v1 import routes_tea
+
+    TEAComputeRequest = _engine_models()
+    _fake_registry(monkeypatch, {"cepci_forward_2026": 834.6})
+    monkeypatch.setattr(routes_tea, "_cost_index_history", lambda *a, **k: {})
+    payload = routes_tea._cost_base(SimpleNamespace(quote_plant=None))
+
+    assert payload["cepci_forward"], "a forward must be sent, or there is nothing to validate"
+    TEAComputeRequest(project_id="p", pathway_id="e", fuel_id="E_METHANOL",
+                      nameplate_capacity=50000.0, nameplate_unit="t_per_year", **payload)
+
+
+def test_the_platform_keeps_the_fields_the_engine_does_not_take(monkeypatch):
+    """The fix is a trim at the boundary, not a narrowing of the reader: `tea_escalation` and
+    the run record still get the key, the index and the period."""
+    from app.api.v1 import routes_tea
+
+    _fake_registry(monkeypatch, {"cepci_forward_2026": 834.6})
+    row = routes_tea.approved_index_forward("CEPCI", {"2026"})["2026"]
+    assert row["parameter_key"] == "cepci_forward_2026"
+    assert row["index_code"] == "CEPCI" and row["period"] == "2026"
+    assert set(routes_tea._engine_forward(row)) <= set(routes_tea._ENGINE_FORWARD_FIELDS)

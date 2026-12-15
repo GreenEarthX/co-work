@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app.core import reference_registry as reg
 from app.core.reference_catalog import PARAMETERS, UNIT_FAMILIES
@@ -66,10 +66,12 @@ def _conn(write: bool = False):
     return reg._connection()
 
 
-def _run(fn, *args, write: bool = False):
+def _run(fn, *args, write: bool = False, **kwargs):
+    # kwargs are forwarded to fn: index_window.propose takes its actor and the years examined
+    # keyword-only, and silently dropping them would propose a row under the wrong name.
     conn = _conn(write)
     try:
-        result = fn(conn, *args)
+        result = fn(conn, *args, **kwargs)
         if write:
             conn.commit()
         return result
@@ -129,6 +131,45 @@ def propose(body: ProposalInput, request: Request):
     return _run(reg.propose, body.model_dump(), actor, write=True)
 
 
+class IndexWindowProposal(BaseModel):
+    """An estimation window, chosen on the console and put forward as a reference row.
+
+    A dedicated route rather than the generic proposal, because a window's row has a shape a
+    screen must not have to get right: `value_base` is the FIRST year, `value_low`/`value_high`
+    are the range of first years examined, the unit is "-" and the key is built from the index
+    and (in real terms) its deflator. Hand-assembling that is how a record ends up saying
+    something nobody meant.
+
+    `extra="forbid"` so the body cannot name the proposer: that comes from the token.
+    """
+    model_config = ConfigDict(extra="forbid")
+    index_code: str
+    first_year: int
+    #: The first years the proposer actually looked at. Recorded as the row's low/high: a
+    #: window chosen out of five is a different claim from one nobody compared.
+    examined: list[int] = []
+    deflator_code: Optional[str] = None
+    note: Optional[str] = None
+
+
+@router.post("/index-window")
+def propose_index_window(body: IndexWindowProposal, request: Request):
+    """Propose an estimation window. Proposing is NOT approving.
+
+    `approve` refuses the proposer, so a second GEX administrator has to approve this one; and
+    a second approved window for one index is refused outright, so whatever stands has to be
+    withdrawn first. This route does neither -- it proposes and stops.
+    """
+    actor = _staff(request)
+    from app.core import index_window as iw
+    try:
+        return _run(iw.propose, body.index_code, body.first_year, write=True,
+                    actor=actor, examined=body.examined, deflator=body.deflator_code,
+                    note=body.note)
+    except iw.WindowChoiceError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @router.post("/parameters/{ref_id}/approve")
 def approve(ref_id: str, request: Request):
     actor = _staff(request)
@@ -139,6 +180,23 @@ def approve(ref_id: str, request: Request):
 def reject(ref_id: str, request: Request):
     actor = _staff(request)
     return _run(reg.reject, ref_id, actor, write=True)
+
+
+class WithdrawalInput(BaseModel):
+    """A withdrawal's reason, and nothing else.
+
+    `extra="forbid"` so the body cannot name the actor: who withdrew it comes from the token,
+    as it does for every other decision on this router.
+    """
+    model_config = ConfigDict(extra="forbid")
+    reason: str
+
+
+@router.post("/parameters/{ref_id}/withdraw")
+def withdraw(ref_id: str, body: WithdrawalInput, request: Request):
+    """Take back an approval (migration 139). The approver only, with a reason."""
+    actor = _staff(request)
+    return _run(reg.withdraw, ref_id, actor, body.reason, write=True)
 
 
 @router.get("/versions/latest")

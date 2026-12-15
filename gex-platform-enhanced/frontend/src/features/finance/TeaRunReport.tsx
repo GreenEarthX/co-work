@@ -54,7 +54,7 @@ function StateChip({ b }: { b: any }) {
     : word === 'SUBMITTED' ? (b.state === 'verified' ? (b.review_basis === 'TEST'
       ? 'TEST review by a test account; not independent' : "Owner's internal review only; not independent")
       : 'Not yet reviewed') : 'A later run replaces it'
-  return <span data-testid="state-chip" title={title} className={`rounded-sm border px-1 font-mono text-[10px] font-semibold ${tone}`}>{word}</span>
+  return <span data-testid="state-chip" title={title} className={`border px-1 font-mono text-[10px] font-semibold ${tone}`}>{word}</span>
 }
 
 const OPEX_LABEL: Record<string, string> = {
@@ -82,7 +82,7 @@ export function InputsChip({ status }: { status: any }) {
   return (
     <span className="inline-block">
       <button type="button" data-testid="inputs-chip" onClick={() => setOpen(!open)}
-        className={`rounded-sm border px-1 py-0 font-mono text-[10px] font-semibold ${tone}`}>{text}</button>
+        className={`border px-1 py-0 font-mono text-[10px] font-semibold ${tone}`}>{text}</button>
       {open && <table className="mt-1 text-[11px]"><tbody>{status.checks.map((c: any) => (
         <tr key={c.check}><td className="pr-2 font-semibold">{c.result}</td><td className="pr-2">{c.check}</td><td>{c.detail}</td></tr>
       ))}</tbody></table>}
@@ -140,8 +140,8 @@ function Overview({ b, a, ccy }: { b: any; a: any; ccy: string }) {
 
 /** The product's Gabillon price (PF engine) on the LCOP's own levelised basis. */
 function MarketReference({ mr, compact = false }: { mr: any; compact?: boolean }) {
-  if (!mr) return <p className={foot}>Gabillon market reference: not recorded for this run (runs before 21 Nov 2026).</p>
-  if (!mr.applies) return <p className={foot} data-testid="market-reference-none">Gabillon market reference: {mr.reason}</p>
+  if (!mr) return <p className={foot}>Market reference: not recorded for this run (runs before 21 Nov 2026).</p>
+  if (!mr.applies) return <p className={foot} data-testid="market-reference-none">Market reference: {mr.reason}</p>
   const st = `MODEL · ${mr.calibration_status}`
   return (
     <div data-testid="market-reference">
@@ -199,7 +199,7 @@ function Capital({ a, req, defaults, ccy, cb }: { a: any; req: any; defaults: an
     return l && !l.price_year_stated ? `not stated (${e.cost_year})` : e.cost_year
   }
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div className={label} data-testid="priced-from">
         Lines priced from cost basis {cb ? `v${cb.version_number}` : 'version'}{cb?.content_sha256 ? ` · ${String(cb.content_sha256).slice(0, 10)}` : ''}</div>
       <table className="w-full text-xs" data-testid="capital-lines">
@@ -263,7 +263,7 @@ function Operating({ a, req, defaults, ccy, b }: { a: any; req: any; defaults: a
   const util: number = bd.plant_utilization
   const balance: any[] = b.tea_inputs?.feedstock_balance ?? []
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div className={label} data-testid="utilisation">
         Plant utilisation {nf(util, 3)} · TEA assumption capacity_factor, stated with the run (share of the year at nameplate)</div>
       <table className="w-full text-xs" data-testid="variable-opex">
@@ -388,11 +388,13 @@ function IndexBand({ ib, ccy, defaults = [] }: { ib: any; ccy: string; defaults?
   )
 }
 
-/** Everything Gabillon prices for this run: the product's price and the cost index. */
+/** The product's market reference and the cost index. Since 9 Dec 2026 only the SECOND is
+ *  Gabillon's: that model calibrates the CEPCI forward curve and nothing else, so the market
+ *  reference reports why it does not apply instead of a curve. */
 function Gabillon({ a, ccy, defaults }: { a: any; ccy: string; defaults: any[] }) {
   const mr = a.market_reference
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <section>
         {mr?.circular && <p data-testid="gabillon-circular" className="mb-1 border-l-2 border-amber-700 pl-2 text-xs font-semibold">{mr.circular_reason}</p>}
         <MarketReference mr={mr} />
@@ -469,14 +471,14 @@ function TeaRunReportBody({ b, cb }: { b: any; cb?: any }) {
       <span>·</span><InputsChip status={b.inputs_now} />
       <span className="ml-auto text-slate-500" title="Report reference: cite it with the figures; the same reference always reprints the same figures">
         ref <span data-testid="report-ref">{b.report?.ref}</span></span>
-      {!printing && <button type="button" className="rounded-sm border border-slate-400 px-2 py-0 font-sans"
+      {!printing && <button type="button" className="border border-slate-400 px-2 py-0 font-sans"
         onClick={() => { flushSync(() => setPrinting(true)); window.print() }}>Print</button>}
     </div>)
   return (<>
     {printing && createPortal(<CommitteePrint b={b} a={a} statusLine={statusLine} section={section} />, document.body)}
     <div className="border border-slate-300 bg-[var(--surface)] p-3" data-testid="tea-run-report">
       {statusLine}
-      <div role="tablist" className="flex gap-4 border-b border-slate-300 text-xs">
+      <div role="tablist" className="flex gap-3 border-b border-slate-300 text-xs">
         {TABS.map(t => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
           className={`py-1 ${tab === t ? '-mb-px border-b-2 border-slate-900 font-semibold text-slate-900' : 'text-slate-500'}`}>{t}</button>)}
       </div>

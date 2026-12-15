@@ -12,6 +12,7 @@
  * refuse; it never decides alone.
  */
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Circle, ShieldCheck, XCircle } from 'lucide-react'
 import { cisoCall } from '@/features/ciso/cisoApi'
 
@@ -321,6 +322,16 @@ export function GexStaffConsolePage() {
           GEX's own view. Each action goes to the endpoint that enforces its rule; a greyed-out
           button says what the server would refuse.
         </p>
+        {/* 7 Dec 2026: the other staff screens had no link from here at all, so the cost
+            index record — where an estimation window is withdrawn — was reachable only by
+            typing its URL. */}
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]" data-testid="gex-console-links">
+          <span className="text-[var(--text-muted)]">Other staff screens:</span>
+          <Link className="underline" to="/gex-console/cost-indices">Cost indices</Link>
+          <span className="text-[var(--text-muted)]">· the cost index record, its calibrated forward curve against the rows in force, the estimation window and the calibration workbench</span>
+          <Link className="underline" to="/gex-console/gabillon">Gabillon parameters</Link>
+          <Link className="underline" to="/gex-console/tea-parameters">TEA parameters</Link>
+        </div>
       </div>
 
       {error && (

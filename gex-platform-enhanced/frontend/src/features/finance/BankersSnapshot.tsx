@@ -121,8 +121,8 @@ function trustColor(score: number): string {
 
 function MetricRow({ label, value, valueClass = 'text-gray-900' }: { label: string; value: string; valueClass?: string }) {
   return (
-    <div className="flex items-baseline justify-between py-1 border-b border-gray-100 last:border-0">
-      <span className="text-xs text-gray-500 font-medium">{label}</span>
+    <div className="flex items-baseline justify-between py-1 border-b border-slate-100 last:border-0">
+      <span className="text-xs text-slate-500 font-medium">{label}</span>
       <span className={`text-sm font-bold tabular-nums ${valueClass}`}>{value}</span>
     </div>
   )
@@ -130,11 +130,11 @@ function MetricRow({ label, value, valueClass = 'text-gray-900' }: { label: stri
 
 function SectionCard({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={`rounded-xl border border-gray-200 bg-white shadow-sm ${className}`}>
-      <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50 rounded-t-xl">
-        <h3 className="text-xs font-black uppercase tracking-widest text-gray-600">{title}</h3>
+    <div className={`border border-slate-200 bg-white ${className}`}>
+      <div className="px-3 py-1.5 border-b border-slate-100 bg-slate-50">
+        <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-600">{title}</h3>
       </div>
-      <div className="px-4 py-3">{children}</div>
+      <div className="px-3 py-2">{children}</div>
     </div>
   )
 }
@@ -144,11 +144,11 @@ function GateBar({ gate }: { gate: GateEntry }) {
   const width = gate.status === 'PASS' ? 100 : gate.score
   return (
     <div className="flex items-center gap-2 py-0.5">
-      <span className="text-xs font-mono text-gray-400 w-7 shrink-0">{gate.id}</span>
-      <span className="text-xs text-gray-700 w-28 shrink-0 truncate">{gate.name}</span>
-      <div className="flex-1 h-4 bg-gray-100 rounded-sm overflow-hidden relative">
+      <span className="text-xs font-mono text-slate-400 w-7 shrink-0">{gate.id}</span>
+      <span className="text-xs text-slate-700 w-28 shrink-0 truncate">{gate.name}</span>
+      <div className="flex-1 h-4 bg-slate-100 overflow-hidden relative">
         <div
-          className={`h-full rounded-sm transition-all ${style.bar}`}
+          className={`h-full ${style.bar}`}
           style={{ width: `${width}%` }}
         />
       </div>
@@ -184,7 +184,7 @@ function TrustArc({ score }: { score: number }) {
         <text x="60" y="62" textAnchor="middle" fontSize="22" fontWeight="900" fill={color}>{score}</text>
         <text x="60" y="78" textAnchor="middle" fontSize="9" fill="#6b7280" fontWeight="600">/100</text>
       </svg>
-      <span className="text-xs text-gray-500 font-medium -mt-2">Trust score (indicative)</span>
+      <span className="text-xs text-slate-500 font-medium -mt-2">Trust score (indicative)</span>
     </div>
   )
 }
@@ -208,9 +208,9 @@ export function BankersSnapshot() {
   if (ds.loading || ds.error) return <DatasetNotice ds={ds} what="banker's snapshot" />
   if (!data) {
     return (
-      <div className="mx-auto mt-8 max-w-xl rounded-xl border border-slate-200 bg-white p-6">
+      <div className="mx-auto mt-8 max-w-xl border border-slate-200 bg-white p-3">
         <p className="text-[11px] font-mono font-bold uppercase tracking-[0.12em] text-slate-500">Banker's snapshot</p>
-        <h2 className="mt-1 text-lg font-semibold text-slate-900">{project?.name ?? 'This project'}</h2>
+        <h2 className="mt-1 text-[13px] font-semibold text-slate-900">{project?.name ?? 'This project'}</h2>
         <p className="mt-3 text-sm leading-relaxed text-slate-700">
           No decision-grade summary exists for this project yet. This page does not show figures that
           were not produced from the project's own evidence. Its state, its blockers and the capital
@@ -250,58 +250,58 @@ export function BankersSnapshot() {
         }
       `}</style>
 
-      <div className="space-y-4 max-w-7xl mx-auto pb-8">
+      <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
 
-        <div className="no-print rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="no-print border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <span className="font-semibold">Unverified figures.</span>{' '}
           This snapshot is recorded for this project but nobody has confirmed it, and it is not computed from
           the project's verified evidence; the gate engine's result is on State &amp; Blockers.
         </div>
 
         {/* ── HEADER BAR ─────────────────────────────────────────────── */}
-        <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 bg-gradient-to-r from-gray-900 to-gray-800">
-            <div className="flex items-center gap-4">
+        <div className="border border-slate-200 bg-white overflow-hidden">
+          <div className="flex items-center justify-between px-3 py-2 bg-gradient-to-r from-slate-900 to-slate-800">
+            <div className="flex items-center gap-3">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs font-bold uppercase tracking-widest text-gray-400">Banker's Snapshot</span>
-                  <span className="text-gray-600">·</span>
-                  <span className="text-xs text-gray-400">Decision-Grade Summary</span>
+                  <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Banker's Snapshot</span>
+                  <span className="text-slate-600">·</span>
+                  <span className="text-xs text-slate-400">Decision-Grade Summary</span>
                 </div>
-                <h1 className="text-2xl font-black text-white">{project?.name ?? 'Project'}</h1>
+                <h1 className="text-[15px] font-semibold text-white">{project?.name ?? 'Project'}</h1>
                 <div className="flex items-center gap-3 mt-1">
-                  <div className="flex items-center gap-1.5 text-gray-300 text-sm">
-                    <MapPin className="w-3.5 h-3.5 text-gray-400" />
+                  <div className="flex items-center gap-1.5 text-slate-300 text-sm">
+                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
                     <span>{project?.location ?? '—'}</span>
                   </div>
-                  <span className="text-gray-600">·</span>
-                  <span className="text-xs text-gray-400">{data.technology}</span>
+                  <span className="text-slate-600">·</span>
+                  <span className="text-xs text-slate-400">{data.technology}</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
               {/* Molecule badge */}
-              <span className={`text-xs font-black px-3 py-1.5 rounded-lg border ${molStyle.bg} ${molStyle.text}`}>
+              <span className={`text-xs font-semibold px-3 py-1.5 border ${molStyle.bg} ${molStyle.text}`}>
                 {project?.molecule ?? '—'}
               </span>
 
               {/* Bankability state — the engine's */}
-              <span className="text-xs font-black px-3 py-1.5 rounded-lg border bg-gray-100 text-gray-800 border-gray-300"
+              <span className="text-xs font-semibold px-3 py-1.5 border bg-slate-100 text-slate-800 border-slate-300"
                 title={engine?.state_label ?? undefined}>
                 {engine?.evaluated === false ? 'NOT YET EVALUATED' : (engine?.state ?? '—').replace(/_/g, ' ')}
               </span>
 
               {/* Verified share of the evidence — the engine's */}
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-800 text-gray-200"
+              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 text-slate-200"
                 title="Share of the required evidence verified, at the required maturity (GEX engine)">
                 <Zap className="w-3.5 h-3.5" />
-                <span className="text-sm font-black tabular-nums">{verifiedPct}%</span>
+                <span className="text-sm font-semibold tabular-nums">{verifiedPct}%</span>
                 <span className="text-xs opacity-70">verified</span>
               </div>
 
               {/* Date */}
-              <div className="flex items-center gap-1.5 text-gray-400 text-xs">
+              <div className="flex items-center gap-1.5 text-slate-400 text-xs">
                 <Calendar className="w-3.5 h-3.5" />
                 <span>{today}</span>
               </div>
@@ -309,7 +309,7 @@ export function BankersSnapshot() {
               {/* Print button */}
               <button
                 onClick={() => window.print()}
-                className="no-print flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-lg transition-colors border border-white/20"
+                className="no-print flex items-center gap-2 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors border border-white/20"
               >
                 <Printer className="w-3.5 h-3.5" />
                 Print Snapshot
@@ -319,26 +319,26 @@ export function BankersSnapshot() {
         </div>
 
         {/* ── TWO-COLUMN BODY ────────────────────────────────────────── */}
-        <div className="grid grid-cols-5 gap-4">
+        <div className="grid grid-cols-5 gap-3">
 
           {/* LEFT COLUMN — 40% (2/5) */}
-          <div className="col-span-2 space-y-4">
+          <div className="col-span-2 space-y-2">
 
             {/* Financials Card */}
             <SectionCard title="Key Financials">
               <MetricRow label="CapEx" value={`€${data.financials.capex}M`} />
-              <div className={`flex items-baseline justify-between py-1.5 px-2 rounded-lg border mt-1 ${dscrBg(data.financials.dscrP50, tests?.DSCR_P50)}`}>
-                <span className="text-xs font-bold text-gray-700">DSCR P50</span>
-                <span className={`text-base font-black tabular-nums ${dscrColor(data.financials.dscrP50, tests?.DSCR_P50)}`}>
+              <div className={`flex items-baseline justify-between py-1.5 px-2 border mt-1 ${dscrBg(data.financials.dscrP50, tests?.DSCR_P50)}`}>
+                <span className="text-xs font-bold text-slate-700">DSCR P50</span>
+                <span className={`text-[13px] font-semibold tabular-nums ${dscrColor(data.financials.dscrP50, tests?.DSCR_P50)}`}>
                   {data.financials.dscrP50.toFixed(2)}x
                 </span>
               </div>
-              <div className={`flex items-baseline justify-between py-1.5 px-2 rounded-lg border mt-1 ${dscrBg(data.financials.dscrP90, tests?.DSCR_P90)}`}>
+              <div className={`flex items-baseline justify-between py-1.5 px-2 border mt-1 ${dscrBg(data.financials.dscrP90, tests?.DSCR_P90)}`}>
                 <div>
-                  <span className="text-xs font-bold text-gray-700">DSCR P90</span>
-                  <span className="text-xs text-gray-400 ml-1">(downside)</span>
+                  <span className="text-xs font-bold text-slate-700">DSCR P90</span>
+                  <span className="text-xs text-slate-400 ml-1">(downside)</span>
                 </div>
-                <span className={`text-base font-black tabular-nums ${dscrColor(data.financials.dscrP90, tests?.DSCR_P90)}`}>
+                <span className={`text-[13px] font-semibold tabular-nums ${dscrColor(data.financials.dscrP90, tests?.DSCR_P90)}`}>
                   {data.financials.dscrP90.toFixed(2)}x
                 </span>
               </div>
@@ -361,25 +361,25 @@ export function BankersSnapshot() {
             <SectionCard title="Offtake">
               <MetricRow label="Contracted capacity" value={`${data.offtake.contracted}%`} valueClass={data.offtake.contracted >= 70 ? 'text-green-700' : data.offtake.contracted >= 50 ? 'text-amber-600' : 'text-red-600'} />
               <MetricRow label="Tenor" value={`${data.offtake.tenor} years`} />
-              <div className="py-1 border-b border-gray-100">
-                <div className="text-xs text-gray-500 font-medium mb-0.5">Buyer credit</div>
-                <div className="text-xs font-semibold text-gray-800 leading-tight">{data.offtake.buyerCredit}</div>
+              <div className="py-1 border-b border-slate-100">
+                <div className="text-xs text-slate-500 font-medium mb-0.5">Buyer credit</div>
+                <div className="text-xs font-semibold text-slate-800 leading-tight">{data.offtake.buyerCredit}</div>
               </div>
               <div className="py-1">
-                <div className="text-xs text-gray-500 font-medium mb-0.5">Pricing index</div>
-                <div className="text-xs font-semibold text-gray-800 leading-tight">{data.offtake.index}</div>
+                <div className="text-xs text-slate-500 font-medium mb-0.5">Pricing index</div>
+                <div className="text-xs font-semibold text-slate-800 leading-tight">{data.offtake.index}</div>
               </div>
               {/* Offtake score bar */}
-              <div className="mt-2 pt-2 border-t border-gray-100">
+              <div className="mt-2 pt-2 border-t border-slate-100">
                 <div className="flex justify-between text-xs mb-1">
-                  <span className="text-gray-500">Offtake bankability score</span>
-                  <span className={`font-black ${data.offtake.score >= 70 ? 'text-green-700' : data.offtake.score >= 50 ? 'text-amber-600' : 'text-red-600'}`}>
+                  <span className="text-slate-500">Offtake bankability score</span>
+                  <span className={`font-semibold ${data.offtake.score >= 70 ? 'text-green-700' : data.offtake.score >= 50 ? 'text-amber-600' : 'text-red-600'}`}>
                     {data.offtake.score}/100
                   </span>
                 </div>
-                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                <div className="h-2 bg-slate-100 overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${data.offtake.score >= 70 ? 'bg-green-500' : data.offtake.score >= 50 ? 'bg-amber-400' : 'bg-red-500'}`}
+                    className={`h-full ${data.offtake.score >= 70 ? 'bg-green-500' : data.offtake.score >= 50 ? 'bg-amber-400' : 'bg-red-500'}`}
                     style={{ width: `${data.offtake.score}%` }}
                   />
                 </div>
@@ -393,9 +393,9 @@ export function BankersSnapshot() {
               {data.financing.mezzEur > 0 && (
                 <MetricRow label="Mezzanine" value={`€${data.financing.mezzEur}M`} />
               )}
-              <div className="py-1 border-b border-gray-100">
-                <div className="text-xs text-gray-500 font-medium mb-0.5">ECA / DFI status</div>
-                <div className="text-xs font-semibold text-gray-800 leading-tight">{data.financing.ecaDfi}</div>
+              <div className="py-1 border-b border-slate-100">
+                <div className="text-xs text-slate-500 font-medium mb-0.5">ECA / DFI status</div>
+                <div className="text-xs font-semibold text-slate-800 leading-tight">{data.financing.ecaDfi}</div>
               </div>
               <div className="grid grid-cols-3 gap-2 mt-3">
                 {[
@@ -403,34 +403,34 @@ export function BankersSnapshot() {
                   { label: 'FID',        value: data.financing.fidTarget       },
                   { label: 'COD',        value: data.financing.codTarget       },
                 ].map(({ label, value }) => (
-                  <div key={label} className="bg-gray-50 rounded-lg border border-gray-200 p-2 text-center">
-                    <div className="text-xs text-gray-400 font-medium">{label}</div>
-                    <div className="text-xs font-black text-gray-800 mt-0.5">{value}</div>
+                  <div key={label} className="bg-slate-50 border border-slate-200 p-2 text-center">
+                    <div className="text-xs text-slate-400 font-medium">{label}</div>
+                    <div className="text-xs font-semibold text-slate-800 mt-0.5">{value}</div>
                   </div>
                 ))}
               </div>
               {/* Total investment */}
-              <div className="mt-3 pt-2 border-t border-gray-200 flex justify-between items-baseline">
-                <span className="text-xs font-bold text-gray-700">Total investment</span>
-                <span className="text-base font-black text-gray-900">€{totalInvestment}M</span>
+              <div className="mt-3 pt-2 border-t border-slate-200 flex justify-between items-baseline">
+                <span className="text-xs font-bold text-slate-700">Total investment</span>
+                <span className="text-[13px] font-semibold text-slate-900">€{totalInvestment}M</span>
               </div>
               {/* Concessional metrics (when available) */}
               {data.financing.concessionalShare != null && data.financing.concessionalShare > 0 && (
                 <div className="mt-3 pt-2 border-t border-teal-200 space-y-1">
-                  <div className="text-xs font-black uppercase tracking-widest text-teal-700 mb-1">DFI / Concessional</div>
+                  <div className="text-xs font-semibold uppercase tracking-widest text-teal-700 mb-1">DFI / Concessional</div>
                   <div className="flex justify-between text-xs">
-                    <span className="text-gray-500">Concessional share</span>
+                    <span className="text-slate-500">Concessional share</span>
                     <span className="font-semibold text-teal-700">{(data.financing.concessionalShare * 100).toFixed(0)}%</span>
                   </div>
                   {data.financing.blendedDebtCost != null && (
                     <div className="flex justify-between text-xs">
-                      <span className="text-gray-500">Blended debt cost</span>
+                      <span className="text-slate-500">Blended debt cost</span>
                       <span className="font-semibold">{data.financing.blendedDebtCost.toFixed(2)}%</span>
                     </div>
                   )}
                   {data.financing.catalyticRatio != null && (
                     <div className="flex justify-between text-xs">
-                      <span className="text-gray-500">Catalytic ratio</span>
+                      <span className="text-slate-500">Catalytic ratio</span>
                       <span className={`font-semibold ${data.financing.catalyticRatio >= 5 ? 'text-green-600' : 'text-amber-600'}`}>
                         {data.financing.catalyticRatio.toFixed(1)}:1
                       </span>
@@ -438,7 +438,7 @@ export function BankersSnapshot() {
                   )}
                   {data.financing.maxGracePeriod != null && data.financing.maxGracePeriod > 0 && (
                     <div className="flex justify-between text-xs">
-                      <span className="text-gray-500">Max grace period</span>
+                      <span className="text-slate-500">Max grace period</span>
                       <span className="font-semibold">{data.financing.maxGracePeriod}y</span>
                     </div>
                   )}
@@ -448,57 +448,57 @@ export function BankersSnapshot() {
           </div>
 
           {/* RIGHT COLUMN — 60% (3/5) */}
-          <div className="col-span-3 space-y-4">
+          <div className="col-span-3 space-y-2">
 
             {/* 12-Gate chart */}
             <SectionCard title="12-Gate Progress — Bankability Pathway">
               <div className="space-y-1">
                 {engineGates.length === 0 && (
-                  <p className="text-xs text-gray-500">Not yet evaluated by the GEX engine.</p>
+                  <p className="text-xs text-slate-500">Not yet evaluated by the GEX engine.</p>
                 )}
                 {engineGates.map(gate => (
                   <GateBar key={gate.id} gate={gate} />
                 ))}
-                {engine?.scope?.note && <p className="text-[10px] text-gray-400 mt-1">{engine.scope.note}</p>}
+                {engine?.scope?.note && <p className="text-[10px] text-slate-400 mt-1">{engine.scope.note}</p>}
               </div>
               {/* Legend */}
-              <div className="flex items-center gap-4 mt-3 pt-3 border-t border-gray-100">
+              <div className="flex items-center gap-3 mt-3 pt-3 border-t border-slate-100">
                 {(['PASS', 'IN_PROGRESS', 'PENDING', 'NOT_STARTED'] as GateStatus[]).map(s => (
                   <div key={s} className="flex items-center gap-1.5">
-                    <div className={`w-3 h-3 rounded-sm ${GATE_STATUS_STYLES[s].bar}`} />
-                    <span className="text-xs text-gray-500">{s.replace('_', ' ')}</span>
+                    <div className={`w-3 h-3 ${GATE_STATUS_STYLES[s].bar}`} />
+                    <span className="text-xs text-slate-500">{s.replace('_', ' ')}</span>
                   </div>
                 ))}
               </div>
             </SectionCard>
 
             {/* Trust score arc + Cert readiness */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-3">
               {/* Trust score arc */}
-              <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4 flex flex-col items-center justify-center">
-                <h3 className="text-xs font-black uppercase tracking-widest text-gray-600 mb-2">Evidence verified</h3>
+              <div className="border border-slate-200 bg-white px-3 py-2 flex flex-col items-center justify-center">
+                <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-600 mb-2">Evidence verified</h3>
                 <TrustArc score={verifiedPct} />
-                <div className="text-xs text-gray-400 text-center mt-1">
+                <div className="text-xs text-slate-400 text-center mt-1">
                   Required evidence verified at the required maturity — GEX engine
                 </div>
               </div>
 
               {/* Cert readiness */}
-              <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
-                <h3 className="text-xs font-black uppercase tracking-widest text-gray-600 mb-3">Certification Readiness</h3>
-                <div className="flex items-center justify-center gap-4 mb-3">
-                  <div className={`text-5xl font-black tabular-nums ${data.certReadiness >= 70 ? 'text-green-600' : data.certReadiness >= 45 ? 'text-amber-500' : 'text-red-500'}`}>
+              <div className="border border-slate-200 bg-white px-3 py-2">
+                <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-600 mb-3">Certification Readiness</h3>
+                <div className="flex items-center justify-center gap-3 mb-3">
+                  <div className={`text-5xl font-semibold tabular-nums ${data.certReadiness >= 70 ? 'text-green-600' : data.certReadiness >= 45 ? 'text-amber-500' : 'text-red-500'}`}>
                     {data.certReadiness}
-                    <span className="text-lg text-gray-400 font-normal">%</span>
+                    <span className="text-[13px] text-slate-400 font-normal">%</span>
                   </div>
                 </div>
-                <div className="h-3 bg-gray-100 rounded-full overflow-hidden mb-2">
+                <div className="h-3 bg-slate-100 overflow-hidden mb-2">
                   <div
-                    className={`h-full rounded-full transition-all ${data.certReadiness >= 70 ? 'bg-green-500' : data.certReadiness >= 45 ? 'bg-amber-400' : 'bg-red-500'}`}
+                    className={`h-full ${data.certReadiness >= 70 ? 'bg-green-500' : data.certReadiness >= 45 ? 'bg-amber-400' : 'bg-red-500'}`}
                     style={{ width: `${data.certReadiness}%` }}
                   />
                 </div>
-                <div className="text-xs text-gray-500 text-center">
+                <div className="text-xs text-slate-500 text-center">
                   {data.certReadiness >= 80 ? 'RED III / RFNBO pathway clear' :
                    data.certReadiness >= 50 ? 'Partial certification evidence — action needed' :
                    'Certification pathway not established'}
@@ -514,71 +514,71 @@ export function BankersSnapshot() {
         </div>
 
         {/* ── BOTTOM STRIP ────────────────────────────────────────────── */}
-        <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-          <div className="grid grid-cols-3 divide-x divide-gray-200">
+        <div className="border border-slate-200 bg-white overflow-hidden">
+          <div className="grid grid-cols-3 divide-x divide-slate-200">
 
             {/* Critical Path */}
-            <div className="p-4">
+            <div className="px-3 py-2">
               <div className="flex items-center gap-2 mb-3">
                 <TrendingUp className="w-4 h-4 text-amber-500" />
-                <h3 className="text-xs font-black uppercase tracking-widest text-amber-700">Critical Path</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-widest text-amber-700">Critical Path</h3>
               </div>
               <ol className="space-y-2">
                 {data.criticalPath.map((item, i) => (
                   <li key={i} className="flex items-start gap-2">
-                    <span className="shrink-0 w-5 h-5 rounded-full bg-amber-100 text-amber-700 text-xs font-black flex items-center justify-center mt-0.5">{i + 1}</span>
-                    <span className="text-xs text-gray-700 leading-tight">{item}</span>
+                    <span className="shrink-0 w-5 h-5 bg-amber-100 text-amber-700 text-xs font-semibold flex items-center justify-center mt-0.5">{i + 1}</span>
+                    <span className="text-xs text-slate-700 leading-tight">{item}</span>
                   </li>
                 ))}
               </ol>
             </div>
 
             {/* Kill Switches */}
-            <div className="p-4">
+            <div className="px-3 py-2">
               <div className="flex items-center gap-2 mb-3">
                 <XCircle className="w-4 h-4 text-red-500" />
-                <h3 className="text-xs font-black uppercase tracking-widest text-red-700">Kill Switches</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-widest text-red-700">Kill Switches</h3>
               </div>
               <ul className="space-y-2">
                 {data.killSwitches.map((item, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <AlertTriangle className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
-                    <span className="text-xs text-gray-700 leading-tight">{item}</span>
+                    <span className="text-xs text-slate-700 leading-tight">{item}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
             {/* Investment Ask + Timeline */}
-            <div className="p-4">
+            <div className="px-3 py-2">
               <div className="flex items-center gap-2 mb-3">
-                <CheckCircle2 className="w-4 h-4 text-gray-500" />
-                <h3 className="text-xs font-black uppercase tracking-widest text-gray-600">Investment Ask</h3>
+                <CheckCircle2 className="w-4 h-4 text-slate-500" />
+                <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-600">Investment Ask</h3>
               </div>
               <div className="space-y-2">
-                <div className="bg-gray-900 rounded-lg px-3 py-2 flex justify-between items-baseline">
-                  <span className="text-xs text-gray-400">Total raise</span>
-                  <span className="text-lg font-black text-white">€{totalInvestment}M</span>
+                <div className="bg-slate-900 px-3 py-2 flex justify-between items-baseline">
+                  <span className="text-xs text-slate-400">Total raise</span>
+                  <span className="text-[13px] font-semibold text-white">€{totalInvestment}M</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-blue-50 rounded-lg border border-blue-200 px-2 py-1.5">
+                  <div className="bg-blue-50 border border-blue-200 px-2 py-1.5">
                     <div className="text-xs text-blue-500 font-medium">Senior Debt</div>
-                    <div className="text-sm font-black text-blue-800">€{data.financing.seniorDebt}M</div>
+                    <div className="text-sm font-semibold text-blue-800">€{data.financing.seniorDebt}M</div>
                   </div>
-                  <div className="bg-green-50 rounded-lg border border-green-200 px-2 py-1.5">
+                  <div className="bg-green-50 border border-green-200 px-2 py-1.5">
                     <div className="text-xs text-green-500 font-medium">Equity</div>
-                    <div className="text-sm font-black text-green-800">€{data.financing.equity}M</div>
+                    <div className="text-sm font-semibold text-green-800">€{data.financing.equity}M</div>
                   </div>
                 </div>
-                <div className="border-t border-gray-100 pt-2 space-y-1">
+                <div className="border-t border-slate-100 pt-2 space-y-1">
                   {[
                     { label: 'Term Sheet', value: data.financing.termSheetTarget, icon: '→' },
                     { label: 'FID',        value: data.financing.fidTarget,        icon: '⚡' },
                     { label: 'COD',        value: data.financing.codTarget,        icon: '✓' },
                   ].map(({ label, value, icon }) => (
                     <div key={label} className="flex justify-between items-center text-xs">
-                      <span className="text-gray-500">{icon} {label}</span>
-                      <span className="font-bold text-gray-800">{value}</span>
+                      <span className="text-slate-500">{icon} {label}</span>
+                      <span className="font-bold text-slate-800">{value}</span>
                     </div>
                   ))}
                 </div>

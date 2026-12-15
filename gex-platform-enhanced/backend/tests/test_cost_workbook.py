@@ -752,3 +752,14 @@ def test_hydrogen_from_the_parent_that_the_tea_buys_is_a_conflict():
                                       "price_eur_per_unit": 3000, "price_source": "x"}, FEEDS[1]]))
     assert any(r["field"] == "hydrogen" and r.get("issue") for r in parsed["report"])
     assert cc.BOUNDARY_ROUTES["INTERNAL_TRANSFER"] == (True, False)
+
+
+# ── a STATED zero O&M is zero, an unstated one leaves OpenPyTEA's default (Hydreen, 10 Dec 2026) ──
+
+def test_a_stated_zero_om_reaches_the_tea_as_zero_and_an_unstated_one_does_not():
+    zero = _saved_for_tea(_parse(_workbook(lines=[{**LINES[0], "annual_om_eur": 0}])))
+    req = cc.tea_request(zero, fuel_id="E_METHANOL", pathway_id="p", stated=_parse(_workbook())["tea_stated"])
+    assert req["quote_plant"]["fixed_opex_components"]["maintenance_costs"] == 0.0     # not dropped to the 5 % default
+    blank = _saved_for_tea(_parse(_workbook()))                                         # LINES state no O&M
+    req = cc.tea_request(blank, fuel_id="E_METHANOL", pathway_id="p", stated=_parse(_workbook())["tea_stated"])
+    assert "maintenance_costs" not in req["quote_plant"]["fixed_opex_components"]

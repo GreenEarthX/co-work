@@ -85,13 +85,13 @@ export function CommitmentSigning() {
   }
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
+      <div className="mb-3">
+        <h1 className="text-[15px] font-bold text-slate-900 flex items-center gap-2">
           <FileSignature size={22} className="text-indigo-600" />
           Commitment Signing
         </h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-sm text-slate-500 mt-1">
           Domain 6 — CSS. Create a non-repudiable signed commitment record.
           Must be called after WAE approval quorum is reached.
         </p>
@@ -101,7 +101,7 @@ export function CommitmentSigning() {
 
       {result ? (
         /* Success: show signed commitment */
-        <div className="border border-green-200 bg-green-50 rounded-lg p-6 space-y-4">
+        <div className="border border-green-200 bg-green-50 p-3 space-y-2">
           <div className="flex items-center gap-2 text-green-700 font-semibold">
             <CheckCircle size={20} />
             Commitment signed successfully
@@ -114,8 +114,8 @@ export function CommitmentSigning() {
               { label: 'Signed at', value: formatTime(result.initiator_timestamp) },
             ].map(({ label, value }) => (
               <div key={label} className="flex gap-3">
-                <span className="text-gray-500 w-36 shrink-0">{label}:</span>
-                <span className="font-medium text-gray-900">{value}</span>
+                <span className="text-slate-500 w-36 shrink-0">{label}:</span>
+                <span className="font-medium text-slate-900">{value}</span>
               </div>
             ))}
           </div>
@@ -127,15 +127,15 @@ export function CommitmentSigning() {
               { label: 'Initiator Signature', value: result.initiator_signature },
             ].map(({ label, value }) => (
               <div key={label}>
-                <div className="text-xs text-gray-500 mb-1">{label}</div>
-                <div className="bg-white border border-gray-200 rounded p-2 text-xs font-mono text-gray-700 break-all">
+                <div className="text-xs text-slate-500 mb-1">{label}</div>
+                <div className="bg-white border border-slate-200 p-2 text-xs font-mono text-slate-700 break-all">
                   {value}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-gray-500 pt-2 border-t border-green-200">
+          <div className="flex items-center gap-2 text-xs text-slate-500 pt-2 border-t border-green-200">
             <Lock size={12} />
             Record is append-only and cannot be deleted.
             eIDAS 910/2014 — legal standing in EU (Tier 4: QTSP-backed RSA/Ed25519).
@@ -150,12 +150,12 @@ export function CommitmentSigning() {
         </div>
       ) : (
         /* Form */
-        <div className="border rounded-lg p-6 bg-white space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+        <div className="border p-3 bg-white space-y-2">
+          <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-gray-600 block mb-1">Action Type</label>
+              <label className="text-xs text-slate-600 block mb-1">Action Type</label>
               <select
-                className="w-full border border-gray-200 rounded px-2 py-2 text-sm"
+                className="w-full border border-slate-200 px-2 py-2 text-sm"
                 value={form.action_type}
                 onChange={(e) => setForm({ ...form, action_type: e.target.value })}
               >
@@ -165,30 +165,30 @@ export function CommitmentSigning() {
               </select>
             </div>
             <div>
-              <label className="text-xs text-gray-600 block mb-1">Project</label>
-              <div className="w-full border border-gray-200 rounded px-2 py-2 text-sm font-mono bg-gray-50">
+              <label className="text-xs text-slate-600 block mb-1">Project</label>
+              <div className="w-full border border-slate-200 px-2 py-2 text-sm font-mono bg-slate-50">
                 {selectedProjectId || 'Select a project first'}
               </div>
             </div>
-            <p className="col-span-2 text-xs text-gray-500">
+            <p className="col-span-2 text-xs text-slate-500">
               You sign as yourself, for your company — the server takes both from your sign-in.
             </p>
           </div>
           <div>
-            <label className="text-xs text-gray-600 block mb-1">
-              WAE Approval Request ID <span className="text-gray-400">(optional)</span>
+            <label className="text-xs text-slate-600 block mb-1">
+              WAE Approval Request ID <span className="text-slate-400">(optional)</span>
             </label>
             <input
-              className="w-full border border-gray-200 rounded px-2 py-2 text-sm font-mono"
+              className="w-full border border-slate-200 px-2 py-2 text-sm font-mono"
               placeholder="req-xxxxxxxx-xxxx-xxxx-xxxx"
               value={form.approval_request_id}
               onChange={(e) => setForm({ ...form, approval_request_id: e.target.value })}
             />
           </div>
           <div>
-            <label className="text-xs text-gray-600 block mb-1">Payload (JSON)</label>
+            <label className="text-xs text-slate-600 block mb-1">Payload (JSON)</label>
             <textarea
-              className={`w-full border rounded p-3 text-sm font-mono resize-none h-32 ${
+              className={`w-full border p-3 text-sm font-mono resize-none h-32 ${
                 payloadError ? 'border-red-400' : 'border-gray-200'
               }`}
               value={form.payload}
@@ -201,13 +201,13 @@ export function CommitmentSigning() {
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded p-3">
+            <div className="flex items-center gap-2 text-sm text-red-700 bg-red-50 border border-red-200 p-3">
               <AlertCircle size={16} />
               {error}
             </div>
           )}
 
-          <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded p-3">
+          <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 p-3">
             <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
             <p className="text-xs text-amber-800">
               By signing this commitment, you confirm that WAE approval quorum has been met
@@ -219,7 +219,7 @@ export function CommitmentSigning() {
           <button
             onClick={handleSign}
             disabled={signing}
-            className="w-full flex items-center justify-center gap-2 py-2.5 bg-indigo-600 text-white rounded hover:bg-indigo-700 disabled:opacity-50 font-medium"
+            className="w-full flex items-center justify-center gap-2 py-1.5 bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 font-medium"
           >
             <Lock size={16} />
             {signing ? 'Signing…' : 'Sign Commitment'}
@@ -227,7 +227,7 @@ export function CommitmentSigning() {
         </div>
       )}
 
-      <div className="mt-6 text-xs text-gray-400 border-t pt-4">
+      <div className="mt-3 text-xs text-slate-400 border-t pt-4">
         Domain 6 — CSS · eIDAS Regulation 910/2014 ·
         Chain: ABAC → SoD → DRPL → WAE → [quorum] → CSS → DB
       </div>

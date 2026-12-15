@@ -62,12 +62,35 @@ sends PUBLISHED levels only, so a 2025 cost base is still refused by name until
 an `index_forward_CEPCI_2025` row is approved. Nothing about the paragraph above
 has been relaxed.
 
-What remains here is the FALLBACK, for a run that carries no record: 1987 must be
-loaded or the correlations that reference it raise. The record restates it to
-323.8 for the duration of a run that sends it (see `escalation._apply_history`),
-so the two values are expected to differ and the difference is reported, never
-silent. Do not reconcile them by editing this dict: the record is the authority,
-and `backend/data/reference/cepci_annual.csv` is where a correction goes.
+THIS DICT IS NOW EMPTY — ONE CEPCI DATASET  (JML, 2026-12-09)
+-------------------------------------------------------------
+There is one CEPCI historical dataset with published provenance: the record
+(`cost_index_observation`, migration 136), loaded from
+`backend/data/reference/cepci_annual.csv`. Every other saved CEPCI dataset has
+gone, and this dict was one of them.
+
+It held a single point, 1987 = 324.0, attributed to the Manchester GCED table —
+the same REPUBLISHER openpytea's shipped file cites. The record's 1987 is 323.8,
+attributed to Vatavuk 2002. So this was a second CEPCI dataset, with a different
+provenance and a different value, able to price a run that carried no record.
+Two datasets is how a figure comes to be checked against the wrong one.
+
+WHAT NOW SUPPLIES 1987. The record does, on every run: 1987 is PUBLISHED, so
+`routes_tea._cost_index_history` sends it and `escalation._apply_history` puts
+323.8 into CEPCI_DF for the duration of that run. The governed path is unchanged
+and prices exactly as it did on 8 December.
+
+WHAT A RUN WITHOUT A RECORD NOW DOES. It raises, as openpytea always did:
+`KeyError: CEPCI not available for year 1987`, for the one correlation that
+needs it (`h2_compressor_pandolfo_1987`). That is deliberate and it is the whole
+point — a run that has lost the record must not quietly cost an H2 compressor
+off a training-page series. Check `escalation.basis` on the run: RECORD is the
+governed path, ENGINE_SERIES means the record never arrived.
+
+The mechanism below is KEPT with the dict empty, not deleted. `_apply()` is how
+a year WOULD be supplied if one ever had to be, and it is still the thing that
+reports what it supplied. Adding a year back here means adding a second CEPCI
+dataset: a correction goes to `backend/data/reference/cepci_annual.csv`.
 """
 from __future__ import annotations
 
@@ -75,20 +98,20 @@ import logging
 
 logger = logging.getLogger("tea_engine.cepci")
 
-# Published annual-average CEPCI values for years openpytea's data file omits
-# but its own correlations reference. Source as cited in cepci_values.csv:
-# https://www.training.itservices.manchester.ac.uk/public/gced/CEPCI.html
-# (The shipped series begins at 1990 = 357.6; 1987 sits below it, consistent
-# with the index's rise across the late 1980s.)
-GEX_SUPPLIED_CEPCI: dict[int, float] = {
-    1987: 324.0,
-}
+# EMPTY ON PURPOSE (JML, 9 Dec 2026): one CEPCI dataset, and it is the record.
+# A year added here is a SECOND CEPCI dataset, however well sourced, because
+# nothing in this dict carries a `kind`, an `obs_id` or a provenance the record
+# can be reconciled against. 1987 reaches a run from the record instead; a run
+# that carries no record raises on it, which is the fail-closed answer.
+# A correction goes to `backend/data/reference/cepci_annual.csv`.
+GEX_SUPPLIED_CEPCI: dict[int, float] = {}
 
 CEPCI_SOURCE = (
-    "Chemical Engineering Plant Cost Index, published annual average — "
-    "same source cited by openpytea's own cepci_values.csv "
-    "(Manchester GCED CEPCI table). Supplied by GEX because openpytea 2.1.0 "
-    "ships cost correlations referencing years absent from that file."
+    "Chemical Engineering Plant Cost Index. This process supplies no CEPCI "
+    "value of its own: the one dataset is the GEX record "
+    "(cost_index_observation, from backend/data/reference/cepci_annual.csv), "
+    "sent per run as cost_index_history. A run reporting escalation basis "
+    "ENGINE_SERIES priced on openpytea's own shipped table, not on the record."
 )
 
 # Years this process actually had to supply (i.e. upstream really was missing

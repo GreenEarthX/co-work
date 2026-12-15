@@ -87,11 +87,11 @@ function Chip({ children, tone = "muted" }: { children: React.ReactNode; tone?: 
     brand: "bg-[var(--brand)]/10 text-[var(--brand)]",
     amber: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
   };
-  return <span className={`inline-flex rounded px-1.5 py-0.5 text-[10px] font-mono ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex px-1.5 py-0.5 text-[10px] font-mono ${tones[tone]}`}>{children}</span>;
 }
 
 const inputClass =
-  "w-full rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-[7px] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand)] focus:outline-none";
+  "w-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-[7px] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand)] focus:outline-none";
 
 export function PackageRegister() {
   const { selectedProjectId } = useSelectedProject();
@@ -130,16 +130,16 @@ export function PackageRegister() {
 
   if (!validProject) {
     return (
-      <div className="p-6 text-sm text-[var(--text-muted)]">
+      <div className="p-3 text-sm text-[var(--text-muted)]">
         Select a single project to see its development packages.
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 animate-fade-in py-1">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2 animate-fade-in">
       {summary?.pre_fid_withheld && (
-        <div className="rounded border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm text-[var(--text-secondary)]">
+        <div className="border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-sm text-[var(--text-secondary)]">
           Pre-FID packages (FEL 1, FEL 2, FEED) are not shown and are left out of the totals. They are the
           owner&apos;s development spend; the owner&apos;s finance or executive function shares them per project.
         </div>
@@ -149,7 +149,7 @@ export function PackageRegister() {
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Stop 2 · the spend that buys evidence
           </p>
-          <h1 className="font-display text-xl font-bold text-[var(--text-primary)]">
+          <h1 className="font-display text-[14px] font-bold text-[var(--text-primary)]">
             Development packages
           </h1>
           <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
@@ -160,7 +160,7 @@ export function PackageRegister() {
           <button
             type="button"
             onClick={() => setChainOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded border border-[var(--border)] px-3 py-[7px] text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
+            className="inline-flex items-center gap-1.5 border border-[var(--border)] px-3 py-[7px] text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
           >
             <Link2 className="h-4 w-4" /> {chainOpen ? "Hide" : "Show"} unlock chain
           </button>
@@ -168,7 +168,7 @@ export function PackageRegister() {
             <button
               type="button"
               onClick={() => setFormOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded bg-[var(--brand)] px-3 py-[7px] text-sm font-semibold text-white hover:opacity-90"
+              className="inline-flex items-center gap-1.5 bg-[var(--brand)] px-3 py-[7px] text-sm font-semibold text-white hover:opacity-90"
             >
               <Plus className="h-4 w-4" /> New package
             </button>
@@ -177,7 +177,7 @@ export function PackageRegister() {
       </div>
 
       {chainOpen && (
-        <div className="gex-card p-4">
+        <div className="gex-card px-3 py-2">
           <h2 className="mb-2 text-sm font-semibold text-[var(--text-primary)]">
             Unlock chain — what your packages unlock
           </h2>
@@ -212,11 +212,11 @@ export function PackageRegister() {
 
       {/* Register */}
       {isLoading ? (
-        <div className="flex items-center gap-2 p-6 text-sm text-[var(--text-muted)]">
+        <div className="flex items-center gap-2 p-3 text-sm text-[var(--text-muted)]">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading register…
         </div>
       ) : isError ? (
-        <div className="gex-card flex flex-col items-start gap-2 p-4 text-sm">
+        <div className="gex-card flex flex-col items-start gap-2 px-3 py-2 text-sm">
           <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
             <AlertTriangle className="h-4 w-4" />
             <span className="font-semibold">Could not load the package register</span>
@@ -226,7 +226,7 @@ export function PackageRegister() {
             {error instanceof Error ? ` (${error.message})` : ""}
           </p>
           <button type="button" onClick={() => refetch()}
-            className="mt-1 rounded border border-[var(--border)] px-3 py-[6px] text-sm text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">
+            className="mt-1 border border-[var(--border)] px-3 py-[6px] text-sm text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">
             Retry
           </button>
         </div>
@@ -244,14 +244,14 @@ export function PackageRegister() {
             <button
               type="button"
               onClick={() => setFormOpen(true)}
-              className="mt-1 inline-flex items-center gap-1.5 rounded bg-[var(--brand)] px-3 py-[7px] text-sm font-semibold text-white hover:opacity-90"
+              className="mt-1 inline-flex items-center gap-1.5 bg-[var(--brand)] px-3 py-[7px] text-sm font-semibold text-white hover:opacity-90"
             >
               <Plus className="h-4 w-4" /> Create first package
             </button>
           )}
         </div>
       ) : (
-        <div className="overflow-hidden rounded border border-[var(--border)] bg-[var(--surface)]">
+        <div className="overflow-hidden border border-[var(--border)] bg-[var(--surface)]">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-[var(--border)] text-left font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
@@ -381,7 +381,7 @@ function NewPackageForm({
   }
 
   return (
-    <form onSubmit={submit} className="gex-card space-y-3 p-4">
+    <form onSubmit={submit} className="gex-card space-y-2 px-3 py-2">
       <h2 className="text-sm font-semibold text-[var(--text-primary)]">New development package</h2>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block sm:col-span-2">
@@ -420,7 +420,7 @@ function NewPackageForm({
         <div className="mt-1 flex flex-wrap gap-1.5">
           {RISK_CATEGORIES.map((r) => (
             <button key={r} type="button" onClick={() => toggle(risks, r, setRisks)}
-              className={`rounded px-2 py-1 text-[11px] font-mono ${risks.includes(r) ? "bg-[var(--brand)] text-white" : "bg-[var(--surface-muted)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"}`}>
+              className={`px-2 py-1 text-[11px] font-mono ${risks.includes(r) ? "bg-[var(--brand)] text-white" : "bg-[var(--surface-muted)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"}`}>
               {r}
             </button>
           ))}
@@ -435,7 +435,7 @@ function NewPackageForm({
         <div className="mt-1 flex flex-wrap gap-1.5">
           {CAPITAL_SOURCES.map((c) => (
             <button key={c} type="button" onClick={() => toggle(capital, c, setCapital)}
-              className={`rounded px-2 py-1 text-[11px] font-mono ${capital.includes(c) ? "bg-amber-500 text-white" : "bg-[var(--surface-muted)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"}`}>
+              className={`px-2 py-1 text-[11px] font-mono ${capital.includes(c) ? "bg-amber-500 text-white" : "bg-[var(--surface-muted)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"}`}>
               {c}
             </button>
           ))}
@@ -450,17 +450,17 @@ function NewPackageForm({
       </label>
 
       {error && (
-        <div className="flex items-start gap-2 rounded border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+        <div className="flex items-start gap-2 border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> <span>{error}</span>
         </div>
       )}
 
       <div className="flex items-center justify-end gap-2">
-        <button type="button" onClick={onCancel} className="rounded border border-[var(--border)] px-3 py-[7px] text-sm text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">
+        <button type="button" onClick={onCancel} className="border border-[var(--border)] px-3 py-[7px] text-sm text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]">
           Cancel
         </button>
         <button type="submit" disabled={!canSubmit}
-          className="inline-flex items-center gap-1.5 rounded bg-[var(--brand)] px-4 py-[7px] text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+          className="inline-flex items-center gap-1.5 bg-[var(--brand)] px-3 py-[7px] text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
           {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           Create package
         </button>

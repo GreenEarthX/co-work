@@ -45,7 +45,7 @@ export function RevenueOfftakePage() {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto">
+      <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
         <div className="flex items-center justify-center h-64">
           <RefreshCw className="w-8 h-8 text-brand animate-spin" />
         </div>
@@ -74,61 +74,61 @@ export function RevenueOfftakePage() {
   }, 0)
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-black text-gray-900">Revenue & Offtake</h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <h1 className="text-[15px] font-semibold text-slate-900">Revenue & Offtake</h1>
+        <p className="text-sm text-slate-500 mt-1">
           Contract stack, coverage analysis & counterparty exposure
         </p>
       </div>
 
       {/* Key Metrics */}
-      <div className="grid grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+      <div className="grid grid-cols-4 gap-3">
+        <div className="bg-white border border-slate-200 px-3 py-2">
           <div className="flex items-center gap-2 mb-2">
             <DollarSign className="w-4 h-4 text-brand" />
-            <span className="text-xs font-bold text-gray-500 uppercase">Under contract</span>
+            <span className="text-xs font-bold text-slate-500 uppercase">Under contract</span>
           </div>
-          <div className="text-3xl font-black text-gray-900">{contractedVolume.toFixed(1)}</div>
-          <div className="text-xs text-gray-500 mt-1">MTPD confirmed · coverage of planned output: Gates &amp; Evidence</div>
+          <div className="text-3xl font-semibold text-slate-900">{contractedVolume.toFixed(1)}</div>
+          <div className="text-xs text-slate-500 mt-1">MTPD confirmed · coverage of planned output: Gates &amp; Evidence</div>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="bg-white border border-slate-200 px-3 py-2">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp className="w-4 h-4 text-green-600" />
-            <span className="text-xs font-bold text-gray-500 uppercase">Avg Price</span>
+            <span className="text-xs font-bold text-slate-500 uppercase">Avg Price</span>
           </div>
-          <div className="text-3xl font-black text-gray-900">{weightedAvgPrice != null ? `€${weightedAvgPrice.toFixed(2)}` : '—'}</div>
-          <div className="text-xs text-gray-500 mt-1">per kg (weighted)</div>
+          <div className="text-3xl font-semibold text-slate-900">{weightedAvgPrice != null ? `€${weightedAvgPrice.toFixed(2)}` : '—'}</div>
+          <div className="text-xs text-slate-500 mt-1">per kg (weighted)</div>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="bg-white border border-slate-200 px-3 py-2">
           <div className="flex items-center gap-2 mb-2">
             <Calendar className="w-4 h-4 text-blue-600" />
-            <span className="text-xs font-bold text-gray-500 uppercase">Avg Tenor</span>
+            <span className="text-xs font-bold text-slate-500 uppercase">Avg Tenor</span>
           </div>
-          <div className="text-3xl font-black text-gray-900">{avgTenor != null ? avgTenor.toFixed(1) : '—'}</div>
-          <div className="text-xs text-gray-500 mt-1">years</div>
+          <div className="text-3xl font-semibold text-slate-900">{avgTenor != null ? avgTenor.toFixed(1) : '—'}</div>
+          <div className="text-xs text-slate-500 mt-1">years</div>
         </div>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="bg-white border border-slate-200 px-3 py-2">
           <div className="flex items-center gap-2 mb-2">
             <Users className="w-4 h-4 text-purple-600" />
-            <span className="text-xs font-bold text-gray-500 uppercase">Offtakers</span>
+            <span className="text-xs font-bold text-slate-500 uppercase">Offtakers</span>
           </div>
-          <div className="text-3xl font-black text-gray-900">{active.length}</div>
-          <div className="text-xs text-gray-500 mt-1">active contracts</div>
+          <div className="text-3xl font-semibold text-slate-900">{active.length}</div>
+          <div className="text-xs text-slate-500 mt-1">active contracts</div>
         </div>
       </div>
 
       {/* Contract Stack Visualization */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h2 className="text-lg font-bold text-gray-900 mb-4">Contract Stack</h2>
+      <div className="bg-white border border-slate-200 p-3">
+        <h2 className="text-[13px] font-bold text-slate-900 mb-2">Contract Stack</h2>
         
-        <div className="space-y-3">
+        <div className="space-y-2">
           {contracts.length === 0 && (
-            <p className="text-sm text-gray-500">No contract your company sells is on the record yet.</p>
+            <p className="text-sm text-slate-500">No contract your company sells is on the record yet.</p>
           )}
           {active.map((contract) => {
             const widthPct = stackTotal ? (contract.volume_mtpd / stackTotal) * 100 : 0
@@ -137,7 +137,7 @@ export function RevenueOfftakePage() {
               <div key={contract.id} className="flex items-center gap-3">
                 <div className="flex-1">
                   <div 
-                    className="bg-green-500 h-16 rounded-lg flex items-center px-4 hover:bg-green-600 transition-colors cursor-pointer"
+                    className="bg-green-500 h-16 flex items-center px-3 hover:bg-green-600 transition-colors cursor-pointer"
                     style={{ width: `${widthPct}%`, minWidth: '200px' }}
                   >
                     <div className="text-white">
@@ -148,7 +148,7 @@ export function RevenueOfftakePage() {
                     </div>
                   </div>
                 </div>
-                <div className="text-sm text-gray-600 w-32 text-right">
+                <div className="text-sm text-slate-600 w-32 text-right">
                   {widthPct.toFixed(0)}% of the stack
                 </div>
               </div>
@@ -163,7 +163,7 @@ export function RevenueOfftakePage() {
               <div key={contract.id} className="flex items-center gap-3">
                 <div className="flex-1">
                   <div 
-                    className="bg-yellow-300 h-16 rounded-lg flex items-center px-4 border-2 border-yellow-500 border-dashed"
+                    className="bg-yellow-300 h-16 flex items-center px-3 border-2 border-yellow-500 border-dashed"
                     style={{ width: `${widthPct}%`, minWidth: '200px' }}
                   >
                     <div className="text-yellow-900">
@@ -174,7 +174,7 @@ export function RevenueOfftakePage() {
                     </div>
                   </div>
                 </div>
-                <div className="text-sm text-gray-600 w-32 text-right">
+                <div className="text-sm text-slate-600 w-32 text-right">
                   {widthPct.toFixed(0)}% of the stack
                 </div>
               </div>
@@ -185,41 +185,41 @@ export function RevenueOfftakePage() {
       </div>
 
       {/* Contract Details Table */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h2 className="text-lg font-bold text-gray-900 mb-4">Contract Details</h2>
+      <div className="bg-white border border-slate-200 p-3">
+        <h2 className="text-[13px] font-bold text-slate-900 mb-2">Contract Details</h2>
         
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-gray-200">
-                <th className="text-left py-3 px-4 text-xs font-bold text-gray-500 uppercase">Contract</th>
-                <th className="text-left py-3 px-4 text-xs font-bold text-gray-500 uppercase">Counterparty</th>
-                <th className="text-right py-3 px-4 text-xs font-bold text-gray-500 uppercase">Volume</th>
-                <th className="text-right py-3 px-4 text-xs font-bold text-gray-500 uppercase">Price</th>
-                <th className="text-left py-3 px-4 text-xs font-bold text-gray-500 uppercase">Pricing Basis</th>
-                <th className="text-left py-3 px-4 text-xs font-bold text-gray-500 uppercase">Period</th>
-                <th className="text-center py-3 px-4 text-xs font-bold text-gray-500 uppercase">Rating</th>
-                <th className="text-center py-3 px-4 text-xs font-bold text-gray-500 uppercase">Status</th>
+              <tr className="border-b border-slate-200">
+                <th className="text-left py-2 px-3 text-xs font-bold text-slate-500 uppercase">Contract</th>
+                <th className="text-left py-2 px-3 text-xs font-bold text-slate-500 uppercase">Counterparty</th>
+                <th className="text-right py-2 px-3 text-xs font-bold text-slate-500 uppercase">Volume</th>
+                <th className="text-right py-2 px-3 text-xs font-bold text-slate-500 uppercase">Price</th>
+                <th className="text-left py-2 px-3 text-xs font-bold text-slate-500 uppercase">Pricing Basis</th>
+                <th className="text-left py-2 px-3 text-xs font-bold text-slate-500 uppercase">Period</th>
+                <th className="text-center py-2 px-3 text-xs font-bold text-slate-500 uppercase">Rating</th>
+                <th className="text-center py-2 px-3 text-xs font-bold text-slate-500 uppercase">Status</th>
               </tr>
             </thead>
             <tbody>
               {contracts.map((contract) => (
-                <tr key={contract.id} className="border-b border-gray-100 hover:bg-gray-50">
-                  <td className="py-3 px-4 text-sm font-semibold text-gray-900">{contract.id}</td>
-                  <td className="py-3 px-4 text-sm text-gray-900">{contract.counterparty}</td>
-                  <td className="py-3 px-4 text-sm text-right font-semibold text-gray-900">
+                <tr key={contract.id} className="border-b border-slate-100 hover:bg-slate-50">
+                  <td className="py-2 px-3 text-sm font-semibold text-slate-900">{contract.id}</td>
+                  <td className="py-2 px-3 text-sm text-slate-900">{contract.counterparty}</td>
+                  <td className="py-2 px-3 text-sm text-right font-semibold text-slate-900">
                     {contract.volume_mtpd} MTPD
                   </td>
-                  <td className="py-3 px-4 text-sm text-right font-semibold text-gray-900">
+                  <td className="py-2 px-3 text-sm text-right font-semibold text-slate-900">
                     €{contract.price_eur_kg}
                   </td>
-                  <td className="py-3 px-4 text-sm text-gray-600">{contract.pricingBasis}</td>
-                  <td className="py-3 px-4 text-sm text-gray-600">
+                  <td className="py-2 px-3 text-sm text-slate-600">{contract.pricingBasis}</td>
+                  <td className="py-2 px-3 text-sm text-slate-600">
                     {contract.startDate} → {contract.endDate}<br />
-                    <span className="text-xs text-gray-500">({contract.tenor_years} years)</span>
+                    <span className="text-xs text-slate-500">({contract.tenor_years} years)</span>
                   </td>
-                  <td className="py-3 px-4 text-center">
-                    <span className={`inline-block px-2 py-1 text-xs font-bold rounded ${
+                  <td className="py-2 px-3 text-center">
+                    <span className={`inline-block px-2 py-1 text-xs font-bold ${
                       (contract.creditRating || '').startsWith('A') ? 'bg-green-100 text-green-700' :
                       (contract.creditRating || '').startsWith('BBB') ? 'bg-yellow-100 text-yellow-700' :
                       'bg-red-100 text-red-700'
@@ -227,8 +227,8 @@ export function RevenueOfftakePage() {
                       {contract.creditRating}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-center">
-                    <span className={`inline-block px-2 py-1 text-xs font-bold rounded ${
+                  <td className="py-2 px-3 text-center">
+                    <span className={`inline-block px-2 py-1 text-xs font-bold ${
                       contract.status === 'active' ? 'bg-green-100 text-green-700' :
                       contract.status === 'negotiating' ? 'bg-yellow-100 text-yellow-700' :
                       'bg-gray-100 text-gray-500'
@@ -244,10 +244,10 @@ export function RevenueOfftakePage() {
       </div>
 
       {/* Counterparty Concentration */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h2 className="text-lg font-bold text-gray-900 mb-4">Counterparty Concentration Risk</h2>
+      <div className="bg-white border border-slate-200 p-3">
+        <h2 className="text-[13px] font-bold text-slate-900 mb-2">Counterparty Concentration Risk</h2>
         
-        <div className="space-y-4">
+        <div className="space-y-2">
           {contracts
             .filter(c => c.status === 'active')
             .sort((a, b) => b.volume_mtpd - a.volume_mtpd)
@@ -258,14 +258,14 @@ export function RevenueOfftakePage() {
                 <div key={contract.id}>
                   <div className="flex items-center justify-between mb-2">
                     <div>
-                      <span className="font-semibold text-gray-900">{contract.counterparty}</span>
-                      {contract.creditRating && <span className="text-sm text-gray-500 ml-2">({contract.creditRating})</span>}
+                      <span className="font-semibold text-slate-900">{contract.counterparty}</span>
+                      {contract.creditRating && <span className="text-sm text-slate-500 ml-2">({contract.creditRating})</span>}
                     </div>
-                    <span className="text-sm font-bold text-gray-900">{concentrationPct.toFixed(1)}%</span>
+                    <span className="text-sm font-bold text-slate-900">{concentrationPct.toFixed(1)}%</span>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div className="w-full bg-slate-200 h-2">
                     <div 
-                      className={`h-2 rounded-full ${
+                      className={`h-2 ${
                         concentrationPct > 40 ? 'bg-red-500' :
                         concentrationPct > 25 ? 'bg-yellow-500' :
                         'bg-green-500'
@@ -278,7 +278,7 @@ export function RevenueOfftakePage() {
             })}
         </div>
 
-        {active.length > 0 && <div className="mt-4 p-4 bg-blue-50 rounded-lg">
+        {active.length > 0 && <div className="mt-2 px-3 py-2 bg-blue-50">
           <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-blue-700 flex-shrink-0 mt-0.5" />
             <div className="text-sm text-blue-900">
@@ -291,26 +291,26 @@ export function RevenueOfftakePage() {
       </div>
 
       {/* Revenue Forecast */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h2 className="text-lg font-bold text-gray-900 mb-4">Annual Revenue Forecast</h2>
+      <div className="bg-white border border-slate-200 p-3">
+        <h2 className="text-[13px] font-bold text-slate-900 mb-2">Annual Revenue Forecast</h2>
         
-        <div className="grid grid-cols-5 gap-4">
-          {forecastYears.length === 0 && <p className="col-span-5 text-sm text-gray-500">No confirmed, priced contract yet.</p>}
+        <div className="grid grid-cols-5 gap-3">
+          {forecastYears.length === 0 && <p className="col-span-5 text-sm text-slate-500">No confirmed, priced contract yet.</p>}
           {forecastYears.map((year) => {
             const revenue = revenueIn(year)
             
             return (
               <div key={year} className="text-center">
-                <div className="text-xs font-bold text-gray-500 mb-2">{year}</div>
-                <div className="text-2xl font-black text-gray-900">€{revenue.toFixed(1)}M</div>
-                <div className="text-xs text-gray-500 mt-1">annual revenue</div>
+                <div className="text-xs font-bold text-slate-500 mb-2">{year}</div>
+                <div className="text-[15px] font-semibold text-slate-900">€{revenue.toFixed(1)}M</div>
+                <div className="text-xs text-slate-500 mt-1">annual revenue</div>
               </div>
             )
           })}
         </div>
 
-        <div className="mt-6 p-4 bg-gray-50 rounded-lg">
-          <div className="text-sm text-gray-700">
+        <div className="mt-3 px-3 py-2 bg-slate-50">
+          <div className="text-sm text-slate-700">
             <span className="font-semibold">Basis:</span> the confirmed contracts' own delivery windows, daily
             volumes and prices — no escalation, no further contracts. The cashflows engine prices index-linked
             terms; this screen does not.

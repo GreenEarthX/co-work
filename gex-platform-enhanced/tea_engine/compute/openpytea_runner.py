@@ -118,6 +118,15 @@ def _hashed_request(req: TEAComputeRequest) -> dict:
         for k, unset in _LATER_QUOTE_FIELDS.items():
             if q.get(k) == unset:
                 q.pop(k, None)
+    # `IndexObservation.accepted_ref` was added on 4 Dec 2026, after runs were stored. A run that
+    # sends no acceptance must hash exactly as it did before the field existed, or every stored
+    # cost basis silently stops reproducing. An acceptance that IS sent belongs in the hash: it
+    # is why a derived year priced the basis at all.
+    hist = d.get("cost_index_history")
+    if isinstance(hist, dict):
+        for obs in hist.values():
+            if isinstance(obs, dict) and obs.get("accepted_ref") is None:
+                obs.pop("accepted_ref", None)
     return d
 
 
@@ -526,8 +535,12 @@ def _run_tea(req: TEAComputeRequest) -> TEAResult:
     refuse_purchases_covered_on_site(req)             # a purchase on-site supply covers in full is a typing mistake
     cbh = cost_basis_hash(req)
     nameplate_t = _nameplate_t_per_year(req)   # G2: validates the unit up front (→ 422 on unknown)
-    integrity.usd_to_base_rate((req.base_currency or "EUR").upper(), req.fx_usd_to_eur,
-                               req.fx_benchmark_usd_to_eur)   # G5: fx band (→ 422)
+    if req.quote_plant is not None and integrity.quote_only(req.base_currency):
+        if req.fx_usd_to_eur is not None:      # quote mode in such a currency converts nothing
+            raise ValueError(f"A {(req.base_currency or '').upper()} run converts nothing: an FX override does not apply.")
+    else:
+        integrity.usd_to_base_rate((req.base_currency or "EUR").upper(), req.fx_usd_to_eur,
+                                   req.fx_benchmark_usd_to_eur)   # G5: fx band (→ 422); refuses canonical INR by name
     from tea_engine.compute.quote_plant import defaults_used as _defaults_used
     if req.quote_plant is None and "contingency_pct" in req.assumptions.model_fields_set:
         # JML, 19 Nov 2026: canonical mode does not apply a stated contingency (OpenPyTEA's

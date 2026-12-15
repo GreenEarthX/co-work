@@ -59,7 +59,7 @@ describe('Capital Eligibility', () => {
     stubFetch(engineRoutes({ proj_hamburgone_emethanol: speculativeReadout() }))
     renderPage()
     const heading = await screen.findByText('Financial gates')
-    const section = heading.closest('.rounded-2xl') as HTMLElement
+    const section = heading.closest('[data-testid="financial-gates"]') as HTMLElement
     await waitFor(() => expect(within(section).queryByText('G0 Site Rights & Social License')).toBeNull())
     for (const name of [
       'G4 Binding Offtake', 'G6 Independent Engineer Sign-off', 'G7 Insurability Confirmed',

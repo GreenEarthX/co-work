@@ -267,6 +267,11 @@ async def calculate_returns(body: dict, project_id: Optional[str] = None):
     FCI, no pre-FID spend) the answer is the scheduled case and carries the
     screening case beside it. The engine refuses a schedule that does not
     reconcile to the FCI.
+    `index_high_fci` (R7, 7 Dec 2026) is the FCI the SAME plant costs at the
+    top of its cost-index band, as the TEA engine measured it. Given, the answer
+    carries `index_band_case`: the UNLEVERED return at that capital, at this
+    case's own rate, with every levered figure withheld and its reason stated.
+    On the calculation chain it is a chain field and cannot be typed.
     The engine returns its definitions and limitations with the numbers; this
     route adds the governance stamp. Computed in gex_pf_engine core/returns.py.
     """

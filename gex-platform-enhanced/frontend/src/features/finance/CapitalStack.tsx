@@ -39,7 +39,7 @@ function SourcesAndUses({ p }: { p: Published }) {
   return (
     <section data-testid="sources-and-uses">
       <div className={label}>Sources and uses, as published</div>
-      <div className="grid gap-4 md:grid-cols-2">{block('Uses', uses)}{block('Sources', sources)}</div>
+      <div className="grid gap-3 md:grid-cols-2">{block('Uses', uses)}{block('Sources', sources)}</div>
       <p className={foot}>Totals add the stored rows; a missing row leaves the total blank. {p.withheld.length ? `Withheld from you: ${p.withheld.join('; ')}.` : ''}</p>
     </section>
   )
@@ -53,9 +53,9 @@ export function CapitalStack() {
   const v = q.data
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 pb-8">
+    <div className="mx-auto max-w-6xl space-y-2 pb-8">
       <header className="flex items-baseline justify-between border-b border-slate-400 pb-1">
-        <h1 className="flex items-center gap-2 text-lg font-semibold"><Layers className="h-4 w-4" />Capital Stack — {project?.name ?? 'select a project'}</h1>
+        <h1 className="flex items-center gap-2 text-[13px] font-semibold"><Layers className="h-4 w-4" />Capital Stack — {project?.name ?? 'select a project'}</h1>
         <Link className="text-xs underline" to="/finance/debt-waterfall">Debt waterfall</Link>
       </header>
       {!selectedProjectId || selectedProjectId === 'all' ? <p className={foot}>Select one project.</p>

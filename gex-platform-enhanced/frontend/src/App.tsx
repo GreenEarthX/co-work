@@ -73,10 +73,11 @@ import { ScreenAccessPage } from '@/features/ciso/ScreenAccessPage'
 import { GexStaffConsolePage } from '@/features/gexConsole/GexStaffConsolePage'
 import { GabillonParametersPage } from '@/features/gexConsole/GabillonParametersPage'
 import { TeaParametersPage } from '@/features/gexConsole/TeaParametersPage'
+import { CostIndexConsolePage } from '@/features/gexConsole/CostIndexConsolePage'
 import { ChangePasswordPage } from '@/features/account/ChangePasswordPage'
 import { GapAnalysis } from '@/features/finance/GapAnalysis'
 import { GabillonAdminPage } from '@/features/pricing/GabillonAdminPage'
-import { MoleculePriceCurve } from '@/features/pricing/MoleculePriceCurve'
+import { PerFuelCurveWithdrawn } from '@/features/pricing/PerFuelCurveWithdrawn'
 import MoleculeLineage from '@/features/pricing/MoleculeLineage'
 import { InstrumentCatalog } from '@/features/finance/InstrumentCatalog'
 import { InstrumentCompatibility } from '@/features/finance/InstrumentCompatibility'
@@ -265,27 +266,17 @@ function App() {
               <Route path="gex-console"          element={<GexStaffConsolePage />} />
               <Route path="gex-console/gabillon" element={<GabillonParametersPage />} />
               <Route path="gex-console/tea-parameters" element={<TeaParametersPage />} />
+              <Route path="gex-console/cost-indices" element={<CostIndexConsolePage />} />
               <Route path="account/password"     element={<ChangePasswordPage />} />
 
               {/* ── Gabillon / Pricing (CISO Webmaster + project view) ── */}
               <Route path="ciso-pricing"         element={<GabillonAdminPage />} />
-              <Route path="pricing-lineage"      element={<FinanceRouteGuard routeLabel="Price Decomposition (Gabillon)"><MoleculeLineage /></FinanceRouteGuard>} />
+              <Route path="pricing-lineage"      element={<FinanceRouteGuard routeLabel="Price Decomposition (withdrawn)"><MoleculeLineage /></FinanceRouteGuard>} />
+              {/* Rule 1 (JML, 9 Dec 2026): eight per-fuel Gabillon curves used to be drawn
+                  here under the heading "published by GEX webmaster". Nothing published them --
+                  the only Publish button wrote to localStorage. One notice, not eight. */}
               <Route path="pricing-curves"       element={
-                <div className="space-y-6">
-                  <div>
-                    <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] mb-1">
-                      Green Fuel Forward Curves
-                    </h1>
-                    <p className="text-sm text-[var(--text-secondary)]">
-                      Gabillon two-factor model — published by GEX webmaster. Updated on calibration.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                    {['E_METHANE','E_METHANOL','E_NH3','HVO','SAF','E_GASOLINE','E_LG','E_NAPHTHA'].map(mol => (
-                      <MoleculePriceCurve key={mol} molecule={mol} showTable />
-                    ))}
-                  </div>
-                </div>
+                <PerFuelCurveWithdrawn screen="Green fuel forward curves — withdrawn" />
               } />
 
               {/* ── Insurance Workspace (Insurer + Producer Finance) ── */}

@@ -13,6 +13,7 @@
  */
 import React, { useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { PerFuelCurveWithdrawn } from './PerFuelCurveWithdrawn';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, ReferenceLine, Area, AreaChart, Legend,
@@ -133,7 +134,7 @@ const newObs = (_mol: string): Observation => ({
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export function GabillonAdminPage() {
+function GabillonAdminPageUnreachableByRule1() {
   const [activeMol, setActiveMol] = useState<Molecule>(MOLECULES[0]);
   const [observations, setObservations] = useState<Record<string, Observation[]>>({});
   const [results, setResults] = useState<Record<string, CalibrationResult>>({});
@@ -778,3 +779,24 @@ export function GabillonAdminPage() {
 }
 
 export default GabillonAdminPage;
+
+
+/*
+ * RULE 1 (JML, 9 December 2026): Gabillon calibrates the CEPCI forward curve and nothing else.
+ * This screen entered price observations per molecule, calibrated a Gabillon curve for that
+ * fuel and "published" it. It is withdrawn; `/api/v1/pricing/calibrate` refuses too.
+ *
+ * Nothing governed is lost, and that was checked before withdrawing: on any failed call the
+ * Calibrate button fell back to `buildSeedCurve` and displayed a SEED curve as the fit, and
+ * Publish wrote to the browser's localStorage -- no server route records a published fuel
+ * curve, so no project view, TEA run or published return could ever read one.
+ *
+ * The body above is KEPT and exported below, for the same reason the registry's real-terms
+ * checks and the weighted-calibration workbench were kept: deleting a working, tested
+ * implementation would let a future widening of one rule drop it in silence.
+ */
+export function GabillonAdminPage() {
+  return <PerFuelCurveWithdrawn screen="Pricing curves (per fuel) — withdrawn" />
+}
+
+GabillonAdminPage.unreachableByRule1 = GabillonAdminPageUnreachableByRule1

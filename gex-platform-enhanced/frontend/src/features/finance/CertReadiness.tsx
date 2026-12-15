@@ -141,22 +141,22 @@ function GateCard({ gate }: { gate: CertGate }) {
   const color = scoreColor(gate.score)
   return (
     <div
-      className={`rounded-xl p-4 flex flex-col gap-3 ${meta.bg} border ${meta.border}`}
+      className={`px-3 py-2 flex flex-col gap-3 ${meta.bg} border ${meta.border}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-bold text-sm">{gate.name}</p>
           <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted, #64748b)' }}>{gate.description}</p>
         </div>
-        <span className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-bold ${STATUS_BADGE[gate.status]}`}>
+        <span className={`shrink-0 px-2 py-0.5 text-xs font-bold ${STATUS_BADGE[gate.status]}`}>
           {meta.label}
         </span>
       </div>
 
       {/* Score bar */}
       <div className="flex items-center gap-2">
-        <div className="flex-1 h-2 rounded-full bg-white/60 overflow-hidden">
-          <div className="h-full rounded-full transition-all duration-500" style={{ width: `${gate.score}%`, backgroundColor: color }} />
+        <div className="flex-1 h-2 bg-white/60 overflow-hidden">
+          <div className="h-full duration-500" style={{ width: `${gate.score}%`, backgroundColor: color }} />
         </div>
         <span className="text-xs font-bold w-8 text-right" style={{ color }}>{gate.score}</span>
       </div>
@@ -194,7 +194,7 @@ function CertTrackBar({ current }: { current: CertTrack }) {
           return (
             <div key={m.id} className="flex flex-col items-center gap-1" style={{ width: 80 }}>
               <div
-                className="w-8 h-8 rounded-full flex items-center justify-center border-2 text-xs font-bold transition-all"
+                className="w-8 h-8 flex items-center justify-center border-2 text-xs font-bold"
                 style={{
                   backgroundColor: done ? '#22c55e' : active ? 'var(--brand, #0ea5e9)' : '#fff',
                   borderColor: done ? '#22c55e' : active ? 'var(--brand, #0ea5e9)' : '#d1d5db',
@@ -236,9 +236,9 @@ function V45Section({ projectId }: { projectId: string }) {
     : null
 
   return (
-    <div className="mb-6">
+    <div className="mb-3">
       {/* Amber conflict banner */}
-      <div className="mb-4 flex items-start gap-3 p-4 rounded-xl border border-amber-300 bg-amber-50">
+      <div className="mb-2 flex items-start gap-3 px-3 py-2 border border-amber-300 bg-amber-50">
         <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600" />
         <div>
           <p className="text-xs font-bold text-amber-800 mb-0.5">45V + RFNBO: Double-Claim Risk</p>
@@ -265,7 +265,7 @@ function V45Section({ projectId }: { projectId: string }) {
           </h2>
           {overall45v !== null && (
             <span
-              className="px-2 py-0.5 rounded-full text-xs font-bold"
+              className="px-2 py-0.5 text-xs font-bold"
               style={{
                 backgroundColor: overall45v >= 70 ? '#dcfce7' : overall45v >= 50 ? '#fef3c7' : '#fee2e2',
                 color: overall45v >= 70 ? '#15803d' : overall45v >= 50 ? '#92400e' : '#991b1b',
@@ -274,7 +274,7 @@ function V45Section({ projectId }: { projectId: string }) {
               {overall45v}/100
             </span>
           )}
-          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+          <span className="text-xs font-medium px-2 py-0.5 bg-blue-100 text-blue-700">
             $3/kg PTC (Tier 1 pathway)
           </span>
         </div>
@@ -287,17 +287,17 @@ function V45Section({ projectId }: { projectId: string }) {
       {open && (
         <>
           {gates ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {gates.map(g => <GateCard key={g.id} gate={g} />)}
             </div>
           ) : (
-            <div className="rounded-xl p-4 border border-slate-200 bg-slate-50 text-sm text-slate-500">
+            <div className="px-3 py-2 border border-slate-200 bg-slate-50 text-sm text-slate-500">
               No 45V gate data available for this project.
             </div>
           )}
 
           {/* Recommendation */}
-          <div className="mt-4 flex items-start gap-2 p-3 rounded-lg border border-blue-200 bg-blue-50">
+          <div className="mt-2 flex items-start gap-2 p-3 border border-blue-200 bg-blue-50">
             <Zap size={14} className="mt-0.5 shrink-0 text-blue-600" />
             <p className="text-xs text-blue-700">
               <span className="font-semibold">Recommendation: </span>
@@ -368,13 +368,13 @@ export function LiveCertGatePanel({ projectId, molecule, country }: { projectId:
   }
 
   return (
-    <div className="mb-6 rounded-xl border border-slate-200 p-4">
+    <div className="mb-3 border border-slate-200 px-3 py-2">
       <div className="flex items-center gap-2 mb-2">
         <Award size={16} className="text-blue-600" />
         <h2 className="text-sm font-bold uppercase tracking-wide text-blue-700">
           Certification gate (regime-forked · live)
         </h2>
-        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{fuelId}</span>
+        <span className="text-xs px-2 py-0.5 bg-slate-100 text-slate-600">{fuelId}</span>
       </div>
       {loading && <p className="text-xs text-slate-500">Evaluating gate from ledger…</p>}
       {error && (
@@ -386,7 +386,7 @@ export function LiveCertGatePanel({ projectId, molecule, country }: { projectId:
         <>
           <div className="flex items-center gap-2 mb-2">
             <span
-              className="px-2 py-0.5 rounded-full text-xs font-bold"
+              className="px-2 py-0.5 text-xs font-bold"
               style={data.gate.gate_open
                 ? { backgroundColor: '#dcfce7', color: '#15803d' }
                 : { backgroundColor: '#fee2e2', color: '#991b1b' }}
@@ -436,9 +436,9 @@ export function CertReadiness() {
   // ledger-derived gate must never be hidden behind demo-data availability.
   if (!data) {
     return (
-      <div className="min-h-screen p-6" style={{ backgroundColor: 'var(--surface, #f8fafc)', color: 'var(--text, #0f172a)' }}>
-        <div className="mb-6">
-          <h1 className="text-xl font-bold mb-1">Certification Readiness</h1>
+      <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
+        <div className="mb-3">
+          <h1 className="text-[14px] font-bold mb-1">Certification Readiness</h1>
           <p className="text-sm" style={{ color: 'var(--text-muted, #64748b)' }}>
             {TAB_DESCRIPTIONS.CERT_READINESS}
           </p>
@@ -469,11 +469,11 @@ export function CertReadiness() {
     'Not cert-ready — foundational issues to resolve'
 
   return (
-    <div className="min-h-screen p-6" style={{ backgroundColor: 'var(--surface, #f8fafc)', color: 'var(--text, #0f172a)' }}>
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
 
       {/* ── Header ──────────────────────────────────────────── */}
-      <div className="mb-6">
-        <h1 className="text-xl font-bold mb-1 flex items-center gap-2">Certification Readiness <UnverifiedBadge verification={ds.verification} /></h1>
+      <div className="mb-3">
+        <h1 className="text-[14px] font-bold mb-1 flex items-center gap-2">Certification Readiness <UnverifiedBadge verification={ds.verification} /></h1>
         <p className="text-sm" style={{ color: 'var(--text-muted, #64748b)' }}>
           {TAB_DESCRIPTIONS.CERT_READINESS}
         </p>
@@ -481,7 +481,7 @@ export function CertReadiness() {
 
       {/* ── Project selector + readiness gauge ──────────────── */}
       <div
-        className="rounded-xl p-5 mb-6 flex flex-col sm:flex-row items-start sm:items-center gap-6"
+        className="p-3 mb-3 flex flex-col sm:flex-row items-start sm:items-center gap-6"
         style={{ border: '1px solid var(--border, #e2e8f0)', backgroundColor: 'var(--surface-raised, #f8fafc)' }}
       >
         <div className="flex-1">
@@ -491,7 +491,7 @@ export function CertReadiness() {
           <select
             value={selectedProjectId}
             onChange={e => setSelectedProjectId(e.target.value)}
-            className="w-full rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2"
+            className="w-full px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2"
             style={{
               border: '1px solid var(--border, #e2e8f0)',
               backgroundColor: 'var(--surface, #fff)',
@@ -505,7 +505,7 @@ export function CertReadiness() {
           <p className="text-xs mt-2" style={{ color: 'var(--text-muted, #64748b)' }}>
             {project.location} · {project.molecule} · {project.phase}
           </p>
-          <div className="mt-3 flex items-start gap-2 p-3 rounded-lg" style={{ backgroundColor: 'var(--surface, #f1f5f9)', border: '1px solid var(--border, #e2e8f0)' }}>
+          <div className="mt-3 flex items-start gap-2 p-3" style={{ backgroundColor: 'var(--surface, #f1f5f9)', border: '1px solid var(--border, #e2e8f0)' }}>
             <Zap size={14} className="mt-0.5 shrink-0" style={{ color: 'var(--brand, #0ea5e9)' }} />
             <div>
               <p className="text-xs font-semibold" style={{ color: 'var(--brand, #0ea5e9)' }}>Verifier</p>
@@ -514,13 +514,13 @@ export function CertReadiness() {
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <ReadinessGauge score={data.overall} />
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide mb-1 flex items-center gap-1" style={{ color: 'var(--text-muted, #64748b)' }}>
               Overall Cert Readiness <InfoTooltip text={HELP.CERT_READINESS_SCORE} />
             </p>
-            <p className="text-2xl font-bold" style={{ color: scoreColor(data.overall) }}>{data.overall}/100</p>
+            <p className="text-[15px] font-bold" style={{ color: scoreColor(data.overall) }}>{data.overall}/100</p>
             <p className="text-xs mt-1 max-w-36" style={{ color: 'var(--text-muted, #64748b)' }}>{readinessLabel}</p>
           </div>
         </div>
@@ -529,7 +529,7 @@ export function CertReadiness() {
       {/* ── SAMPLE-DATA FENCE — evidence-grade platforms must never mix demo
              and live numbers without saying so. Only the "Certification gate
              (regime-forked · live)" panel below reads the real ledger. ── */}
-      <div className="mb-4 flex items-start gap-2 p-3 rounded-lg border border-amber-300 bg-amber-50">
+      <div className="mb-2 flex items-start gap-2 p-3 border border-amber-300 bg-amber-50">
         <AlertTriangle size={14} className="text-amber-600 mt-0.5 shrink-0" />
         <p className="text-xs text-amber-800">
           <span className="font-bold">SAMPLE DATA — </span>
@@ -542,17 +542,17 @@ export function CertReadiness() {
 
       {/* ── Certification Track ──────────────────────────────── */}
       <div
-        className="rounded-xl p-5 mb-6"
+        className="p-3 mb-3"
         style={{ border: '1px solid var(--border, #e2e8f0)', backgroundColor: 'var(--surface-raised, #f8fafc)' }}
       >
-        <div className="flex items-center gap-2 mb-4">
+        <div className="flex items-center gap-2 mb-2">
           <Award size={16} style={{ color: 'var(--brand, #0ea5e9)' }} />
           <h2 className="text-sm font-bold uppercase tracking-wide" style={{ color: 'var(--brand, #0ea5e9)' }}>
             Certification Track
           </h2>
         </div>
         <CertTrackBar current={data.track} />
-        <div className="mt-4 flex items-start gap-2 p-3 rounded-lg bg-blue-50 border border-blue-200">
+        <div className="mt-2 flex items-start gap-2 p-3 bg-blue-50 border border-blue-200">
           <Clock size={14} className="text-blue-600 mt-0.5 shrink-0" />
           <p className="text-xs text-blue-700">
             <span className="font-semibold">Next action: </span>{data.nextAction}
@@ -561,11 +561,11 @@ export function CertReadiness() {
       </div>
 
       {/* ── RFNBO / RED III Gate Cards (2×2 grid) ───────────── */}
-      <div className="mb-6">
+      <div className="mb-3">
         <h2 className="text-sm font-bold uppercase tracking-wide mb-3" style={{ color: 'var(--brand, #0ea5e9)' }}>
           RFNBO / RED III Gates
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <GateCard gate={data.additionality} />
           <GateCard gate={data.temporal} />
           <GateCard gate={data.geographical} />
@@ -583,18 +583,18 @@ export function CertReadiness() {
 
       {/* ── Readiness Gap Analysis Table ─────────────────────── */}
       {data.gaps.length > 0 ? (
-        <div className="mb-4">
+        <div className="mb-2">
           <h2 className="text-sm font-bold uppercase tracking-wide mb-3" style={{ color: 'var(--brand, #0ea5e9)' }}>
             Readiness Gap Analysis
           </h2>
-          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid var(--border, #e2e8f0)' }}>
+          <div className="overflow-hidden" style={{ border: '1px solid var(--border, #e2e8f0)' }}>
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ backgroundColor: 'var(--surface-raised, #f1f5f9)' }}>
                   {['Gate', 'What\'s Missing', 'Required Action', 'Time to Close'].map(h => (
                     <th
                       key={h}
-                      className="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wide"
+                      className="px-3 py-2 text-left font-semibold text-xs uppercase tracking-wide"
                       style={{ color: 'var(--text-muted, #64748b)' }}
                     >
                       {h}
@@ -605,10 +605,10 @@ export function CertReadiness() {
               <tbody>
                 {data.gaps.map((gap, i) => (
                   <tr key={i} style={{ borderTop: '1px solid var(--border, #e2e8f0)' }}>
-                    <td className="px-4 py-3 font-semibold text-xs">{gap.gate}</td>
-                    <td className="px-4 py-3 text-xs" style={{ color: '#b45309' }}>{gap.missing}</td>
-                    <td className="px-4 py-3 text-xs" style={{ color: 'var(--text-muted, #64748b)' }}>{gap.action}</td>
-                    <td className="px-4 py-3 text-xs font-mono font-medium" style={{ color: '#0f172a' }}>{gap.timeToClose}</td>
+                    <td className="px-3 py-2 font-semibold text-xs">{gap.gate}</td>
+                    <td className="px-3 py-2 text-xs" style={{ color: '#b45309' }}>{gap.missing}</td>
+                    <td className="px-3 py-2 text-xs" style={{ color: 'var(--text-muted, #64748b)' }}>{gap.action}</td>
+                    <td className="px-3 py-2 text-xs font-mono font-medium" style={{ color: '#0f172a' }}>{gap.timeToClose}</td>
                   </tr>
                 ))}
               </tbody>
@@ -617,7 +617,7 @@ export function CertReadiness() {
         </div>
       ) : (
         <div
-          className="rounded-xl p-4 flex items-center gap-3"
+          className="px-3 py-2 flex items-center gap-3"
           style={{ border: '1px solid #86efac', backgroundColor: '#f0fdf4' }}
         >
           <CheckCircle2 size={18} className="text-green-600 shrink-0" />

@@ -82,6 +82,48 @@ const SCHEDULE_COLS: [string, string][] = [
   ['fcf_unlevered', 'Project cash flow'], ['fcf_equity', 'Equity cash flow'],
 ]
 
+/* The cost index's own band carried into the return (R7, 7 Dec 2026). The PF engine prices the same
+   plant at the top of the band and reports the UNLEVERED figures only; the levered ones are withheld
+   there with their reason, and this names them rather than showing a dash a reader could mistake for
+   zero. Never shown INSTEAD of the published figure: always beside it. */
+function IndexBandReturn({ ib, mU }: { ib: any; mU: string }) {
+  if (!ib) {
+    return <p className={foot} data-testid="band-return-none">Return at the top of the cost-index band: not recorded for this
+      version (published before 7 Dec 2026, or the run records no band).</p>
+  }
+  if (ib.applies === false) {
+    return <p className={foot} data-testid="band-return-none">Return at the top of the cost-index band: not priced. {ib.reason}</p>
+  }
+  const w = ib.withheld ?? {}
+  return (
+    <section className="space-y-2" data-testid="band-return">
+      <div className={label}>Return at the top of the cost-index band · unlevered only</div>
+      <table className="w-full text-xs" data-testid="band-return-figures">
+        <thead><tr><th className={th}>Figure</th><th className={thr}>At expected capital</th>
+          <th className={thr}>At the band&rsquo;s top</th><th className={thr}>Change</th><th className={th}>Unit</th></tr></thead>
+        <tbody>
+          <tr><td className={td}>Construction capital</td><td className={tdr}>{m(ib.construction_expected)}</td>
+            <td className={tdr} data-testid="band-capital">{m(ib.construction_at_index_high)}</td>
+            <td className={tdr}>{m(ib.increase)} ({pc(ib.increase_pct)})</td><td className={td}>{mU}</td></tr>
+          <tr><td className={`${td} font-semibold`}>NPV, project</td><td className={tdr}>{m(ib.npv_at_expected_eur)}</td>
+            <td className={`${tdr} font-semibold`} data-testid="band-npv">{m(ib.npv_unlevered_eur)}</td>
+            <td className={tdr}>{m(ib.delta_npv_unlevered)}</td><td className={td}>{mU}</td></tr>
+          <tr><td className={td}>IRR, project</td><td className={tdr}>{pc(ib.irr_at_expected)}</td>
+            <td className={tdr} data-testid="band-irr">{pc(ib.unlevered_irr)}</td>
+            <td className={tdr}>{ib.delta_unlevered_irr_bps == null ? '—' : `${acc(ib.delta_unlevered_irr_bps, 1)} bp`}</td><td className={td}></td></tr>
+          <tr><td className={td}>Payback, project</td><td className={tdr}>{ib.payback_at_expected == null ? 'none recorded' : nf(ib.payback_at_expected, 2)}</td>
+            <td className={tdr}>{ib.payback_years == null ? 'none recorded' : nf(ib.payback_years, 2)}</td>
+            <td className={tdr}></td><td className={td}>years</td></tr>
+        </tbody>
+      </table>
+      {ib.moves_nothing && <p className={foot} data-testid="band-moves-nothing">{ib.reason}</p>}
+      <p className={foot} data-testid="band-withheld"><span className="font-semibold">Not computed at this capital:</span>{' '}
+        {(w.figures ?? []).join(', ')}. {w.reason} {ib.basis} {ib.schedule_basis} What the band itself does not cover
+        is stated on the Gabillon tab, with the approved index rows it rests on.</p>
+    </section>
+  )
+}
+
 export function ReturnsSection({ projectId, claimId }: { projectId: string; claimId: string }) {
   const q = useFinancingView(projectId)
   if (q.isLoading) return <p className="text-xs">Reading the financing view…</p>
@@ -105,7 +147,7 @@ export function ReturnsSection({ projectId, claimId }: { projectId: string; clai
     <tr><td className={`${td} ${strong ? 'font-semibold' : ''}`}>{k}</td><td className={`${tdr} ${strong ? 'font-semibold' : ''}`}>{val}</td>
       <td className={td}>{unit}</td><td className={td}><span className="font-mono text-[10px]">CALCULATED</span></td><td className={td}>{basis}</td></tr>)
   return (
-    <section className="space-y-3" data-testid="returns-section">
+    <section className="space-y-2" data-testid="returns-section">
       <div className={label}>Returns · {p.identity.case_name} v{p.identity.version_number} · published {formatTime(p.identity.published_at)} by {personLabel(v?.people, p.identity.published_by)}
         {v?.disclosure !== 'OWNER' ? ` · read as ${v?.disclosure === 'APPOINTED_ENGINEER' ? 'the appointed engineer' : 'a shared reader'}` : ''}</div>
       {f.case_label && <p className={foot}>{f.case_label}</p>}
@@ -122,6 +164,11 @@ export function ReturnsSection({ projectId, claimId }: { projectId: string; clai
           {row('Debt', m(f.debt_eur), mU, 'Financing case')}
         </tbody>
       </table>
+      <IndexBandReturn mU={mU} ib={f.index_band_case ? {
+        ...f.index_band_case,
+        // The published figures are the comparison's left column: read from the same version, never recomputed.
+        npv_at_expected_eur: f.npv_unlevered_eur, irr_at_expected: f.unlevered_irr, payback_at_expected: f.payback_years,
+      } : null} />
       <CashFlowChart flows={f.flows?.unlevered ?? []} label="Project cash flow" ccy={ccyOf(p)} />
       {f.flows?.levered?.length ? <CashFlowChart flows={f.flows.levered} label="Equity cash flow" ccy={ccyOf(p)} /> : null}
       {sched.length > 0 && <div className="max-h-96 overflow-auto print:max-h-none print:overflow-visible">
@@ -136,7 +183,8 @@ export function ReturnsSection({ projectId, claimId }: { projectId: string; clai
         </table>
       </div>}
       <p className={foot}>{mU}; costs, tax and interest in brackets. Every figure is the returns version's, as published from the calculation chain;
-        nothing is recomputed here. The TEA run is pre-tax and unfinanced: tax, debt and returns are the financing case's.</p>
+        nothing is recomputed here. The TEA run is pre-tax and unfinanced: tax, debt and returns are the financing case's.
+        The band row above is the same version&rsquo;s figures priced again at the top of the run&rsquo;s cost-index band, at the same rate.</p>
     </section>
   )
 }
@@ -158,7 +206,7 @@ export function BasisOfPreparation({ b, a }: { b: any; a: any }) {
         <li>FX: {cbx.fx ? `${cbx.fx.pair} ${cbx.fx.rate}, ${cbx.fx.source}` : 'none applied'}.</li>
         <li>The TEA is pre-tax and unfinanced. NPV, IRR, payback and tax are the returns version's (section 7), never the TEA's.</li>
         <li>Sensitivity ranges: {conv.length ? conv.join('; ') : 'none recorded'}. No Monte Carlo.</li>
-        <li>Gabillon: {a.market_reference?.applies ? `${a.market_reference.molecule}, ${a.market_reference.calibration_status}, ${a.market_reference.n_observations ?? 0} market observations; ${a.market_reference.floor_source ?? ''}` : (a.market_reference?.reason ?? 'not recorded')} Electricity is never priced on a Gabillon curve.</li>
+        <li>Market reference: {a.market_reference?.applies ? `${a.market_reference.model ?? 'Gabillon'} — ${a.market_reference.molecule}, ${a.market_reference.calibration_status}, ${a.market_reference.n_observations ?? 0} market observations; ${a.market_reference.floor_source ?? ''}` : (a.market_reference?.reason ?? 'not recorded')} Electricity is never priced on a mean-reverting commodity curve.</li>
         <li>Escalation over construction is a disclosure only and changes no figure of the run.</li>
         <li>Review: {review}</li>
       </ol>

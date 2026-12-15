@@ -102,15 +102,15 @@ export function TaskRouter({ actorType, projectId, projectName, onShowSidebar }:
       {/* Objective header */}
       <section className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
         <header className="border-b border-slate-200 dark:border-slate-800 px-2 py-1">
-          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">Objective</span>
+          <span className="text-[11px] uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400 font-semibold">Objective</span>
         </header>
         <div className="grid grid-cols-[minmax(0,1fr)_120px] items-center gap-2 px-2 py-1.5">
           <div className="min-w-0">
-            <p className="font-mono text-[12px] font-semibold text-slate-900 dark:text-slate-100 leading-snug truncate">
+            <p className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 leading-snug truncate">
               {flow.objective}
             </p>
             {projectName && (
-              <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{projectName}</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{projectName}</p>
             )}
           </div>
           <OverallChip status={flow.overall_status} />
@@ -120,7 +120,7 @@ export function TaskRouter({ actorType, projectId, projectName, onShowSidebar }:
       {/* Step rows */}
       <section className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
         <header className="border-b border-slate-200 dark:border-slate-800 px-2 py-1">
-          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">Steps</span>
+          <span className="text-[11px] uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400 font-semibold">Steps</span>
         </header>
         <ol className="divide-y divide-slate-100 dark:divide-slate-900">
           {flow.steps.map(step => {
@@ -135,19 +135,19 @@ export function TaskRouter({ actorType, projectId, projectName, onShowSidebar }:
                 </span>
 
                 <div className="min-w-0">
-                  <div className="font-mono text-[11px] font-semibold text-slate-900 dark:text-slate-100 truncate">
+                  <div className="text-[12px] font-semibold text-slate-900 dark:text-slate-100 truncate">
                     {step.title}
                   </div>
-                  <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400 leading-snug truncate">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug truncate">
                     {step.description}
                   </div>
                   {step.status_detail && (
-                    <div className="font-mono text-[10px] text-slate-700 dark:text-slate-300 truncate">
+                    <div className="text-[11px] text-slate-700 dark:text-slate-300 truncate">
                       {step.status_detail}
                     </div>
                   )}
                   {step.blocked_by.length > 0 && (
-                    <ul className="mt-0.5 font-mono text-[10px] text-slate-700 dark:text-slate-300 leading-snug">
+                    <ul className="mt-0.5 text-[11px] text-slate-700 dark:text-slate-300 leading-snug">
                       {step.blocked_by.map((b, i) => (
                         <li key={i}>· {b}</li>
                       ))}
@@ -164,7 +164,7 @@ export function TaskRouter({ actorType, projectId, projectName, onShowSidebar }:
                 {step.status === 'IN_PROGRESS' ? (
                   <button
                     onClick={() => navigate(step.page)}
-                    className="justify-self-end font-mono text-[10px] uppercase tracking-[0.08em] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:underline whitespace-nowrap"
+                    className="justify-self-end text-[11px] uppercase tracking-[0.08em] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:underline whitespace-nowrap font-semibold"
                   >
                     open →
                   </button>
@@ -179,7 +179,7 @@ export function TaskRouter({ actorType, projectId, projectName, onShowSidebar }:
       {flow.next_action && (
         <button
           onClick={() => navigate(flow.next_action_page)}
-          className="w-full flex items-center justify-between border border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-slate-50 dark:text-slate-900 px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] hover:bg-slate-800 dark:hover:bg-slate-200"
+          className="w-full flex items-center justify-between border border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-slate-50 dark:text-slate-900 px-2 py-1.5 text-[12px] uppercase tracking-[0.08em] hover:bg-slate-800 dark:hover:bg-slate-200 font-semibold"
         >
           <span>{flow.next_action}</span>
           <span>→</span>
@@ -190,7 +190,7 @@ export function TaskRouter({ actorType, projectId, projectName, onShowSidebar }:
       {onShowSidebar && (
         <button
           onClick={onShowSidebar}
-          className="w-full font-mono text-[10px] uppercase tracking-[0.08em] text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 py-0.5"
+          className="w-full text-[11px] uppercase tracking-[0.08em] text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 py-0.5 font-semibold"
         >
           show full navigation ▾
         </button>

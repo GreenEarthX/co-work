@@ -72,10 +72,18 @@ interface BuildResult {
     annual_output_tonnes: number;
     annualised_capex_eur: number;
     levelised_cost_eur_t: number;
-    market_price_eur_t: number;
-    competitive_gap_eur_t: number;
-    subsidy_needed_eur_t: number;
-    subsidy_needed_total_eur_yr: number;
+    // null together when no market reference is recorded (9 Dec 2026). NEVER read a null as
+    // zero: `null > 0` is false, so the old render said "Competitive at market — no subsidy
+    // required" on missing data, which is a false reassurance rather than a blank.
+    market_price_eur_t: number | null;
+    competitive_gap_eur_t: number | null;
+    subsidy_needed_eur_t: number | null;
+    subsidy_needed_total_eur_yr: number | null;
+  };
+  market_reference?: {
+    applies: boolean; state: string | null; source_name: string | null;
+    note: string | null; basis: string | null; reason: string | null;
+    ref_id: string | null; value_base: number | null; unit: string | null;
   };
   certification: {
     readiness: Record<string, number>;
@@ -186,7 +194,10 @@ export function PlantBuilder() {
   const [contingency, setContingency] = useState(10);
   const [wacc, setWacc] = useState(9.0);
   const [projectLife, setProjectLife] = useState(20);
-  const [marketPrice, setMarketPrice] = useState(5000);
+  // Starts EMPTY, not 5_000. A pre-filled 5_000 EUR/t was submitted as the user's own stated
+  // price on every run they did not notice it, and the subsidy figure came from it. Blank now
+  // means "use the approved reference value for this molecule".
+  const [marketPrice, setMarketPrice] = useState<number>(NaN);
   // Run time (capacity factor, % of the year). Required by the backend whenever an
   // electrolyser is configured; it follows from the power contract, so it starts
   // empty rather than assumed.
@@ -272,7 +283,7 @@ export function PlantBuilder() {
         labour_cost_eur_year: labourCost,
         insurance_pct_capex: 0.005,
         contingency_pct: contingency / 100,
-        target_market_price_eur_t: marketPrice,
+        target_market_price_eur_t: Number.isFinite(marketPrice) ? marketPrice : undefined,
         wacc_pct: wacc / 100,
         project_life_years: projectLife,
         capacity_factor: Number.isFinite(runTimePct) && runTimePct > 0 ? Math.min(runTimePct, 100) / 100 : undefined,
@@ -414,11 +425,11 @@ export function PlantBuilder() {
   return (
     <div className="h-full flex flex-col" style={{ color: 'var(--text-primary)', background: 'var(--bg-primary)' }}>
       {/* ── Header ── */}
-      <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
+      <div className="flex items-center justify-between px-3 py-2 border-b" style={{ borderColor: 'var(--border)' }}>
         <div className="flex items-center gap-3">
           <Factory className="w-5 h-5 text-teal-400" />
           <div>
-            <h1 className="text-base font-bold tracking-tight">Cost Basis — CAPEX / LCOF</h1>
+            <h1 className="text-[13px] font-bold tracking-tight">Cost Basis — CAPEX / LCOF</h1>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
               {projectName} · equipment build-up → levelised cost → capital eligibility
             </p>
@@ -428,7 +439,7 @@ export function PlantBuilder() {
           {preset.data && (
             <button
               onClick={loadPreset}
-              className="px-3 py-1.5 text-xs rounded border font-mono"
+              className="px-3 py-1.5 text-xs border font-mono"
               style={{ borderColor: '#0ea5a0', color: '#0ea5a0' }}
               title={preset.data.notes ?? 'The configuration recorded for this project (unverified)'}
             >
@@ -442,7 +453,7 @@ export function PlantBuilder() {
             <button
               onClick={saveResult}
               disabled={!SAVE_AVAILABLE || saving || saved}
-              className="px-3 py-1.5 text-xs rounded border flex items-center gap-1.5 disabled:opacity-50"
+              className="px-3 py-1.5 text-xs border flex items-center gap-1.5 disabled:opacity-50"
               style={{ borderColor: saved ? 'var(--teal)' : 'var(--border)', color: saved ? '#0ea5a0' : 'var(--text-muted)' }}
               title={SAVE_AVAILABLE
                 ? `Save this configuration as a cost basis version of ${projectName} — the TEA is run from it on the Calculation Chain`
@@ -461,7 +472,7 @@ export function PlantBuilder() {
           <button
             onClick={compute}
             disabled={configLines.length === 0 || computing}
-            className="px-4 py-1.5 text-xs font-bold rounded bg-teal-600 hover:bg-teal-500 text-white disabled:opacity-40 flex items-center gap-1.5"
+            className="px-3 py-1.5 text-xs font-bold bg-teal-600 hover:bg-teal-500 text-white disabled:opacity-40 flex items-center gap-1.5"
           >
             {computing ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <BarChart3 className="w-3.5 h-3.5" />}
             {computing ? 'Computing…' : 'Compute'}
@@ -502,7 +513,7 @@ export function PlantBuilder() {
 
           <div className="flex-1 overflow-y-auto">
             {catalogLoading ? (
-              <div className="p-4 text-xs" style={{ color: 'var(--text-muted)' }}>Loading catalog…</div>
+              <div className="px-3 py-2 text-xs" style={{ color: 'var(--text-muted)' }}>Loading catalog…</div>
             ) : (
               CATEGORY_ORDER.map(cat => {
                 const items = filteredCatalog(catalogByCategory[cat] || []);
@@ -561,7 +572,7 @@ export function PlantBuilder() {
         {/* ── CENTRE: Configuration ── */}
         <div className="flex-1 flex flex-col overflow-hidden border-r" style={{ borderColor: 'var(--border)', minWidth: 0 }}>
           {/* Config header */}
-          <div className="flex items-center justify-between px-4 py-2 border-b" style={{ borderColor: 'var(--border)' }}>
+          <div className="flex items-center justify-between px-3 py-2 border-b" style={{ borderColor: 'var(--border)' }}>
             <span className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>
               CONFIGURATION · {configLines.length} items · {fmtEur(totalInstalled)} installed
             </span>
@@ -615,7 +626,7 @@ export function PlantBuilder() {
                           max={20}
                           value={line.quantity}
                           onChange={e => updateQty(line.equipment_id, parseInt(e.target.value) || 1)}
-                          className="w-10 text-right font-mono bg-transparent border rounded px-1 outline-none focus:border-teal-500"
+                          className="w-10 text-right font-mono bg-transparent border px-1 outline-none focus:border-teal-500"
                           style={{ borderColor: 'var(--border)', color: 'var(--text-primary)' }}
                         />
                       </td>
@@ -647,32 +658,33 @@ export function PlantBuilder() {
                 { label: 'Molecule', type: 'select', value: molecule, setter: setMolecule, options: ['H2', 'SAF', 'NH3', 'E_METHANOL'] },
                 { label: 'Jurisdiction', type: 'select', value: jurisdiction, setter: setJurisdiction, options: ['FR', 'DE', 'NL', 'ES', 'GB', 'US'] },
                 { label: 'Power €/MWh', type: 'number', value: powerPrice, setter: setPowerPrice, step: 1 },
-                { label: 'Market €/t', type: 'number', value: marketPrice, setter: setMarketPrice, step: 100 },
+                { label: 'Market €/t', type: 'number', value: marketPrice, setter: setMarketPrice, step: 100,
+                  placeholder: 'approved reference value' },
                 { label: 'WACC %', type: 'number', value: wacc, setter: setWacc, step: 0.5 },
                 { label: 'Life yrs', type: 'number', value: projectLife, setter: setProjectLife, step: 1 },
                 { label: 'Contingency %', type: 'number', value: contingency, setter: setContingency, step: 1 },
                 { label: 'Labour FTE', type: 'number', value: labourCount, setter: setLabourCount, step: 5 },
                 { label: 'Run time % of year', type: 'number', value: runTimePct, setter: setRunTimePct, step: 1 },
-              ].map(({ label, type, value, setter, options, step }) => (
+              ].map(({ label, type, value, setter, options, step, placeholder }: any) => (
                 <div key={label}>
                   <label className="text-[10px]" style={{ color: 'var(--text-muted)' }}>{label}</label>
                   {type === 'select' ? (
                     <select
                       value={value as string}
                       onChange={e => (setter as (v: any) => void)(e.target.value)}
-                      className="w-full text-xs font-mono bg-transparent border rounded px-1.5 py-0.5 outline-none"
+                      className="w-full text-xs font-mono bg-transparent border px-1.5 py-0.5 outline-none"
                       style={{ borderColor: 'var(--border)', color: 'var(--text-primary)' }}
                     >
-                      {(options || []).map(o => <option key={o} value={o}>{o}</option>)}
+                      {((options || []) as string[]).map((o: string) => <option key={o} value={o}>{o}</option>)}
                     </select>
                   ) : (
                     <input
                       type="number"
                       value={Number.isFinite(value as number) ? (value as number) : ''}
-                      placeholder={label.startsWith('Run time') ? 'from the power contract' : undefined}
+                      placeholder={placeholder ?? (label.startsWith('Run time') ? 'from the power contract' : undefined)}
                       step={step}
                       onChange={e => (setter as (v: any) => void)(parseFloat(e.target.value))}
-                      className="w-full text-xs font-mono bg-transparent border rounded px-1.5 py-0.5 outline-none"
+                      className="w-full text-xs font-mono bg-transparent border px-1.5 py-0.5 outline-none"
                       style={{ borderColor: 'var(--border)', color: 'var(--text-primary)' }}
                     />
                   )}
@@ -686,10 +698,10 @@ export function PlantBuilder() {
         <div className="w-80 flex flex-col overflow-hidden">
           {!result ? (
             <div className="flex-1 flex items-center justify-center">
-              <div className="text-center p-6">
+              <div className="text-center p-3">
                 <BarChart3 className="w-10 h-10 mx-auto mb-3" style={{ color: 'var(--text-muted)' }} />
                 {actionError && (
-                  <p className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{actionError}</p>
+                  <p className="mb-3 border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{actionError}</p>
                 )}
                 <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
                   Configure equipment and click Compute to see CAPEX breakdown, OPEX waterfall, and levelised cost vs market with certification premium stack.
@@ -718,7 +730,7 @@ export function PlantBuilder() {
                 ))}
               </div>
 
-              <div className="flex-1 overflow-y-auto p-3 space-y-3">
+              <div className="flex-1 overflow-y-auto p-3 space-y-2">
 
                 {/* ── CAPEX Tab ── */}
                 {activeTab === 'capex' && (
@@ -742,9 +754,9 @@ export function PlantBuilder() {
                                 </span>
                                 <span className="font-mono">{fmtEur(val)}</span>
                               </div>
-                              <div className="h-1 rounded-full" style={{ background: 'var(--border)' }}>
+                              <div className="h-1" style={{ background: 'var(--border)' }}>
                                 <div
-                                  className={`h-1 rounded-full ${isBop ? 'bg-amber-500' : 'bg-teal-500'}`}
+                                  className={`h-1 ${isBop ? 'bg-amber-500' : 'bg-teal-500'}`}
                                   style={{ width: `${Math.min(100, (val / result.capex.total_capex_eur) * 100)}%` }}
                                 />
                               </div>
@@ -783,15 +795,15 @@ export function PlantBuilder() {
                       { label: 'Other',  val: result.opex.annual_water_eur + result.opex.annual_insurance_eur, color: 'bg-purple-500' },
                     ].map(({ label, val, color }) => (
                       <div key={label} className="flex items-center gap-2">
-                        <div className={`w-2 h-2 rounded-sm shrink-0 ${color}`} />
+                        <div className={`w-2 h-2 shrink-0 ${color}`} />
                         <div className="flex-1">
                           <div className="flex justify-between text-[11px] mb-0.5">
                             <span style={{ color: 'var(--text-muted)' }}>{label}</span>
                             <span className="font-mono">{fmtEur(val)}</span>
                           </div>
-                          <div className="h-1 rounded-full" style={{ background: 'var(--border)' }}>
+                          <div className="h-1" style={{ background: 'var(--border)' }}>
                             <div
-                              className={`h-1 rounded-full ${color}`}
+                              className={`h-1 ${color}`}
                               style={{ width: `${Math.min(100, (val / result.opex.total_annual_opex_eur) * 100)}%` }}
                             />
                           </div>
@@ -805,12 +817,12 @@ export function PlantBuilder() {
                 {activeTab === 'cost-basis' && (
                   <>
                     {/* Row 1: LCOF as the anchor number */}
-                    <div className="p-2 rounded border" style={{ borderColor: 'var(--border)', background: 'var(--bg-secondary)' }}>
+                    <div className="p-2 border" style={{ borderColor: 'var(--border)', background: 'var(--bg-secondary)' }}>
                       <div className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
                         Levelised Cost of Fuel
                       </div>
                       <div className="flex items-baseline gap-2">
-                        <span className="text-2xl font-bold font-mono text-teal-400">
+                        <span className="text-[15px] font-bold font-mono text-teal-400">
                           €{result.output.levelised_cost_eur_t.toFixed(0)}
                         </span>
                         <span className="text-xs" style={{ color: 'var(--text-muted)' }}>/t  <InfoTooltip text={HELP.LEVELISED_COST} /></span>
@@ -835,14 +847,14 @@ export function PlantBuilder() {
                             { label: 'OPEX (annual)',      val: opexShare,  color: 'bg-blue-500' },
                           ].map(({ label, val, color }) => (
                             <div key={label} className="flex items-center gap-2">
-                              <div className={`w-2 h-2 rounded-sm shrink-0 ${color}`} />
+                              <div className={`w-2 h-2 shrink-0 ${color}`} />
                               <div className="flex-1">
                                 <div className="flex justify-between text-[11px] mb-0.5">
                                   <span style={{ color: 'var(--text-muted)' }}>{label}</span>
                                   <span className="font-mono">{fmtEur(val)}/yr · {((val / total) * 100).toFixed(0)}%</span>
                                 </div>
-                                <div className="h-1 rounded-full" style={{ background: 'var(--border)' }}>
-                                  <div className={`h-1 rounded-full ${color}`} style={{ width: `${(val / total) * 100}%` }} />
+                                <div className="h-1" style={{ background: 'var(--border)' }}>
+                                  <div className={`h-1 ${color}`} style={{ width: `${(val / total) * 100}%` }} />
                                 </div>
                               </div>
                             </div>
@@ -851,52 +863,7 @@ export function PlantBuilder() {
                       );
                     })()}
 
-                    {/* Row 3: Market position */}
-                    <Divider label="Market position" />
-                    <KpiRow label="Market reference" value={`€${result.output.market_price_eur_t.toFixed(0)}/t`} />
-                    <div className="p-2 rounded" style={{ background: 'var(--bg-secondary)' }}>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Gap to market <InfoTooltip text={HELP.COMPETITIVE_GAP} /></span>
-                        <span className={`text-sm font-bold font-mono ${result.output.competitive_gap_eur_t > 0 ? 'text-red-400' : 'text-green-400'}`}>
-                          {result.output.competitive_gap_eur_t > 0 ? '+' : ''}{result.output.competitive_gap_eur_t.toFixed(0)} €/t
-                        </span>
-                      </div>
-                      {/* Visual gap bar: LCOF vs market as proportional segments */}
-                      {(() => {
-                        const lcof = result.output.levelised_cost_eur_t;
-                        const market = result.output.market_price_eur_t;
-                        const max = Math.max(lcof, market) * 1.1;
-                        return (
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] w-14 text-right font-mono" style={{ color: 'var(--text-muted)' }}>LCOF</span>
-                              <div className="flex-1 h-3 rounded" style={{ background: 'var(--border)' }}>
-                                <div className="h-3 rounded bg-teal-500" style={{ width: `${(lcof / max) * 100}%` }} />
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] w-14 text-right font-mono" style={{ color: 'var(--text-muted)' }}>Market</span>
-                              <div className="flex-1 h-3 rounded" style={{ background: 'var(--border)' }}>
-                                <div className="h-3 rounded bg-slate-500" style={{ width: `${(market / max) * 100}%` }} />
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })()}
-                      <div className="flex items-center gap-1 mt-1.5">
-                        {result.output.competitive_gap_eur_t > 0
-                          ? <TrendingUp className="w-3.5 h-3.5 text-red-400" />
-                          : <TrendingDown className="w-3.5 h-3.5 text-green-400" />}
-                        <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                          {result.output.competitive_gap_eur_t > 0
-                            ? 'Concessional / subsidy required for parity'
-                            : 'Competitive at market — no subsidy required'}
-                        </span>
-                      </div>
-                    </div>
-                    {result.output.subsidy_needed_eur_t > 0 && (
-                      <KpiRow label="Subsidy needed" value={`€${result.output.subsidy_needed_eur_t.toFixed(0)}/t · ${fmtEur(result.output.subsidy_needed_total_eur_yr)}/yr`} warn />
-                    )}
+                    <MarketPosition output={result.output} mr={result.market_reference} />
 
                     {/* Row 4: Certification premium stack — each regime with readiness + premium inline */}
                     {Object.keys(result.certification.readiness).length > 0 && (
@@ -913,18 +880,18 @@ export function PlantBuilder() {
                             const textColor = score >= 80 ? 'text-green-400' : score >= 40 ? 'text-amber-400' : 'text-red-400';
                             const statusLabel = score >= 80 ? 'READY' : score >= 40 ? 'PARTIAL' : 'BLOCKED';
                             return (
-                              <div key={regime} className="p-2 rounded" style={{ background: 'var(--bg-secondary)' }}>
+                              <div key={regime} className="p-2" style={{ background: 'var(--bg-secondary)' }}>
                                 <div className="flex items-center justify-between mb-1">
                                   <span className={`text-[11px] font-bold ${CERT_COLOR[regime] || 'text-gray-400'}`}>{regime}</span>
                                   <div className="flex items-center gap-2">
-                                    <span className={`text-[10px] px-1 rounded ${textColor}`} style={{ background: `${textColor.replace('text-', 'bg-').replace('400', '900/30')}` }}>
+                                    <span className={`text-[10px] px-1 ${textColor}`} style={{ background: `${textColor.replace('text-', 'bg-').replace('400', '900/30')}` }}>
                                       {statusLabel}
                                     </span>
                                     {prem > 0 && <span className="text-[11px] font-mono text-green-400 font-bold">+€{prem}/t</span>}
                                   </div>
                                 </div>
-                                <div className="h-1.5 rounded-full" style={{ background: 'var(--border)' }}>
-                                  <div className={`h-1.5 rounded-full ${barColor}`} style={{ width: `${score}%` }} />
+                                <div className="h-1.5" style={{ background: 'var(--border)' }}>
+                                  <div className={`h-1.5 ${barColor}`} style={{ width: `${score}%` }} />
                                 </div>
                                 {result.certification.blockers.filter(b => b.toLowerCase().includes(regime.toLowerCase())).map((b, i) => (
                                   <div key={i} className="flex items-start gap-1 mt-1">
@@ -942,12 +909,12 @@ export function PlantBuilder() {
                     {result.certification.effective_price_with_certs > 0 && (
                       <>
                         <Divider label="Net economics" />
-                        <div className="p-2 rounded border border-teal-700/50" style={{ background: 'var(--bg-secondary)' }}>
+                        <div className="p-2 border border-teal-700/50" style={{ background: 'var(--bg-secondary)' }}>
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] font-bold" style={{ color: 'var(--text-primary)' }}>
                               Net price (best cert)
                             </span>
-                            <span className="text-lg font-bold font-mono text-teal-400">
+                            <span className="text-[13px] font-bold font-mono text-teal-400">
                               €{result.certification.effective_price_with_certs.toFixed(0)}/t
                             </span>
                           </div>
@@ -1037,6 +1004,91 @@ function Divider({ label }: { label: string }) {
       </span>
       <div className="flex-1 h-px" style={{ background: 'var(--border)' }} />
     </div>
+  );
+}
+
+
+/** The market-position panel: market reference, gap to market, subsidy needed.
+ *
+ *  EXTRACTED 9 Dec 2026 so the one case that matters can be tested. All four figures are null
+ *  together when no market reference is recorded, and `null > 0` is false -- so before this the
+ *  panel rendered "Competitive at market — no subsidy required" on MISSING data, which is a
+ *  false reassurance a blank would never have given. It also called `.toFixed()` on the null.
+ */
+export function MarketPosition({ output, mr }: { output: BuildResult['output']; mr?: BuildResult['market_reference'] }) {
+  const result = { output, market_reference: mr };
+  return (
+    <>
+    {/* Row 3: Market position. Rendered only where a market reference exists:
+        the gap, the bar and the parity sentence are all derived from it, and a
+        missing price used to read as "no subsidy required" (9 Dec 2026). */}
+    <Divider label="Market position" />
+    {result.output.market_price_eur_t == null ? (
+      <div className="p-2 text-[10px]" data-testid="market-reference-withheld"
+           style={{ background: 'var(--bg-secondary)', color: 'var(--text-muted)' }}>
+        <div className="mb-1 font-semibold" style={{ color: 'var(--text-primary)' }}>
+          Gap to market and subsidy needed: not computed
+        </div>
+        {result.market_reference?.reason ?? 'No market reference is recorded for this molecule.'}
+      </div>
+    ) : (<>
+    <KpiRow label="Market reference" value={`€${result.output.market_price_eur_t.toFixed(0)}/t`} />
+    {result.market_reference && (
+      <div className="px-2 pb-1 text-[10px]" data-testid="market-reference-basis"
+           style={{ color: 'var(--text-muted)' }}>
+        {result.market_reference.state === 'STATED'
+          ? 'Stated on this run, not a recorded reference value.'
+          : `Approved reference value${result.market_reference.basis && result.market_reference.basis !== 'already per tonne' ? ` · ${result.market_reference.basis}` : ''}.`}
+        {/* Every approved row says its own source is unconfirmed; printing the
+            figure without that swaps one unsourced number for another. */}
+        {result.market_reference.note ? ` ${result.market_reference.note}` : ''}
+      </div>
+    )}
+    <div className="p-2" style={{ background: 'var(--bg-secondary)' }}>
+      <div className="flex items-center justify-between mb-1.5">
+        <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Gap to market <InfoTooltip text={HELP.COMPETITIVE_GAP} /></span>
+        <span className={`text-sm font-bold font-mono ${(result.output.competitive_gap_eur_t ?? 0) > 0 ? 'text-red-400' : 'text-green-400'}`}>
+          {(result.output.competitive_gap_eur_t ?? 0) > 0 ? '+' : ''}{(result.output.competitive_gap_eur_t ?? 0).toFixed(0)} €/t
+        </span>
+      </div>
+      {/* Visual gap bar: LCOF vs market as proportional segments */}
+      {(() => {
+        const lcof = result.output.levelised_cost_eur_t;
+        const market = result.output.market_price_eur_t ?? 0;
+        const max = Math.max(lcof, market) * 1.1;
+        return (
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] w-14 text-right font-mono" style={{ color: 'var(--text-muted)' }}>LCOF</span>
+              <div className="flex-1 h-3" style={{ background: 'var(--border)' }}>
+                <div className="h-3 bg-teal-500" style={{ width: `${(lcof / max) * 100}%` }} />
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] w-14 text-right font-mono" style={{ color: 'var(--text-muted)' }}>Market</span>
+              <div className="flex-1 h-3" style={{ background: 'var(--border)' }}>
+                <div className="h-3 bg-slate-500" style={{ width: `${(market / max) * 100}%` }} />
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+      <div className="flex items-center gap-1 mt-1.5">
+        {(result.output.competitive_gap_eur_t ?? 0) > 0
+          ? <TrendingUp className="w-3.5 h-3.5 text-red-400" />
+          : <TrendingDown className="w-3.5 h-3.5 text-green-400" />}
+        <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+          {(result.output.competitive_gap_eur_t ?? 0) > 0
+            ? 'Concessional / subsidy required for parity'
+            : 'Competitive at market — no subsidy required'}
+        </span>
+      </div>
+    </div>
+    </>)}
+    {(result.output.subsidy_needed_eur_t ?? 0) > 0 && (
+      <KpiRow label="Subsidy needed" value={`€${result.output.subsidy_needed_eur_t!.toFixed(0)}/t · ${fmtEur(result.output.subsidy_needed_total_eur_yr ?? 0)}/yr`} warn />
+    )}
+    </>
   );
 }
 

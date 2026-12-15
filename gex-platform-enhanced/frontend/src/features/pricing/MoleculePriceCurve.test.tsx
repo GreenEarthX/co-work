@@ -1,3 +1,12 @@
+// RULE 1 (JML, 9 December 2026): this card is WITHDRAWN -- Gabillon calibrates the CEPCI
+// forward curve and nothing else, so a molecule's term structure is not its subject.
+//
+// These tests now exercise the KEPT body, `MoleculePriceCurve.unreachableByRule1`, not the
+// exported wrapper. That is the point of keeping it: "withdrawn but kept" is a claim about a
+// working implementation, and an implementation nothing tests is not one. The regressions
+// below (the shape mismatch that blanked the route, and F6's refusal to invent a curve) stay
+// enforced, so widening the rule cannot hand back a card that has silently rotted.
+
 // Regression: /pricing-curves rendered NOTHING for any signed-in user (2026-09-14).
 //
 // The card was written against the `/calibrate` contract (capex_floor_eur,
@@ -14,6 +23,9 @@
 import { render, screen } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { MoleculePriceCurve } from './MoleculePriceCurve'
+
+// The withdrawn-but-kept implementation these tests cover.
+const Card = MoleculePriceCurve.unreachableByRule1
 
 // Shape copied from a live `GET :8001/api/v1/pricing/term-curve/E_METHANOL`
 // on 2026-09-14. Keys are exact; the numbers are illustrative.
@@ -46,7 +58,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('MoleculePriceCurve', () => {
   it('renders the engine /term-curve shape instead of blanking the page', async () => {
     engineResponds(ENGINE_TERM_CURVE)
-    render(<MoleculePriceCurve molecule="E_METHANOL" showTable />)
+    render(<Card molecule="E_METHANOL" showTable />)
 
     expect(await screen.findByText('e-Methanol Forward Curve')).toBeInTheDocument()
     expect(screen.getByText('800 €/t')).toBeInTheDocument()
@@ -56,7 +68,7 @@ describe('MoleculePriceCurve', () => {
 
   it('shows a dash for figures the engine does not send, not undefined or NaN', async () => {
     engineResponds(ENGINE_TERM_CURVE)
-    render(<MoleculePriceCurve molecule="E_METHANOL" showTable />)
+    render(<Card molecule="E_METHANOL" showTable />)
     await screen.findByText('e-Methanol Forward Curve')
 
     expect(document.body.textContent).not.toMatch(/undefined|NaN/)
@@ -66,7 +78,7 @@ describe('MoleculePriceCurve', () => {
 
   it('reads n_observations from the governance stamp, so a seed curve says so', async () => {
     engineResponds(ENGINE_TERM_CURVE)
-    render(<MoleculePriceCurve molecule="E_METHANOL" />)
+    render(<Card molecule="E_METHANOL" />)
     expect(await screen.findByText('Seed params')).toBeInTheDocument()
     // F9 (26 Nov 2026): a seed curve was never calibrated, so it never says "Calibrated".
     expect(screen.getByTestId('curve-dated')).toHaveTextContent(/^Seed parameters dated .* never calibrated to market data$/)
@@ -81,7 +93,7 @@ describe('MoleculePriceCurve', () => {
       n_observations: 12, published_at: '2026-09-01T10:00:00Z',
       term_curve: [{ tenor_months: 12, tenor_label: '1Y', price_eur: 1576.9 }],
     }))
-    render(<MoleculePriceCurve molecule="SAF" />)
+    render(<Card molecule="SAF" />)
 
     expect(await screen.findByText('Published')).toBeInTheDocument()
     expect(screen.getByText('8.3M')).toBeInTheDocument()
@@ -101,7 +113,7 @@ describe('MoleculePriceCurve', () => {
         { tenor_months: 24, tenor_label: '2Y', price_eur: 780 },
       ],
     }))
-    render(<MoleculePriceCurve molecule="E_METHANOL" />)
+    render(<Card molecule="E_METHANOL" />)
 
     expect(await screen.findByText('560 €/t')).toBeInTheDocument()
     expect(localStorage.getItem('gex_forward_curve_E_METHANOL')).toBeNull()
@@ -114,7 +126,7 @@ describe('MoleculePriceCurve', () => {
 describe('MoleculePriceCurve without an engine answer', () => {
   it('draws no curve when the engine cannot be reached, and says so', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
-    render(<MoleculePriceCurve molecule="E_METHANOL" showTable />)
+    render(<Card molecule="E_METHANOL" showTable />)
     const box = await screen.findByTestId('curve-unavailable')
     expect(box).toHaveTextContent('could not be reached')
     expect(box).toHaveTextContent('rather than an invented one')
@@ -123,7 +135,7 @@ describe('MoleculePriceCurve without an engine answer', () => {
 
   it('names the engine status instead of inventing a curve', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503, json: async () => ({}) }))
-    render(<MoleculePriceCurve molecule="SAF" />)
+    render(<Card molecule="SAF" />)
     expect(await screen.findByTestId('curve-unavailable')).toHaveTextContent('answered 503')
   })
 

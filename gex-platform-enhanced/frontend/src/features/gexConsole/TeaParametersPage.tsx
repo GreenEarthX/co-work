@@ -37,7 +37,7 @@ export function TeaParametersPage() {
           <span>{fp.correlations ?? '—'} correlations</span><span>·</span>
           <span>CEPCI {fp.cepci_year_range?.join('–') ?? '—'}</span><span>·</span>
           <span data-testid="set-hash">{fp.hash ?? '—'}</span><span>·</span><span>read only</span>
-          <span className="ml-auto font-sans"><Link className="underline" to="/gex-console">GEX console</Link> · <Link className="underline" to="/gex-console/gabillon">Gabillon parameters</Link></span>
+          <span className="ml-auto font-sans"><Link className="underline" to="/gex-console">GEX console</Link> · <Link className="underline" to="/gex-console/gabillon">Gabillon parameters</Link> · <Link className="underline" to="/gex-console/cost-indices">Cost indices</Link></span>
         </div>
       </div>
       {d.engine_error && <p className="text-xs text-red-800">{d.engine_error}</p>}

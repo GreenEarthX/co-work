@@ -152,3 +152,17 @@ def test_the_module_names_no_fuel():
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             words |= {w.strip(".,:;()'\"").lower() for w in node.value.split()}
     assert not names & words, names & words
+
+
+def test_power_from_outside_the_plant_reads_as_purchased_and_names_the_grid_rules():
+    grid = _parent(boundary={"scope.power_infrastructure": {"value": "EXCLUDED"}})
+    power = _links(_chain(parent=grid), "PARENT")[0]
+    assert power["origin"]["code"] == "PURCHASED"
+    assert power["attribute"]["state"] == "NOT_IDENTIFIED" and "grid rules" in power["attribute"]["detail"]
+    with_ppa = _parent(custody=dict(NO_CUSTODY, ppas=1), boundary={"scope.power_infrastructure": {"value": "EXCLUDED"}})
+    assert _links(_chain(parent=with_ppa), "PARENT")[0]["attribute"]["state"] == "RECORDED"
+
+
+def test_an_unanswered_power_scope_still_says_not_stated():
+    open_ = _parent(boundary={"boundary.co2": {"value": "NOT_USED"}})
+    assert _links(_chain(parent=open_), "PARENT")[0]["origin"]["code"] == "NOT_STATED"

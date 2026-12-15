@@ -8,8 +8,9 @@ import { getAuthToken } from '@/lib/authToken'
 
 const API_PREFIX = '/api/v1/tea/project'
 
-// Must match the backend SUPPORTED_CURRENCIES (tea_engine.integrity.USD_TO_BASE).
-export const SUPPORTED_CURRENCIES = ['EUR', 'USD'] as const
+// Must match the backend SUPPORTED_CURRENCIES (tea_engine USD_TO_BASE + QUOTE_ONLY_CURRENCIES). INR is priced from
+// the plant's own quoted lines only: nothing is converted (JML, 10 Dec 2026).
+export const SUPPORTED_CURRENCIES = ['EUR', 'USD', 'INR'] as const
 export type Currency = (typeof SUPPORTED_CURRENCIES)[number]
 
 export interface ProjectCurrency {

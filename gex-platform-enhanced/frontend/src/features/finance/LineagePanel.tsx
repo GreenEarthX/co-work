@@ -75,18 +75,18 @@ export function LineagePanel() {
   const contract = contracts.find(c => c.correlation_id === chain)
 
   return (
-    <div className="space-y-4 max-w-5xl mx-auto pb-8">
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-        <div className="flex items-start justify-between gap-4 px-6 py-4 bg-gradient-to-r from-gray-900 to-gray-800">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
+      <div className="border border-slate-200 bg-white overflow-hidden">
+        <div className="flex items-start justify-between gap-3 px-3 py-2 bg-gradient-to-r from-slate-900 to-slate-800">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <GitBranch className="w-4 h-4 text-gray-400" />
-              <span className="text-xs font-bold uppercase tracking-widest text-gray-400">Trade Lineage</span>
+              <GitBranch className="w-4 h-4 text-slate-400" />
+              <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Trade Lineage</span>
             </div>
-            <h1 className="text-2xl font-black text-white">
+            <h1 className="text-[15px] font-semibold text-white">
               {contract ? `${contract.molecule} · ${contract.volume_mtpd} MTPD · €${contract.price_eur_kg}/kg` : 'No trade yet'}
             </h1>
-            <p className="text-sm text-gray-400 mt-0.5">
+            <p className="text-sm text-slate-400 mt-0.5">
               Listing → match → both acceptances → contract → settlement → title, under one chain id
             </p>
           </div>
@@ -94,7 +94,7 @@ export function LineagePanel() {
             <div className="mt-2">
               <label htmlFor="lineage-chain" className="sr-only">Trade</label>
               <select id="lineage-chain" value={chain} onChange={e => setChain(e.target.value)}
-                      className="rounded-lg bg-gray-700 px-3 py-1.5 text-xs font-bold text-white">
+                      className="bg-slate-700 px-3 py-1.5 text-xs font-bold text-white">
                 {contracts.filter(c => c.correlation_id).map(c => (
                   <option key={c.id} value={c.correlation_id!}>{c.correlation_id} · {c.molecule}</option>
                 ))}
@@ -104,10 +104,10 @@ export function LineagePanel() {
         </div>
       </div>
 
-      {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
+      {error && <div role="alert" className="border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
 
       {!loading && !error && contracts.length === 0 && (
-        <div className="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600 shadow-sm">
+        <div className="border border-slate-200 bg-white p-3 text-sm text-slate-600">
           Your company has no contract yet. A trail is recorded from the moment a listing opens; it appears
           here once a match both parties accepted has become a contract.
         </div>
@@ -116,66 +116,66 @@ export function LineagePanel() {
       {nodes.length > 0 && (
         <>
           <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm text-center">
-              <div className="text-2xl font-black tabular-nums text-gray-900">{nodes.length}</div>
-              <div className="text-xs font-semibold text-gray-500 mt-1">Recorded steps</div>
+            <div className="border border-slate-200 bg-white px-3 py-2 text-center">
+              <div className="text-[15px] font-semibold tabular-nums text-slate-900">{nodes.length}</div>
+              <div className="text-xs font-semibold text-slate-500 mt-1">Recorded steps</div>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm text-center">
-              <div className={`text-2xl font-black tabular-nums ${verifiedCount === nodes.length ? 'text-green-600' : 'text-amber-600'}`}>
+            <div className="border border-slate-200 bg-white px-3 py-2 text-center">
+              <div className={`text-[15px] font-semibold tabular-nums ${verifiedCount === nodes.length ? 'text-green-600' : 'text-amber-600'}`}>
                 {verifiedCount}
               </div>
-              <div className="text-xs font-semibold text-gray-500 mt-1">Hash-chained</div>
+              <div className="text-xs font-semibold text-slate-500 mt-1">Hash-chained</div>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm text-center">
-              <div className="text-2xl font-black tabular-nums text-gray-900">{new Set(nodes.map(n => n.layer)).size}</div>
-              <div className="text-xs font-semibold text-gray-500 mt-1">Layers Spanned</div>
+            <div className="border border-slate-200 bg-white px-3 py-2 text-center">
+              <div className="text-[15px] font-semibold tabular-nums text-slate-900">{new Set(nodes.map(n => n.layer)).size}</div>
+              <div className="text-xs font-semibold text-slate-500 mt-1">Layers Spanned</div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50 flex items-center gap-2">
-              <h3 className="text-xs font-black uppercase tracking-widest text-gray-600">Provenance Chain</h3>
+          <div className="border border-slate-200 bg-white overflow-hidden">
+            <div className="px-3 py-1.5 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-600">Provenance Chain</h3>
               <InfoTooltip text="Every step of this trade as recorded in the platform's event ledger. Each entry carries the hash that chains it to the one before; a step without a hash is shown unverified." />
             </div>
-            <div className="px-6 py-4">
+            <div className="px-3 py-2">
               <LineageTrail nodes={nodes} highlight_id={expanded ?? undefined} />
             </div>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50">
-              <h3 className="text-xs font-black uppercase tracking-widest text-gray-600">Step Details</h3>
+          <div className="border border-slate-200 bg-white overflow-hidden">
+            <div className="px-3 py-1.5 border-b border-slate-100 bg-slate-50">
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-600">Step Details</h3>
             </div>
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-slate-100">
               {events.map(e => {
                 const isOpen = expanded === e.id
                 return (
                   <div key={e.id}>
                     <button type="button" onClick={() => setExpanded(isOpen ? null : e.id)}
-                            className="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-50 transition-colors">
+                            className="w-full flex items-center justify-between px-3 py-2 hover:bg-slate-50 transition-colors">
                       <div className="flex items-center gap-3">
-                        <div className={`w-2 h-2 rounded-full shrink-0 ${e.event_hash ? 'bg-green-500' : 'bg-amber-400'}`} />
+                        <div className={`w-2 h-2 shrink-0 ${e.event_hash ? 'bg-green-500' : 'bg-amber-400'}`} />
                         <div className="text-left">
-                          <div className="text-sm font-semibold text-gray-800">{e.event_type}</div>
-                          <div className="text-xs text-gray-500">
+                          <div className="text-sm font-semibold text-slate-800">{e.event_type}</div>
+                          <div className="text-xs text-slate-500">
                             {e.previous_state && e.new_state ? `${e.previous_state} → ${e.new_state} · ` : ''}
                             {e.timestamp?.slice(0, 19).replace('T', ' ')}
                           </div>
                         </div>
                       </div>
-                      {isOpen ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
+                      {isOpen ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
                     </button>
                     {isOpen && (
-                      <div className="px-4 pb-4 pt-1 bg-gray-50/50">
+                      <div className="px-3 pb-4 pt-1 bg-slate-50/50">
                         <div className="grid grid-cols-2 gap-2">
                           {Object.entries(e.data ?? {}).map(([k, v]) => (
-                            <div key={k} className="flex justify-between gap-2 text-xs px-2 py-1.5 rounded bg-white border border-gray-100">
-                              <span className="text-gray-500">{k.replace(/_/g, ' ')}</span>
-                              <span className="font-semibold text-gray-800 tabular-nums truncate">{show(v)}</span>
+                            <div key={k} className="flex justify-between gap-2 text-xs px-2 py-1.5 bg-white border border-slate-100">
+                              <span className="text-slate-500">{k.replace(/_/g, ' ')}</span>
+                              <span className="font-semibold text-slate-800 tabular-nums truncate">{show(v)}</span>
                             </div>
                           ))}
                         </div>
-                        <div className="flex items-center gap-3 mt-2 text-[10px] text-gray-400">
+                        <div className="flex items-center gap-3 mt-2 text-[10px] text-slate-400">
                           {e.metadata?.user_id && <span>by {e.metadata.user_id}</span>}
                           {e.event_hash && <span className="font-mono">#{e.event_hash.slice(0, 16)}</span>}
                         </div>

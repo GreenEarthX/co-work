@@ -33,9 +33,9 @@ export function StructuringTimeline() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
       <div>
-        <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
+        <h1 className="text-[15px] font-bold" style={{ color: 'var(--text-primary)' }}>
           Structuring Timeline
         </h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
@@ -43,44 +43,44 @@ export function StructuringTimeline() {
         </p>
       </div>
 
-      <div className="border-l-4 border-teal-500 bg-teal-900/10 px-4 py-2 rounded-r-lg">
+      <div className="border-l-4 border-teal-500 bg-teal-900/10 px-3 py-2">
         <span className="text-xs font-bold uppercase tracking-wider text-teal-400">
           Structure Zone
         </span>
       </div>
 
       {error ? (
-        <div role="alert" className="p-6 text-center text-sm text-[var(--text-secondary)]">{error}</div>
+        <div role="alert" className="p-3 text-center text-sm text-[var(--text-secondary)]">{error}</div>
       ) : loading ? (
-        <div className="text-center py-12 text-gray-500">Building timeline...</div>
+        <div className="text-center py-12 text-slate-500">Building timeline...</div>
       ) : (
         <div className="relative">
           {/* Vertical line */}
-          <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-gray-700" />
+          <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-slate-700" />
 
-          <div className="space-y-6">
+          <div className="space-y-2">
             {timeline.map((item, i) => {
               const actionStyle = ACTION_COLORS[item.action] || ACTION_COLORS.APPLY;
               return (
                 <div key={i} className="flex items-start gap-6 relative">
                   {/* Step number */}
-                  <div className="w-16 h-16 rounded-full bg-teal-600 flex items-center justify-center text-white font-bold text-lg z-10 flex-shrink-0">
+                  <div className="w-16 h-16 bg-teal-600 flex items-center justify-center text-white font-bold text-[13px] z-10 flex-shrink-0">
                     {item.order}
                   </div>
                   {/* Card */}
-                  <div className={`shadow-card rounded-xl p-4 flex-1 border-l-4 ${actionStyle.split(' ')[2]}`}>
+                  <div className={`border border-[var(--border)] px-3 py-2 flex-1 border-l-4 ${actionStyle.split(' ')[2]}`}>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${actionStyle}`}>
+                      <span className={`text-[10px] font-bold uppercase px-2 py-0.5 ${actionStyle}`}>
                         {item.action}
                       </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-400">
+                      <span className="text-[10px] px-2 py-0.5 bg-slate-800 text-slate-400">
                         {item.type}
                       </span>
                     </div>
                     <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
                       {item.instrument}
                     </h3>
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-slate-500 mt-1">
                       {item.provider} · Window: {item.deadline}
                     </p>
                   </div>

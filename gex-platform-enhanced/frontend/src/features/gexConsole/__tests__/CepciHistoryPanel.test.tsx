@@ -121,3 +121,54 @@ describe('CEPCI published history', () => {
     expect(screen.queryByTestId('cepci-history')).toBeNull()
   })
 })
+
+// JML's provenance decision, 8 Dec 2026: the drift reconciliation compares `source` too.
+describe('provenance drift between the file and the record', () => {
+  it('says the levels agree and their stated source does not, without calling it a value difference', async () => {
+    answer({
+      ...BODY,
+      drift: {
+        checked: true, agrees: false, in_file_only: [], recorded_only: [],
+        value_differs: [], kind_differs: [],
+        source_differs: [
+          { year: 2022, file: 'Towering Skills', recorded: 'JML 2026-12-03' },
+          { year: 2023, file: 'Towering Skills', recorded: 'JML 2026-12-03' },
+        ],
+        source_note: 'A level is corrected by a new observation citing the old one (revision_of).',
+      },
+    })
+    render(<CepciHistoryPanel />)
+    const d = await waitFor(() => screen.getByTestId('cepci-drift'))
+    expect(d.textContent).toMatch(/levels agree but their stated source does not/i)
+    expect(d.textContent).toMatch(/2 years/)
+    expect(d.textContent).toContain('2022, 2023')
+    expect(d.textContent).toMatch(/revision_of/)
+    // The levels are the same, so nothing may read as a value or kind disagreement.
+    expect(d.textContent).not.toMatch(/value: /)
+    expect(d.textContent).not.toMatch(/level kind: /)
+  })
+
+  it('reports a value difference and a source difference as separate facts', async () => {
+    answer({
+      ...BODY,
+      drift: {
+        checked: true, agrees: false, in_file_only: [], recorded_only: [],
+        value_differs: [{ year: 2024, file: 800.3, recorded: 800.0 }],
+        kind_differs: [],
+        source_differs: [{ year: 2022, file: 'Towering Skills', recorded: 'JML' }],
+        source_note: 'A level is corrected by a new observation citing the old one (revision_of).',
+      },
+    })
+    render(<CepciHistoryPanel />)
+    const d = await waitFor(() => screen.getByTestId('cepci-drift'))
+    expect(d.textContent).toContain('2024 file 800.3 vs recorded 800')
+    expect(d.textContent).toMatch(/levels agree but their stated source does not/i)
+  })
+
+  it('says nothing about provenance when the file and the record agree', async () => {
+    answer(BODY)
+    render(<CepciHistoryPanel />)
+    await waitFor(() => expect(screen.queryByTestId('cepci-drift')).toBeNull())
+    expect(document.body.textContent).not.toMatch(/stated source does not/i)
+  })
+})

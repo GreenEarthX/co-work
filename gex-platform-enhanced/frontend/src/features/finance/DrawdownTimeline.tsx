@@ -76,14 +76,14 @@ export function DrawdownTimeline() {
   if (ds.loading || ds.error) return <DatasetNotice ds={ds} what="drawdown schedule" />
   if (!tranches) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 pb-8">
-        <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden dark:border-[var(--border)] dark:bg-[var(--surface)]">
-          <div className="flex items-center gap-2 px-6 py-4 bg-gradient-to-r from-gray-900 to-gray-800">
-            <Calendar className="w-4 h-4 text-gray-400" />
-            <span className="text-xs font-bold uppercase tracking-widest text-gray-400">Drawdown Timeline</span>
+      <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
+        <div className="border border-slate-200 bg-white overflow-hidden dark:border-[var(--border)] dark:bg-[var(--surface)]">
+          <div className="flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-slate-900 to-slate-800">
+            <Calendar className="w-4 h-4 text-slate-400" />
+            <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Drawdown Timeline</span>
           </div>
         </div>
-        <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+        <div className="flex items-start gap-2 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
           <Calendar className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             No drawdown schedule exists for this project yet. A quarterly drawdown calendar implies
@@ -113,39 +113,39 @@ export function DrawdownTimeline() {
   }
 
   return (
-    <div className="space-y-4 max-w-7xl mx-auto pb-8">
+    <div className="mx-auto max-w-6xl space-y-2 px-2 py-2">
 
       {/* Header */}
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-        <div className="flex items-start justify-between px-6 py-4 bg-gradient-to-r from-gray-900 to-gray-800">
+      <div className="border border-slate-200 bg-white overflow-hidden">
+        <div className="flex items-start justify-between px-3 py-2 bg-gradient-to-r from-slate-900 to-slate-800">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Calendar className="w-4 h-4 text-gray-400" />
-              <span className="text-xs font-bold uppercase tracking-widest text-gray-400">Drawdown Timeline</span>
+              <Calendar className="w-4 h-4 text-slate-400" />
+              <span className="text-xs font-bold uppercase tracking-widest text-slate-400">Drawdown Timeline</span>
             </div>
-            <h1 className="text-2xl font-black text-white flex items-center gap-2">Post-FID Quarterly Drawdowns <UnverifiedBadge verification={ds.verification} /></h1>
-            <p className="text-sm text-gray-400 mt-0.5">{QUARTERS[0]} through {QUARTERS[QUARTERS.length - 1]}</p>
+            <h1 className="text-[15px] font-semibold text-white flex items-center gap-2">Post-FID Quarterly Drawdowns <UnverifiedBadge verification={ds.verification} /></h1>
+            <p className="text-sm text-slate-400 mt-0.5">{QUARTERS[0]} through {QUARTERS[QUARTERS.length - 1]}</p>
           </div>
         </div>
       </div>
 
       {/* KPI strip */}
       <div className="grid grid-cols-4 gap-3">
-        <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm text-center">
-          <div className="text-2xl font-black tabular-nums text-gray-900">{fmt(totalCommitted)}M</div>
-          <div className="text-xs font-semibold text-gray-500 mt-1">Total Committed</div>
+        <div className="border border-slate-200 bg-white px-3 py-2 text-center">
+          <div className="text-[15px] font-semibold tabular-nums text-slate-900">{fmt(totalCommitted)}M</div>
+          <div className="text-xs font-semibold text-slate-500 mt-1">Total Committed</div>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm text-center">
-          <div className="text-2xl font-black tabular-nums text-teal-600">{fmt(totalDrawn)}M</div>
-          <div className="text-xs font-semibold text-gray-500 mt-1">Total Scheduled</div>
+        <div className="border border-slate-200 bg-white px-3 py-2 text-center">
+          <div className="text-[15px] font-semibold tabular-nums text-teal-600">{fmt(totalDrawn)}M</div>
+          <div className="text-xs font-semibold text-slate-500 mt-1">Total Scheduled</div>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm text-center">
-          <div className="text-2xl font-black tabular-nums text-gray-900">{tranches.length}</div>
-          <div className="text-xs font-semibold text-gray-500 mt-1">Tranches</div>
+        <div className="border border-slate-200 bg-white px-3 py-2 text-center">
+          <div className="text-[15px] font-semibold tabular-nums text-slate-900">{tranches.length}</div>
+          <div className="text-xs font-semibold text-slate-500 mt-1">Tranches</div>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm text-center">
-          <div className="text-2xl font-black tabular-nums text-green-600">{statusCounts.RECONCILED}</div>
-          <div className="text-xs font-semibold text-gray-500 mt-1">Reconciled Draws</div>
+        <div className="border border-slate-200 bg-white px-3 py-2 text-center">
+          <div className="text-[15px] font-semibold tabular-nums text-green-600">{statusCounts.RECONCILED}</div>
+          <div className="text-xs font-semibold text-slate-500 mt-1">Reconciled Draws</div>
         </div>
       </div>
 
@@ -155,18 +155,18 @@ export function DrawdownTimeline() {
           const s = STATUS_STYLE[status]
           return (
             <div key={status} className="flex items-center gap-1.5">
-              <div className={`w-3 h-3 rounded-sm ${s.bg} border ${s.border}`} />
+              <div className={`w-3 h-3 ${s.bg} border ${s.border}`} />
               <span className={`text-xs font-semibold ${s.text}`}>{s.label}</span>
-              <span className="text-xs tabular-nums text-gray-500">({statusCounts[status]})</span>
+              <span className="text-xs tabular-nums text-slate-500">({statusCounts[status]})</span>
             </div>
           )
         })}
       </div>
 
       {/* Gantt timeline */}
-      <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50 flex items-center gap-2">
-          <h3 className="text-xs font-black uppercase tracking-widest text-gray-600">
+      <div className="border border-slate-200 bg-white overflow-hidden">
+        <div className="px-3 py-1.5 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-600">
             Quarterly Drawdown Schedule
           </h3>
           <InfoTooltip text="Each row is a capital tranche. Filled cells show drawdowns with their status. Milestone markers indicate EPC progress and COD." />
@@ -174,18 +174,18 @@ export function DrawdownTimeline() {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-gray-200">
-                <th className="sticky left-0 z-10 bg-gray-50 text-left px-4 py-2.5 font-semibold text-gray-500 uppercase tracking-wide min-w-[180px] border-r border-gray-100">
+              <tr className="border-b border-slate-200">
+                <th className="sticky left-0 z-10 bg-slate-50 text-left px-3 py-1.5 font-semibold text-slate-500 uppercase tracking-wide min-w-[180px] border-r border-slate-100">
                   Tranche
                 </th>
                 {QUARTERS.map(q => {
                   const milestone = milestones.find(m => m.quarter === q)
                   return (
-                    <th key={q} className="text-center px-1.5 py-2.5 font-semibold text-gray-500 uppercase tracking-wide min-w-[72px] relative">
+                    <th key={q} className="text-center px-1.5 py-1.5 font-semibold text-slate-500 uppercase tracking-wide min-w-[72px] relative">
                       <div>{q}</div>
                       {milestone && (
                         <div className="flex items-center justify-center mt-1">
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] font-bold">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-indigo-100 text-indigo-700 text-[9px] font-bold">
                             <Milestone className="w-2.5 h-2.5" />
                             {milestone.label}
                           </span>
@@ -194,31 +194,31 @@ export function DrawdownTimeline() {
                     </th>
                   )
                 })}
-                <th className="text-right px-3 py-2.5 font-semibold text-gray-500 uppercase tracking-wide min-w-[80px] border-l border-gray-100">
+                <th className="text-right px-3 py-1.5 font-semibold text-slate-500 uppercase tracking-wide min-w-[80px] border-l border-slate-100">
                   Drawn / Total
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <tbody className="divide-y divide-slate-50">
               {tranches.map(tranche => {
                 const drawn = trancheDrawn(tranche)
                 const pct = tranche.totalCommitted > 0 ? (drawn / tranche.totalCommitted * 100) : 0
                 return (
-                  <tr key={tranche.id} className="hover:bg-gray-50/60">
-                    <td className="sticky left-0 z-10 bg-white px-4 py-3 border-r border-gray-100">
-                      <div className="font-semibold text-gray-800">{tranche.name}</div>
-                      <div className="text-gray-400 text-[10px] mt-0.5">{fmt(tranche.totalCommitted)}M committed</div>
+                  <tr key={tranche.id} className="hover:bg-slate-50/60">
+                    <td className="sticky left-0 z-10 bg-white px-3 py-2 border-r border-slate-100">
+                      <div className="font-semibold text-slate-800">{tranche.name}</div>
+                      <div className="text-slate-400 text-[10px] mt-0.5">{fmt(tranche.totalCommitted)}M committed</div>
                     </td>
                     {QUARTERS.map(q => {
                       const cell = tranche.cells[q]
                       if (!cell) {
-                        return <td key={q} className="text-center px-1.5 py-3"><div className="w-full h-7" /></td>
+                        return <td key={q} className="text-center px-1.5 py-2"><div className="w-full h-7" /></td>
                       }
                       const s = STATUS_STYLE[cell.status]
                       return (
-                        <td key={q} className="text-center px-1.5 py-3">
+                        <td key={q} className="text-center px-1.5 py-2">
                           <div
-                            className={`${s.bg} ${s.text} border ${s.border} rounded-md px-1 py-1.5 font-bold tabular-nums`}
+                            className={`${s.bg} ${s.text} border ${s.border} px-1 py-1.5 font-bold tabular-nums`}
                             title={`${s.label}: ${fmt(cell.amount)}M`}
                           >
                             {fmt(cell.amount)}
@@ -226,9 +226,9 @@ export function DrawdownTimeline() {
                         </td>
                       )
                     })}
-                    <td className="text-right px-3 py-3 border-l border-gray-100">
-                      <div className="font-bold tabular-nums text-gray-900">{fmt(drawn)}M</div>
-                      <div className="text-gray-400 text-[10px]">{pct.toFixed(0)}% of {fmt(tranche.totalCommitted)}M</div>
+                    <td className="text-right px-3 py-2 border-l border-slate-100">
+                      <div className="font-bold tabular-nums text-slate-900">{fmt(drawn)}M</div>
+                      <div className="text-slate-400 text-[10px]">{pct.toFixed(0)}% of {fmt(tranche.totalCommitted)}M</div>
                     </td>
                   </tr>
                 )
@@ -239,19 +239,19 @@ export function DrawdownTimeline() {
       </div>
 
       {/* Summary table (collapsible) */}
-      <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+      <div className="border border-slate-200 bg-white overflow-hidden">
         <button
           type="button"
           onClick={() => setShowSummary(v => !v)}
-          className="w-full flex items-center justify-between px-4 py-3 bg-gray-50 hover:bg-gray-100 transition-colors"
+          className="w-full flex items-center justify-between px-3 py-2 bg-slate-50 hover:bg-slate-100 transition-colors"
         >
-          <span className="text-xs font-black uppercase tracking-widest text-gray-600">
+          <span className="text-xs font-semibold uppercase tracking-widest text-slate-600">
             Tranche Utilisation Summary
           </span>
-          {showSummary ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
+          {showSummary ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
         </button>
         {showSummary && (
-          <div className="px-4 py-3">
+          <div className="px-3 py-2">
             <div className="space-y-2">
               {tranches.map(tranche => {
                 const drawn = trancheDrawn(tranche)
@@ -259,14 +259,14 @@ export function DrawdownTimeline() {
                 return (
                   <div key={tranche.id}>
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-semibold text-gray-700">{tranche.name}</span>
-                      <span className="text-xs tabular-nums font-bold text-gray-900">
+                      <span className="text-xs font-semibold text-slate-700">{tranche.name}</span>
+                      <span className="text-xs tabular-nums font-bold text-slate-900">
                         {fmt(drawn)}M / {fmt(tranche.totalCommitted)}M ({pct.toFixed(0)}%)
                       </span>
                     </div>
-                    <div className="h-2 w-full rounded-full bg-gray-100 overflow-hidden">
+                    <div className="h-2 w-full bg-slate-100 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-teal-500 transition-all"
+                        className="h-full bg-teal-500"
                         style={{ width: `${Math.min(pct, 100)}%` }}
                       />
                     </div>

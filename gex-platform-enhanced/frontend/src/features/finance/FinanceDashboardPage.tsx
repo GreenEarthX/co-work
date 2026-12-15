@@ -54,11 +54,11 @@ function Section({ title, link, children }: { title: string; link?: { href: stri
   return (
     <section className="border border-slate-200 dark:border-slate-800">
       <header className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-2 py-1">
-        <h2 className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">
+        <h2 className="text-[11px] uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400 font-semibold">
           {title}
         </h2>
         {link && (
-          <Link to={link.href} className="font-mono text-[10px] uppercase tracking-[0.08em] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:underline">
+          <Link to={link.href} className="text-[11px] uppercase tracking-[0.08em] text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:underline font-semibold">
             {link.label} →
           </Link>
         )}
@@ -87,18 +87,18 @@ function Row({
 }) {
   return (
     <div className="grid grid-cols-[120px_minmax(0,1fr)_120px_120px] items-center gap-2 px-2 py-[3px] hover:bg-slate-50 dark:hover:bg-slate-900">
-      <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 whitespace-nowrap">
+      <span className="text-[11px] uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 whitespace-nowrap font-semibold">
         {label}
       </span>
       <span className="font-mono text-[11px] font-semibold tabular-nums text-slate-900 dark:text-slate-100 truncate">
         {value}
       </span>
-      <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 truncate">
+      <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
         {target ?? ''}
       </span>
       <div className="flex items-center justify-end gap-1 min-w-0">
         {note && (
-          <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 truncate">{note}</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{note}</span>
         )}
         {chip && <Chip text={chip.text} tone={chip.tone} title={chip.title} />}
       </div>
@@ -177,10 +177,10 @@ export function FinanceDashboardPage() {
   // ── Guided view (TaskRouter) — unchanged ──────────────────────────────────
   if (!showLegacyDashboard) {
     return (
-      <div className="max-w-3xl mx-auto space-y-3 py-2">
+      <div className="max-w-3xl mx-auto space-y-2 py-2">
         <div className="flex items-baseline justify-between">
-          <h1 className="font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-slate-900 dark:text-slate-100">Finance Workspace</h1>
-          <span className="font-mono text-[10px] text-slate-500">{project.name}</span>
+          <h1 className="text-[13px] font-bold uppercase tracking-[0.12em] text-slate-900 dark:text-slate-100">Finance Workspace</h1>
+          <span className="text-[11px] text-slate-500">{project.name}</span>
         </div>
         <TaskRouter
           actorType="COMMERCIAL_BANKER"
@@ -216,21 +216,21 @@ export function FinanceDashboardPage() {
       {/* ── Status line ── */}
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-1">
         <div className="flex items-baseline gap-3 min-w-0">
-          <h1 className="font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-slate-900 dark:text-slate-100 whitespace-nowrap">
+          <h1 className="text-[13px] font-bold uppercase tracking-[0.12em] text-slate-900 dark:text-slate-100 whitespace-nowrap">
             Finance Workspace
           </h1>
-          <span className="font-mono text-[10px] text-slate-600 dark:text-slate-400 truncate">
+          <span className="text-[11px] text-slate-600 dark:text-slate-400 truncate">
             {project.id} · {project.name} · {project.country} · {project.molecule}
           </span>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowLegacyDashboard(false)}
-            className="font-mono text-[10px] uppercase tracking-[0.08em] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:underline"
+            className="text-[11px] uppercase tracking-[0.08em] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:underline font-semibold"
           >
             ← guided
           </button>
-          <span className="font-mono text-[10px] text-slate-500">{asOf}</span>
+          <span className="text-[11px] text-slate-500">{asOf}</span>
         </div>
       </div>
 
@@ -247,11 +247,11 @@ export function FinanceDashboardPage() {
                                          chip: { text: project.bankability.risk_alerts.length === 0 ? 'CLEAR' : 'OPEN', tone: project.bankability.risk_alerts.length === 0 ? ('live' as ChipTone) : ('warn' as ChipTone) } },
         ].map((kpi, i) => (
           <div key={i} className="bg-white dark:bg-slate-950 px-2 py-1.5 space-y-0.5">
-            <div className="font-mono text-[9px] uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">{kpi.label}</div>
+            <div className="text-[10px] uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400 font-semibold">{kpi.label}</div>
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-mono text-[15px] font-bold tabular-nums text-slate-900 dark:text-slate-100">{kpi.value}</span>
               <div className="flex items-baseline gap-1.5">
-                {kpi.note && <span className="font-mono text-[9px] text-slate-500 dark:text-slate-400">{kpi.note}</span>}
+                {kpi.note && <span className="text-[10px] text-slate-500 dark:text-slate-400">{kpi.note}</span>}
                 <Chip text={kpi.chip.text} tone={kpi.chip.tone} />
               </div>
             </div>
@@ -276,12 +276,12 @@ export function FinanceDashboardPage() {
         })}
         {critical && (
           <div className="border-l-2 border-l-amber-600 px-2 py-1.5 bg-slate-50 dark:bg-slate-900">
-            <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-slate-600 dark:text-slate-400">
+            <div className="text-[11px] uppercase tracking-[0.08em] text-slate-600 dark:text-slate-400 font-semibold">
               Binding gate · {critical.id} · {critical.completion_pct}%
             </div>
-            <div className="font-mono text-[11px] text-slate-800 dark:text-slate-200 mt-0.5">{critical.name}</div>
+            <div className="text-[12px] text-slate-800 dark:text-slate-200 mt-0.5">{critical.name}</div>
             {critical.blocking_items.length > 0 && (
-              <ul className="mt-1 space-y-0.5 font-mono text-[10px] text-slate-700 dark:text-slate-300">
+              <ul className="mt-1 space-y-0.5 text-[11px] text-slate-700 dark:text-slate-300">
                 {critical.blocking_items.slice(0, 5).map(item => (
                   <li key={item}>· {item.replace(/_/g, ' ')}</li>
                 ))}
@@ -324,7 +324,7 @@ export function FinanceDashboardPage() {
       {/* ── Contract stack — derived from project.offtakes ── */}
       <Section title="Contract stack" link={{ href: '/finance/revenue', label: 'Open revenue page' }}>
         {(project.offtakes ?? []).length === 0 && (
-          <div className="px-2 py-2 font-mono text-[11px] italic text-slate-500">No offtakes declared on this project.</div>
+          <div className="px-2 py-2 text-[12px] italic text-slate-500">No offtakes declared on this project.</div>
         )}
         {(project.offtakes ?? []).map((o, i) => {
           const tone: ChipTone =
@@ -351,7 +351,7 @@ export function FinanceDashboardPage() {
       {/* ── Compliance / certification evidence ── */}
       <Section title="Certification readiness" link={{ href: '/finance/cert-readiness', label: 'Open cert readiness' }}>
         {compliance.length === 0 && (
-          <div className="px-2 py-2 font-mono text-[11px] italic text-slate-500">
+          <div className="px-2 py-2 text-[12px] italic text-slate-500">
             No certifications declared. Add them under TECHNICAL on the project edit page.
           </div>
         )}
