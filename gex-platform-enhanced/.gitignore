@@ -61,3 +61,4 @@ demo/india_h2_meoh/record/.venv/
 
 # Diagnostic logs from one-off operator scripts: account ids, never committed.
 backend/scripts/_out/
+docs/Workbook-integration-GEX-spreadsheet/do not use-reference only/

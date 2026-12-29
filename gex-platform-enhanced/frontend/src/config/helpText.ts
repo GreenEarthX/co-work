@@ -104,9 +104,9 @@ export const HELP = {
 
   // ── Bankability metrics ──
   TRUST_SCORE:
-    "Composite 0–100: gate completion (40pts), state bracket (30pts), capital unlock count (20pts), risk-free indicators (10pts). Updated on every gate change.",
+    "Composite 0–100: gate completion (40pts), state bracket (30pts), capital eligibility count (20pts), risk-free indicators (10pts). Updated on every gate change.",
   BANKABILITY_SCORE:
-    "Composite 0–100: gate completion (40pts) + state bracket (30pts) + capital unlock (20pts) + risk-free (10pts). Score ≥75 = investor-ready.",
+    "Composite 0–100: gate completion (40pts) + state bracket (30pts) + capital eligibility (20pts) + risk-free (10pts). Score ≥75 = investor-ready.",
   CREDIBILITY_SCORE:
     "Composite 0–100: evidence verification (35pts) + gate depth (25pts) + CAPEX efficiency (15pts) + risk profile (15pts) + maturity (10pts). ≥80 = credit committee grade.",
   BANKABILITY_STATE:

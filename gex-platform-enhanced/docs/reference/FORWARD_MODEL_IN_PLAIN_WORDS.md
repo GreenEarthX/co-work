@@ -7,12 +7,21 @@ Measured 6 December 2026 against the 63-point CEPCI record in force
 (`backend/data/reference/cepci_annual.csv`, series `cbf025bf616c…`, engine `pf_engine 1.0.0`).
 Every number below was computed by running the model, not recalled.
 
-> **This is the model in force.** §1–§7 describe the Gabillon two-factor model, which produced
-> every calibration on record and every forward row, approved or proposed. §8 describes JML's
-> three-parameter reduced model the same way: it lives in the engine, has no caller anywhere in
-> the platform, and cannot currently even be recorded. `CEPCI_model_and_forward_explained.md`
-> describes that reduced model and should not be read as describing the model in force. If the
-> documents disagree about "the model", the code is here.
+> **Status on 29 December 2026.**
+>
+> - **The model in force** is the Gabillon two-factor model (§1–§7). It produced every calibration
+>   on record and every forward row.
+> - **The forward in force** is the 63-point fit, approved on 7 December:
+>   `index_forward_CEPCI_2026` to `_2030`, 2030 central **964.7**.
+> - **Its band is the conditional one** (2030: 770.5 … 1187.1), not the wider envelope of §4.
+> - **The ten calibration bounds are approved** (7 December). The six calibrations on record were
+>   made before the bounds became reference rows and record no basis.
+> - **Since 9 December the platform applies this model to the CEPCI and to nothing else**, and it
+>   does not apply the reduced model of §8 to the CEPCI. §8 is kept as a comparison.
+> - **Still open:** four estimation windows stand approved for one index, so no new forward can be
+>   proposed until three are withdrawn.
+>
+> The figures below were measured on 6 December and have not been recomputed.
 >
 > **§4 was corrected on 6 December 2026** after an independent governance review. Its
 > single-parameter sensitivities are kept — they explain what each variable is for — but they
@@ -240,7 +249,8 @@ profile-likelihood region it computes that vector's own band, and reports the lo
 percentile and the highest 95th percentile found. Opt-in on `POST /pf/index/forward`
 (`parameter_envelope: true`, ~70 s), and the propose script now sends it, so a proposed
 `index_forward_CEPCI_<year>` row carries the widened band as its `value_low` / `value_high` while
-`value_base` stays the point estimate.
+`value_base` stays the point estimate. **The rows approved on 7 December were proposed before this
+and carry the conditional band.**
 
 The envelope is recorded beside the fit that produced it (migration 140:
 `index_calibration.band_basis` and `forward_envelope`), so "why is `value_high` 1317?" has an
@@ -320,8 +330,8 @@ Two deliberate differences from the window, which fails closed:
   engine defaults would price a run in a region nobody chose — and let it be recorded as
   `APPROVED`.
 
-The ten rows are `proposed` and awaiting a person on `/gex-console`. Until then every fit runs in
-the engine's own declared region and records that it did.
+The ten rows were approved on 7 December 2026. A calibration recorded from then on states that it
+used them (`bounds_basis: APPROVED`).
 
 ---
 
@@ -382,17 +392,12 @@ the future, not by measurement.
 | 2029 | 764.7 | 930.9 | 924.7 | 1118.1 |
 | 2030 | 770.5 | 964.7 | 956.4 | 1187.1 |
 
-Anchored on 813.1 for 2025. **These rows are `proposed`, not approved.** The forward in force is an
-earlier fit whose 2030 central value is **914.8**.
+Anchored on 813.1 for 2025. **These rows are approved and in force** (7 December 2026). They
+replaced an earlier fit whose 2030 central value was 914.8, an increase of 49.9, or **+5.45 %** on
+the figure then in force.
 
-**State the direction and the denominator.** 914.8 is 5.17 % *below* 964.7; but the quantity that
-matters for exposure is the **increase on the figure in force**, which is 49.9 / 914.8 = **+5.45 %**.
-That is the number to use when asking what adopting the proposed curve would add to a capital
-requirement — and it is the one `funding.index_exposure` would feel. Quoting 5.2 % there understates
-it. (Correction prompted by the governance review, 6 Dec 2026.)
-
-Approval is blocked while four estimation windows stand approved for one index, which the platform
-treats as a conflict and refuses to resolve on its own.
+No new forward can be proposed while four estimation windows stand approved for one index: the
+platform treats that as a conflict and refuses to resolve it on its own.
 
 ---
 
@@ -401,14 +406,13 @@ treats as a conflict and refuses to resolve on its own.
 - **The published band is conditional on the fit, and the widened one is now computed.**
   `parameter_envelope` gives **661 … 1317** for 2030 against the conditional **770 … 1187** —
   −16.5 % / +11.0 %. Since `funding.index_exposure` prices construction at the 95th percentile,
-  the conditional band understates capital exposure by 11 %. Proposed rows now carry the widened
-  band; the six `cepci_forward_*` rows **in force do not**, so anything priced from them today is
-  still on the conditional figure. Both edges sit on declared bounds (§4) — report that with the
-  number.
+  the conditional band understates capital exposure by 11 %. The rows **in force carry the
+  conditional band**, so anything priced from them today is on the narrower figure. Both edges of
+  the envelope sit on declared bounds (§4) — report that with the number.
 - **Say which admissible region the figure was produced in.** Every calibration now records it
-  (`bounds_basis`: `APPROVED` or `ENGINE_DEFAULT`). While the ten `index_bound_GABILLON2F_*` rows
-  are awaiting approval that reads `ENGINE_DEFAULT`, which means the band's width rests on five
-  intervals nobody has yet approved. Not a defect in the figure — a fact that belongs beside it.
+  (`bounds_basis`: `APPROVED` or `ENGINE_DEFAULT`). The ten `index_bound_GABILLON2F_*` rows are
+  approved, but the calibration behind the rows in force was recorded before that and states no
+  basis.
 - **Do not read the §4 table as a forecast error bound.** It freezes four parameters and moves one,
   which answers what a variable is *for*. The refit column in §4's correction is what answers how
   wrong the number could be, and the two disagree sharply for `kappa`.
@@ -540,10 +544,9 @@ You cannot argue about this one.
   flat, and `mu_L` running to its upper bound while the forward saturates. Parsimony is a
   governance property, not a forecasting one — but on an approval screen it is the one that lets a
   reader check the number.
-- **Nothing in the platform calls it.** `pf_engine.pricing.cost_index_lbw`, `POST
-  /pf/index/forward-lbw`. No caller in `backend/app` or `frontend/src`, and
-  `index_calibration.one_per_input` cannot hold two models on one series at one horizon, so it
-  cannot even be recorded. It prices nothing today.
+- **It prices nothing.** It is `pf_engine.pricing.cost_index_lbw`, `POST /pf/index/forward-lbw`.
+  Since 9 December 2026 the platform refuses to apply it to the CEPCI: it is the model named for
+  fuel price curves, for which there is no price history yet.
 
 ---
 

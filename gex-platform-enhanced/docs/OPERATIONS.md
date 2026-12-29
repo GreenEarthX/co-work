@@ -3,8 +3,8 @@
 How to run, check, back up, restore and migrate GEX. Its purpose is to remove the
 dependency on any one person: if a step is missing, fix this page.
 
-**Checked against the tree and the running development stack on 22 Nov 2026**
-(migration head 129, PostgreSQL 15). The traps behind each step, and their history,
+**Checked against the tree and the development database on 29 Dec 2026**
+(migration head 145, PostgreSQL 15). The traps behind each step, and their history,
 are in `.claude/CLAUDE.md` ("Database", "Backups"). Security settings are in
 `SECURITY.md`.
 
@@ -53,7 +53,7 @@ launchctl kickstart -k gui/$UID/com.gex.pf-engine
 ```
 
 Check the jobs with `launchctl list | grep gex`. The second column is the last exit
-status. All four jobs were installed and at 0 on 22 Nov.
+status. All four jobs were installed and at 0 on 29 Dec.
 
 **After a Docker Desktop restart PostgreSQL stays stopped** (restart policy `no`),
 while the forwarder still accepts connections. Run `files/start_stack.sh`, or
@@ -96,7 +96,7 @@ To check the database itself, use `pg_isready` or run a query; an open port does
 | `LEDGER_ANCHOR_BACKEND` | `none` | `hedera_testnet` only; mainnet is not a value. `LEDGER_ANCHOR_SALT` is never rotated. |
 | `REGISTRY_CONNECTOR_BACKEND` | `none` | Export only. |
 | `REQUIRE_PARTY_SIGNATURE` | `False` | |
-| `TEA_COST_BASE_YEAR` | 2026 | TEA runs are refused until `cepci_forward_2026` is approved on the GEX staff console. |
+| `TEA_COST_BASE_YEAR` | 2026 | A TEA run needs an approved forward for this year (`index_forward_CEPCI_2026`, approved). |
 | `MARKET_AUTO_MATCHING` | `False` | Off, pending counsel. |
 | `PGCONNECT_TIMEOUT` | 10 | Stops a paused Docker Desktop from hanging the backend. |
 
@@ -127,7 +127,7 @@ To check the database itself, use `pg_isready` or run a query; an open port does
   - Dumps `-Fc` as `gex_user`, so that every tenant's rows are included.
   - Verifies the dump by a full read (not only `pg_restore -l`) before installing it.
   - Keeps 7 daily dumps in `files/db_backups/daily/` and 4 weekly ones (hardlinks).
-- **Schedule:** launchd `com.gex.postgres-backup`, daily at 12:30. The last run, on 21 Nov 12:55, kept 7 daily and 4 weekly.
+- **Schedule:** launchd `com.gex.postgres-backup`, daily at 12:30. The run of 29 Dec 12:31 verified and kept 7 daily and 4 weekly.
 - **Exit codes:** 10–14 Docker/container, 20–24 dump/verify, 30 install, 40 lock. 13 (container stopped) is the usual one.
 - **Verify an existing dump:**
 
@@ -140,7 +140,7 @@ To check the database itself, use `pg_isready` or run a query; an open port does
 **Restore:** follow `.claude/CLAUDE.md`, "To restore" and "Done for real 2026-10-13". In short:
 
 1. Restore into a throwaway database (`gex_restore_test`) and compare:
-   - table count and FORCED RLS count (178 / 171 at head 129);
+   - table count and FORCED RLS count (190 / 183 at head 145);
    - `alembic_version` against `alembic heads`;
    - the append-only grants query.
 2. If the roles are missing, run `backend/scripts/setup_postgres_rls.sql` **once, before** the restore. Never run it after Alembic. Then set each role's password to match the environment.
@@ -221,9 +221,10 @@ Read the skip reasons (`-rs`): a skip is not a pass.
 - **Images:** `jmlamay/gex-backend`, `gex-frontend`, `gex-pf-engine` and `gex-tea-engine` on Docker Hub (public).
   - Built from `files/docker/` after `files/sync-to-docker.sh`.
   - Published by the procedure in `files/PUBLISH_PROMPT.md`.
-  - Current tag: **v1.13.0**, pinned in `files/gex-demo-compose.yml`.
+  - Pinned tag: **v1.15.0**, in `files/gex-demo-compose.yml`. It does not hold the work of December 2026.
+  - **v1.16.0 is only partly on Docker Hub** (29 Dec): the frontend and PF engine images are missing. Push all four before moving the pin.
 - **Before building, check the Docker VM disk** (7.8 GB, shared with PostgreSQL), then run `docker builder prune -a -f`.
-- **What goes in the images:** only `backend/`, `frontend/` (built), `tea_engine/` and the PF engine's `backend/`, never `docs/`.
+- **What goes in the images:** only `backend/`, `frontend/` (built), `tea_engine/` and the PF engine's `backend/`, never `docs/`. Markdown files are excluded by `.dockerignore`.
 - **`files/gex-demo-compose.yml`** is the pinned stack. It publishes only the frontend, on 8080; nginx proxies `/api/` to the backend. It is **not ready for a public server** as written:
   - `ENVIRONMENT: development`;
   - literal secrets in the file;

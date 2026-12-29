@@ -136,19 +136,20 @@ def admin():
 
 
 def test_loading_proposes_thirteen_rows_once_and_puts_none_in_force(admin):
+    """Loaded under a proposer no database holds, so the answer does not depend on what a person
+    has since approved (the 13 real rows were approved on 7 Dec 2026)."""
     from app.core import reference_registry as reg
 
     loader = _loader()
+    loader.PROPOSER = "TEST_CERT_PREMIUM_LOAD"
     data = json.loads(DATA.read_text())
-    already = admin.execute("SELECT count(*) AS n FROM reference_parameter WHERE proposed_by = ?",
-                            (loader.PROPOSER,)).fetchone()["n"]
-    first = loader.load(admin, data)
-    assert first == (13 - already, already)
+    keys = [(p["parameter_key"], p["pathway"], p["region"]) for p in loader.proposals(data)]
+    before = {k: reg.in_force(admin, *k) for k in keys}
+    assert loader.load(admin, data) == (13, 0)
     assert loader.load(admin, data) == (0, 13)        # idempotent
 
     rows = admin.execute("SELECT * FROM reference_parameter WHERE proposed_by = ?",
                          (loader.PROPOSER,)).fetchall()
     assert len(rows) == 13
     assert {r["state"] for r in rows} == {"proposed"}
-    for r in rows:
-        assert reg.in_force(admin, r["parameter_key"], r["pathway"], r["region"]) is None
+    assert {k: reg.in_force(admin, *k) for k in keys} == before      # loading changed nothing in force

@@ -246,6 +246,21 @@ async def model_lifetime(body: dict, project_id: Optional[str] = None):
     return _governed(await _call_model("/model/lifetime", method="POST", json_data=body), body, gate=gate)
 
 
+@router.post("/construction-finance")
+async def calculate_construction_finance(body: dict, project_id: Optional[str] = None):
+    """
+    Quarterly construction finance: uses by quarter, grants, equity-first funding, debt drawn pro rata
+    to commitments, interest during construction, upfront and commitment fees, reserve and working
+    capital at COD-1. Body: { quarters, fid_quarter, cod_quarter, uses[{name, amount, start_quarter,
+    duration_quarters}], tranches[{name, commitment, rate, upfront_fee?, commitment_fee?}],
+    equity_first_ratio, grant_total?, construction_inflation?, dsra?, working_capital?, start_year?,
+    currency? }. The answer's `check` is sources minus uses and must be zero.
+    Computed in gex_pf_engine core/construction_finance.py.
+    """
+    gate = await _require_release_ready(project_id)
+    return _governed(await _call_model("/construction/finance", method="POST", json_data=body), body, gate=gate)
+
+
 @router.post("/returns")
 async def calculate_returns(body: dict, project_id: Optional[str] = None):
     """

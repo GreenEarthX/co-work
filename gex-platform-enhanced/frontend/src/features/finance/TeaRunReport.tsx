@@ -28,11 +28,11 @@ import { defaultBasisFor, feedLine, formatTime, indexLabel, personLabel, version
 import { BasisOfPreparation, CostEscalation, ReturnsSection } from './TeaReportSections'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const TABS = ['Overview', 'Capital', 'Operating costs', 'Cost by year', 'Sensitivity', 'Gabillon', 'Returns'] as const
+const TABS = ['Overview', 'Capital', 'Operating costs', 'Cost by year', 'Sensitivity', 'Cost index and market reference', 'Returns'] as const
 // The committee print: every tab in this order, numbered, then the basis of preparation.
 const PRINT_TITLES: Record<Tab, string> = {
   'Overview': 'Summary', 'Capital': 'Capital cost and escalation', 'Operating costs': 'Operating cost',
-  'Cost by year': 'Cost by year', 'Sensitivity': 'Sensitivity', 'Gabillon': 'Gabillon market reference', 'Returns': 'Returns',
+  'Cost by year': 'Cost by year', 'Sensitivity': 'Sensitivity', 'Cost index and market reference': 'Cost index and market reference', 'Returns': 'Returns',
 }
 type Tab = typeof TABS[number]
 
@@ -174,7 +174,7 @@ export function defaultBasis(basis: string | undefined): string {
   return s.startsWith('for ') ? `Factor ${s}` : s.startsWith('(') ? s.slice(1, -1) : s
 }
 
-export const DEFAULT_NOTE = "DEFAULT = OpenPyTEA's value, applied because the cost basis states none. State it on the cost basis to replace it."
+export const DEFAULT_NOTE = "DEFAULT = the TEA engine's own value, applied because the cost basis states none. State it on the cost basis to replace it."
 
 function factorStanding(defaults: any[], name: string): string {
   return defaults.some((x: any) => x.name === name) ? 'DEFAULT' : 'STATED'
@@ -352,7 +352,7 @@ function Sensitivity({ s, base }: { s: any; base: number }) {
         <span className="inline-flex items-center gap-1"><span className="h-2 w-3 bg-[#b48750]" aria-hidden="true" />Higher LCOP</span>
       </div>
       <p className={foot}>Each lever moved alone; every point is a full run of the same plant. Ranges are screening conventions until a governed range exists.
-        The cost-index range is Gabillon's (Gabillon tab); electricity has no Gabillon range because power is not storable.</p>
+        The cost-index range is Gabillon's (Cost index and market reference tab); electricity has no Gabillon range because power is not storable.</p>
     </div>
   )
 }
@@ -459,7 +459,7 @@ function TeaRunReportBody({ b, cb }: { b: any; cb?: any }) {
       : t === 'Operating costs' ? <Operating a={a} req={ti.request} defaults={defaults} ccy={ccy} b={b} />
       : t === 'Cost by year' ? <CostByYear a={a} ccy={ccy} />
       : t === 'Sensitivity' ? <Sensitivity s={a.sensitivity} base={b.lcop} />
-      : t === 'Gabillon' ? <Gabillon a={a} ccy={ccy} defaults={defaults} />
+      : t === 'Cost index and market reference' ? <Gabillon a={a} ccy={ccy} defaults={defaults} />
       : <ReturnsSection projectId={b.project_id} claimId={b.claim_id} />)
   const statusLine = (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-b border-slate-400 pb-1 font-mono text-[11px] text-slate-700" data-testid="status-line">

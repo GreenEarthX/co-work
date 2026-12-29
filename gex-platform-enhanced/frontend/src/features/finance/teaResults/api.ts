@@ -31,7 +31,26 @@ export interface TeaResults {
   open_items: { kind: string; text: string }[]
   not_computed: Record<string, string>
   people: Record<string, { name?: string; organisation?: string }>
+  /** B5, present only while the server flag PEER_POSITION_ENABLED is on. Internal readers only (Q9). */
+  peer_position?: PeerPosition | null
+  /** B5, present only while the cohort is below five. May go outside GEX with its label and sources (Q10). */
+  open_market_yardstick?: OpenMarketYardstick
 }
+export interface PeerMetric {
+  key: string; label: string; status: 'SHOWN' | 'NO_COMPARISON' | 'NOT_COMPUTED'; message: string; unit?: string
+  n?: number; p25?: number; p50?: number; p75?: number; value?: number | null; position?: string | null
+}
+export interface PeerPosition {
+  status: 'SHOWN' | 'NO_COMPARISON'; message?: string; n?: number; internal_only: true; computed_at?: string; snapshot_hash?: string
+  cohort?: { matched_dimensions: string[]; production_pathway: string; scale_band: string; currency: string; min_cohort: number
+    size_after_each_dimension: Record<string, number> | any }
+  metrics?: PeerMetric[]; metrics_unavailable?: Record<string, string>
+}
+export interface YardstickFigure {
+  metric: string; recorded: boolean; reason?: string; value_base?: number; unit?: string; currency?: string
+  price_base_date?: string; source_name?: string; source_url?: string; approved_by?: string
+}
+export interface OpenMarketYardstick { label: string; marker: string; no_comparison: string; figures: Record<string, YardstickFigure> }
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(path, { headers: getAuthHeader() })
@@ -75,3 +94,10 @@ export const personOf = (r: TeaResults, id?: string | null) => {
   return p?.name ? `${p.name}${p.organisation ? `, ${p.organisation}` : ''}` : id ?? 'not recorded'
 }
 export const sum = (o: Record<string, number> | undefined) => Object.values(o ?? {}).reduce((a, b) => a + (Number(b) || 0), 0)
+
+/** The covenant minimum DSCR the project's record states, or null. No version or run in the payload carries one today, so no
+ *  band is drawn; when the record gains the field, this is the one place that reads it (brief B5: never a constant). */
+export const covenantOf = (r: TeaResults): number | null => {
+  const v = (r.version?.results as any)?.debt_metrics?.dscr_covenant_min
+  return typeof v === 'number' && Number.isFinite(v) ? v : null
+}

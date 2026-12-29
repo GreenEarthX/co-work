@@ -49,7 +49,7 @@ export function CostEscalation({ esc, ccy }: { esc: any; ccy: string }) {
             <td className={`${tdtt} text-right font-mono tabular-nums`}>{m(esc.lines.reduce((s: number, l: any) => s + l.amount, 0))}</td></tr>
         </tbody>
       </table>
-      <p className={foot}>Run = stated × factor{esc.lines.some((l: any) => l.fx) ? ' × FX' : ''}, as OpenPyTEA applied it. FX none: the line is quoted in the run currency. Index: {esc.source}; a FORWARD year is an approved
+      <p className={foot}>Run = stated × factor{esc.lines.some((l: any) => l.fx) ? ' × FX' : ''}, as the TEA engine applied it. FX none: the line is quoted in the run currency. Index: {esc.source}; a FORWARD year is an approved
         GEX index forward row, never a published value. A line with no stated price year is taken at the cost base, unescalated.</p>
       <IndexChart esc={esc} />
       <div className={label}>Escalation over construction · disclosure</div>
@@ -119,7 +119,7 @@ function IndexBandReturn({ ib, mU }: { ib: any; mU: string }) {
       {ib.moves_nothing && <p className={foot} data-testid="band-moves-nothing">{ib.reason}</p>}
       <p className={foot} data-testid="band-withheld"><span className="font-semibold">Not computed at this capital:</span>{' '}
         {(w.figures ?? []).join(', ')}. {w.reason} {ib.basis} {ib.schedule_basis} What the band itself does not cover
-        is stated on the Gabillon tab, with the approved index rows it rests on.</p>
+        is stated on the Cost index and market reference tab, with the approved index rows it rests on.</p>
     </section>
   )
 }

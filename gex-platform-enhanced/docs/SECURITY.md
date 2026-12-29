@@ -3,8 +3,8 @@
 What is enforced, what is not, and what must change before GEX runs on a public
 server. A buyer's security questionnaire should be answerable from this page.
 
-**Checked against the code and the development database on 22 Nov 2026** (migration
-head 129). If this page and the code disagree, the code wins: fix this page. The
+**Checked against the code and the development database on 29 Dec 2026** (migration
+head 145). If this page and the code disagree, the code wins: fix this page. The
 detail and the history behind each point are in `.claude/CLAUDE.md` and
 `docs/CLAUDE_HANDOFF.md`.
 
@@ -42,7 +42,7 @@ detail and the history behind each point are in `.claude/CLAUDE.md` and
 - **PostgreSQL row-level security** applies underneath, whatever the application does.
   - The runtime connects as **`gex_app`**: no SUPERUSER, no BYPASSRLS, no DDL.
   - Migrations use a separate role, `gex_user`.
-  - Measured 22 Nov: **171 of 178** tables carry FORCED RLS.
+  - Measured 29 Dec: **183 of 190** tables carry FORCED RLS.
   - A connection with no tenant bound sees nothing (deny sentinel).
 - **`PLATFORM_ADMIN` context** is used only at the bootstrap call sites listed in `.claude/CLAUDE.md`, and every use is logged.
 - **Single-purpose roles:**
@@ -57,7 +57,9 @@ detail and the history behind each point are in `.claude/CLAUDE.md` and
   - Never the submitter, its company or the project owner's company.
   - The actor is the token's user, never the request body.
   - VERIFIED must name the sha256 of a document on file.
-- **Reviewers are appointed by GEX staff** on the instruction of a named party (`core/reviewer_appointments.py`). Self-appointment and owner instruction are refused.
+- **Reviewers are appointed by GEX staff** on the instruction of a named party (`core/reviewer_appointments.py`).
+  - Refused: appointing yourself, the project owner's company, a company that designs the project, GEX itself, and a firm not registered as a reviewer firm.
+  - **The owner may instruct an appointment** (since 24 Nov 2026). It is recorded and shown as "instructed by the owner".
 - **Evidence documents** are stored by content hash. A document arriving never verifies anything on its own.
 - **Gate figures come from the PF engine only** (`app/core/engine_view.py`). Every snapshot carries `rules_version` (now 4.9.0).
 
@@ -108,7 +110,7 @@ These are real gaps, not accepted risks. Items 1–6 make a public deployment un
 9. **No single sign-on (OIDC/SAML) or SCIM.** The JWKS endpoint (`/api/v1/auth/jwks`) is the integration point for it.
 10. **Old exposures that are still live:**
     - The Supabase anon key has no recorded rotation; it is still in git history and in earlier public Docker images.
-    - Real client staff email addresses are in the public repository's history.
+    - Real client staff email addresses are still in the public repository.
 11. **Auth tables carry no RLS by design** (`auth_users`, `auth_user_project_roles`). Role rows are protected by the application alone.
 12. **No SOC 2 or ISO 27001.** These are organisational, and follow from the operations in `OPERATIONS.md`.
 

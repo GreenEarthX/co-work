@@ -482,7 +482,10 @@ async def _parse_upload_in(file: UploadFile, access, db) -> dict:
 
 
 def _plan_key(plan: Optional[dict]) -> dict:
-    return {"sources": list((plan or {}).get("sources") or []), "uses": list((plan or {}).get("uses") or [])}
+    # CALCULATED uses are the engine's, never in a workbook (finance_workbook drops them on read): they are left out
+    # of this comparison, so an UNMODIFIED download re-uploaded reads as "no change" and cannot delete them.
+    return {"sources": list((plan or {}).get("sources") or []),
+            "uses": [u for u in (plan or {}).get("uses") or [] if u.get("standing") != "CALCULATED"]}
 
 
 def _stack_key(stack: list) -> list:
@@ -843,6 +846,75 @@ def promote_financing(project_id: str, version_id: str, request: Request, respon
     return cc.with_currency("financing", stored)
 
 
+class ConstructionFinanceBody(BaseModel):
+    """The timeline and fees GEX will not assume. Everything else comes from the financing case."""
+    # Optional here on purpose: a missing figure must reach `construction_inputs.assemble`, which names it
+    # ("State fid_quarter: GEX does not assume a timeline"), not FastAPI's bare 422.
+    start_year: Optional[int] = None
+    quarters: Optional[int] = None
+    fid_quarter: Optional[int] = None
+    cod_quarter: Optional[int] = None
+    equity_first_ratio: Optional[float] = None
+    construction_inflation: Optional[float] = None
+    currency: Optional[str] = None
+    fees: dict[str, dict[str, float]] = Field(default_factory=dict, description="{debt source name: {upfront_fee, commitment_fee}}")
+    save: bool = Field(True, description="False runs the engine and returns what would be saved; nothing is written")
+
+
+@chain_router.post("/{project_id}/financing/{version_id}/construction-finance", status_code=201)
+async def financing_construction_finance(project_id: str, version_id: str, body: ConstructionFinanceBody,
+                                         request: Request, response: Response, db: Any = Depends(get_db)):
+    """Interest during construction, upfront and commitment fees for THIS case, calculated by the PF engine
+    by quarter and saved with the plan as CALCULATED uses (21 Dec 2026). A new DRAFT version of the same case:
+    a changed plan is promoted again, never silently still eligible. The owner's CEO or CFO only."""
+    from datetime import date
+    from app.api.v1.routes_finance_model import _call_model
+    from app.core import construction_inputs as ci
+    from app.core import funding
+    _no_store(response)
+    access, payload = _owner(request, project_id, fp.FINANCIAL_PLAN_FUNCTIONS)
+    versions = _read("financing_case_version", access.project_id, access.owner_tenant)
+    version = next((v for v in versions if v["version_id"] == version_id), None)
+    if version is None:
+        raise HTTPException(status_code=404, detail="No such financing case version on this project")
+    latest = [v for v in versions if v["case_id"] == version["case_id"]][-1]
+    if latest["version_id"] != version["version_id"]:
+        raise _refuse(cc.ChainError("NOT_THE_LATEST", f"v{latest['version_number']} supersedes this version."))
+    base = _base_case(db, version["tea_claim_id"], access.project_id) if version.get("tea_claim_id") else None
+    plan = version.get("funding_plan") or {}
+    try:
+        inputs = ci.assemble(plan=plan, base_case=base, currency=version.get("currency") or (cc.run_currency(base) if base else None),
+                             timeline=body.model_dump(exclude={"fees", "save"}), fees=body.fees)
+    except ci.InputsError as e:
+        raise _refuse(cc.ChainError(e.code, e.message), 422)
+    result = await _call_model("/construction/finance", method="POST", json_data=inputs, request=request)
+    digest = cc.sha256(inputs)[:16]
+    try:
+        calculated = funding.financing_uses_from_engine(result, as_of=date.today().isoformat(),
+                                                        source=f"PF engine construction finance, inputs {digest}", inputs=inputs)
+    except ValueError as e:
+        raise _refuse(cc.ChainError("ENGINE_RESULT_UNBALANCED", str(e)), 502)
+    new_plan = ci.merged_plan(plan, calculated)
+    summary = {"inputs_sha256": digest, "inputs": inputs, "currency": result.get("currency"), "totals": result["totals"],
+               "balances_at_cod": result["balances_at_cod"], "calculated_uses": calculated}
+    if not body.save:
+        return {"saved": False, **summary}
+    terms = {k: v for k, v in (version.get("terms") or {}).items()}
+    try:
+        record = cc.financing_draft_record(
+            project_id=access.project_id, owner_tenant=access.owner_tenant, case_id=version["case_id"], base_case=base,
+            terms=terms, previous=versions[-1], case_latest=latest, saved_by=access.user_id,
+            funding_plan=new_plan, gearing_policy=_gearing_policy(), test_world=_test_world(access.owner_tenant))
+    except cc.ChainError as e:
+        raise _refuse(e, 422)
+    stored = _insert("financing_case_version", access.owner_tenant, record)
+    _event("financing_case.construction_finance", access.project_id, access.user_id,
+           {"version_id": stored["version_id"], "case_id": stored["case_id"], "from_version": version["version_id"],
+            "inputs_sha256": digest, "financing_costs": result["totals"]["financing_costs"],
+            "content_sha256": stored["content_sha256"]})
+    return {"saved": True, "version": cc.with_currency("financing", stored), **summary}
+
+
 # ── 5. Returns from the chain ──────────────────────────────────────────────────
 
 class ChainReturnsRequest(BaseModel):
@@ -927,7 +999,7 @@ async def publish_from_chain(project_id: str, body: ChainReturnsRequest, request
                          inputs=built["inputs"], tea_case=tea_case, assumptions=built["remaining_assumptions"])
     return await publish_version(access, payload, request, pub,
                                  chain={k: built[k] for k in ("source_versions", "checks", "remaining_assumptions",
-                                                              "reconciliation_vs_previous", "currency") if k in built})
+                                                              "reconciliation_vs_previous", "currency", "idc_reference") if k in built})
 
 
 # ── The chain, as recorded ─────────────────────────────────────────────────────
@@ -1603,11 +1675,16 @@ def tea_results(project_id: str, request: Request, response: Response, claim_id:
                 transfer["direction"] = "OUT_TO_SUBPROJECT" if not link else "IN_FROM_PARENT"
     people = tea_display.read_people([run.get("run_by"), run.get("approved_by"),
                                       ((version or {}).get("identity") or {}).get("published_by")])
-    return tr.assemble(project={"project_id": access.project_id, "project_name": access.project_name},
+    out = tr.assemble(project={"project_id": access.project_id, "project_name": access.project_name},
                        access=("OWNER" if access.basis == "owner" else "DELEGATE" if delegate else
                                "APPOINTED_ENGINEER" if appointed else "RETURNS_SHARE"),
                        run=run, cost_basis=cb, version=version, version_note=note, basis=basis, segments=segments,
                        transfer=transfer, contracts=contracts, people=people)
+    from app.core import peer_position as pp   # B5, behind PEER_POSITION_ENABLED (off by default)
+    extra = pp.exposure(access.project_id, run, internal=chain_reader)
+    if extra is not None:
+        out.update(extra)
+    return out
 
 
 # ── The GreenMesh attribute chain, read-only (India demo v4 Phase 4, D4: JML 30 Nov 2026) ──────────────

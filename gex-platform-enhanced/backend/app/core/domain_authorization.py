@@ -98,6 +98,9 @@ DOMAIN_PREFIXES: dict[str, str] = {
     # TEA read model: cost basis for a project, same blast radius as finance-model
     "/api/v1/economics": "finance",
     "/api/v1/capital-bridge": "finance",
+    "/api/v1/capital-eligibility": "finance",
+    "/api/v1/capital-decisions": "finance",
+    "/api/v1/capital-policies": "finance",
     "/api/v1/drawdown-schedule": "finance",
     "/api/v1/spend-wave": "finance",
     "/api/v1/devex-brief": "finance",

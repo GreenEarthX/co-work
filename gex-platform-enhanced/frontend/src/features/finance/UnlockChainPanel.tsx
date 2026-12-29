@@ -4,10 +4,10 @@
  * by which bankability gate, and which of the project's packages feed that gate.
  *
  * It joins two systems the customer has already touched:
- *   • bankability gates + capital unlocks (GET /bankability/evaluate)
+ *   • bankability gates + capital eligibility (GET /bankability/evaluate)
  *   • development packages (passed in), matched to gates by gex_gate number
  *
- * No invented numbers — gate completion and unlock status come straight from
+ * No invented numbers — gate completion and eligibility come straight from
  * the engine; package→gate links are whatever the customer declared. A gate with
  * no feeding package is shown as a gap ("no package addresses this gate yet").
  */
@@ -135,7 +135,7 @@ export function UnlockChainPanel({ projectId, packages }: { projectId: string; p
           <div className="font-medium text-[var(--text-primary)]">Not yet linked to a gate</div>
           <p className="mt-0.5 text-[var(--text-muted)]">
             These packages don't declare which gate they feed — open a package and set "Feeds gate" so its
-            work counts toward unlocking capital.
+            work counts toward capital eligibility.
           </p>
           <div className="mt-1 flex flex-wrap gap-1">
             {unlinked.map((p) => (

@@ -260,9 +260,9 @@ def test_the_correlation_set_fingerprint_is_deterministic_and_describes_the_data
         "430 published correlations in 3.2.3 (417 in 3.1.0); a line count overstates it because the notes column "
         "contains embedded newlines")
     assert f["openpytea_version"] == "3.2.3"
-    # the EFFECTIVE series, not the shipped file: cepci_extension injects 1987
-    assert f["gex_supplied_cepci_years"] == [1987]
-    assert f["cepci_year_range"][0] == 1987, "the fingerprint must cover GEX's additions"
+    # the engine adds no year of its own: 1987 comes from the GEX record, per run
+    assert f["gex_supplied_cepci_years"] == []
+    assert f["cepci_year_range"][0] == 1990, "openpytea's own first year"
     assert set_hash() == f["hash"] == fingerprint()["hash"]
 
 
@@ -285,7 +285,7 @@ def test_the_artefact_names_the_data_that_priced_it():
     assert cs["hash"].startswith("sha256:")
     assert cs["correlations"] == 430
     assert cs["openpytea_version"] == "3.2.3"
-    assert cs["gex_supplied_cepci_years"] == [1987]
+    assert cs["gex_supplied_cepci_years"] == []
 
 
 def test_the_stub_pins_nothing_but_still_carries_the_key(monkeypatch):

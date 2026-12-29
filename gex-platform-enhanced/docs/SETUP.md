@@ -3,7 +3,7 @@
 A working development stack from a fresh checkout: PostgreSQL, the platform backend,
 the PF engine, the TEA engine and the frontend.
 
-**Checked against the tree on 22 Nov 2026** (migration head 129). Running it day to
+**Checked against the tree on 29 Dec 2026** (migration head 145). Running it day to
 day is covered in `OPERATIONS.md`, and security settings in `SECURITY.md`.
 **PostgreSQL is required:** the backend refuses to start on SQLite.
 

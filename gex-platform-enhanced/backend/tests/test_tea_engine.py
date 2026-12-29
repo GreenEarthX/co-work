@@ -36,7 +36,8 @@ openpytea = pytest.importorskip(
     "openpytea", reason="TEA guardrails exercise the real engine, not the stub"
 )
 
-from tea_engine import cepci_extension  # noqa: E402
+from app.core import cepci_history  # noqa: E402
+from tea_engine import cepci_extension, escalation  # noqa: E402
 from tea_engine.compute import openpytea_runner as runner  # noqa: E402
 from tea_engine.models import ProcessUnitSpec, TEAComputeRequest  # noqa: E402
 
@@ -56,17 +57,18 @@ def _req(**over) -> TEAComputeRequest:
 
 def test_no_cost_correlation_references_a_year_outside_the_cepci_series():
     """
-    openpytea 2.1.0 ships cost_correlations.csv referencing cost_year 1987 while
-    cepci_values.csv starts at 1990, making the H2 compressor — core equipment
-    for any RFNBO pathway — uncostable. cepci_extension supplies the published
-    value for the gap. This fails if a new gap appears upstream, or if the
-    extension stops being applied.
+    openpytea ships cost correlations in cost_year 1987 while its index starts at
+    1990. The engine supplies no value of its own (one CEPCI dataset: the GEX
+    record, sent with each run), so every year it cannot resolve alone must be a
+    PUBLISHED year of that record. This fails if upstream opens a gap the record
+    does not cover.
     """
-    unresolved = cepci_extension.unresolvable_cost_years()
-    assert not unresolved, (
-        f"cost correlations reference CEPCI years {unresolved} that the index "
-        "does not cover — that equipment cannot be costed. Add the published "
-        "value to cepci_extension.GEX_SUPPLIED_CEPCI."
+    published = {r["year"] for r in cepci_history.series(kinds=("PUBLISHED",))}
+    uncovered = sorted(set(cepci_extension.unresolvable_cost_years()) - published)
+    assert not uncovered, (
+        f"cost correlations reference CEPCI years {uncovered} that neither the engine's "
+        "series nor the GEX record covers — that equipment cannot be costed. Add the "
+        "published value to backend/data/reference/cepci_annual.csv."
     )
 
 
@@ -84,14 +86,20 @@ def test_cepci_extension_never_overrides_upstream_values():
 
 
 def test_the_h2_compressor_is_costable():
-    """The specific correlation the CEPCI gap blocked. RFNBO depends on it."""
-    capex, opex, lcop, currency = runner._real_numbers(
-        _req(),
-        [ProcessUnitSpec(id="h2comp", category="Compressors, fans, & blowers",
-                         equipment_type="H2 compressor",
-                         material="316 stainless steel", sizing=300)],
-        {"electricity": {"consumption": 1.0, "price": 45.0}},
-    )
+    """The correlation the 1987 gap blocks. RFNBO depends on it: it prices with the
+    record's 1987 level sent on the run, and refuses without it."""
+    units = [ProcessUnitSpec(id="h2comp", category="Compressors, fans, & blowers",
+                             equipment_type="H2 compressor",
+                             material="316 stainless steel", sizing=300)]
+    opex = {"electricity": {"consumption": 1.0, "price": 45.0}}
+    with pytest.raises(ValueError, match="1987"):
+        runner._real_numbers(_req(), units, opex)
+
+    level = next(r for r in cepci_history.series() if r["year"] == 1987)
+    req = _req(cost_index_history={1987: {"value": level["value"], "kind": "PUBLISHED",
+                                          "source": "GEX record"}})
+    with escalation.request_scope(req):
+        capex, _, lcop, currency = runner._real_numbers(req, units, opex)
     assert capex > 0 and lcop > 0 and currency
 
 

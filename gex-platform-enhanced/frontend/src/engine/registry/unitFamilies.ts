@@ -72,6 +72,7 @@ export const UNIT_FAMILIES: readonly UnitFamily[] = [
   { unitFamily: 'DIMENSIONLESS_INDEX', canonicalUnit: '(none)', allowedUnits: ['(none)'], requiresContext: [], notes: 'Dimensionless index' },
   { unitFamily: 'ACID_NUMBER', canonicalUnit: 'mg KOH/g', allowedUnits: ['mg KOH/g','mg KOH/kg'], requiresContext: [], notes: 'Acid number' },
   // Added 2026-10-19 for the reference data registry (backend/app/core/reference_catalog.py mirrors these).
+  { unitFamily: 'COST_PER_ANNUAL_MASS', canonicalUnit: 'EUR/(t/yr)', allowedUnits: ['EUR/(t/yr)','USD/(t/yr)'], requiresContext: ['fx_rate','price_year'], notes: 'Fixed capital per tonne of annual capacity (open-market yardstick)' },
   { unitFamily: 'COST_PER_POWER', canonicalUnit: 'EUR/kW', allowedUnits: ['EUR/kW','USD/kW'], requiresContext: ['fx_rate','price_year'], notes: 'Specific capex per unit of power (e.g. installed electrolyser)' },
   { unitFamily: 'FRACTION_OF_TOTAL', canonicalUnit: '1', allowedUnits: ['fraction','%'], requiresContext: [], notes: 'Share of a total (capex share, gearing, contingency)' },
   { unitFamily: 'RATE_PER_YEAR', canonicalUnit: '1/year', allowedUnits: ['fraction/yr','%/yr'], requiresContext: [], notes: 'Relative change per year (e.g. output degradation)' },

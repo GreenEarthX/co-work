@@ -264,7 +264,7 @@ export function PackageDetailDrawer({
             </h3>
             {evidence.length === 0 ? (
               <p className="text-[12px] text-[var(--text-secondary)]">
-                No documents yet. Evidence without a document is a claim — attach one to unlock the
+                No documents yet. Evidence without a document is a claim — attach one to open the
                 <span className="font-mono"> evidenced</span> step.
               </p>
             ) : (
@@ -297,7 +297,7 @@ export function PackageDetailDrawer({
           {/* ── Unlocks & dependencies ── */}
           <section>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[var(--text-primary)]">Unlocks & dependencies</h3>
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">Feeds & dependencies</h3>
               {canWrite && !editLinks && (
                 <button type="button" onClick={() => { setEditLinks(true); setLinksErr(null); }}
                   className="inline-flex items-center gap-1 text-xs text-[var(--brand)] hover:underline">
@@ -309,7 +309,7 @@ export function PackageDetailDrawer({
               <dl className="space-y-1 text-[12px]">
                 <div className="flex gap-2"><dt className="w-28 shrink-0 text-[var(--text-muted)]">Feeds gate</dt>
                   <dd className="font-mono text-[var(--text-primary)]">{pkg.gex_gate || <span className="text-[var(--text-muted)]">— none declared</span>}</dd></div>
-                <div className="flex gap-2"><dt className="w-28 shrink-0 text-[var(--text-muted)]">Unlocks</dt>
+                <div className="flex gap-2"><dt className="w-28 shrink-0 text-[var(--text-muted)]">Feeds</dt>
                   <dd className="text-[var(--text-secondary)]">{(pkg.downstream_effect ?? []).join(", ") || <span className="text-[var(--text-muted)]">—</span>}</dd></div>
                 <div className="flex gap-2"><dt className="w-28 shrink-0 text-[var(--text-muted)]">Drawdown waits on</dt>
                   <dd className="text-[var(--text-secondary)]">{(pkg.unlock_condition ?? []).join(", ") || <span className="text-[var(--text-muted)]">—</span>}</dd></div>
@@ -322,7 +322,7 @@ export function PackageDetailDrawer({
                     {GATES.map((g) => <option key={g} value={g}>{g}</option>)}
                   </select>
                 </Labeled>
-                <Labeled label="Unlocks (downstream gates/packages, comma-separated)">
+                <Labeled label="Feeds (downstream gates/packages, comma-separated)">
                   <input className={inputClass} value={downstream} onChange={(e) => setDownstream(e.target.value)} placeholder="e.g. G1_GRID_WATER" />
                 </Labeled>
                 <Labeled label="Drawdown waits on (evidence/gate IDs, comma-separated)">

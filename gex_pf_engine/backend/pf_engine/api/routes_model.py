@@ -13,6 +13,7 @@ from datetime import date
 from pf_engine.core.engine import ProjectFinanceEngine
 from pf_engine.core.cfads import CFADSCalculator
 from pf_engine.core.waterfall import CashFlowWaterfall
+from pf_engine.core.construction_finance import ConstructionFinanceError, construction_finance
 from pf_engine.core.returns import _sign_changes, compute_returns, irr, npv, payback_years
 
 router = APIRouter()
@@ -54,6 +55,38 @@ class MultiCurrencyCFADSRequest(FiniteModel):
     maintenance_capex: float = 0
     working_capital_change: float = 0
     tax_rate: float = 0.21
+
+
+class ConstructionUse(FiniteModel):
+    name: str
+    amount: float
+    start_quarter: int
+    duration_quarters: int
+
+
+class ConstructionTranche(FiniteModel):
+    name: str
+    commitment: float
+    rate: float
+    upfront_fee: float = 0.0
+    commitment_fee: float = 0.0
+
+
+class ConstructionFinanceRequest(FiniteModel):
+    """Quarterly construction finance. Amounts in ONE currency (echoed, never converted); rates are
+    fractions per year. dsra and working_capital are stated by the caller and funded by equity at COD-1."""
+    quarters: int
+    fid_quarter: int
+    cod_quarter: int
+    uses: List[ConstructionUse]
+    tranches: List[ConstructionTranche]
+    grant_total: float = 0.0
+    equity_first_ratio: float
+    construction_inflation: float = 0.0
+    dsra: float = 0.0
+    working_capital: float = 0.0
+    start_year: Optional[int] = None
+    currency: Optional[str] = None
 
 
 class DrawdownRequest(FiniteModel):
@@ -228,6 +261,16 @@ async def calculate_cfads_multi_currency(request: MultiCurrencyCFADSRequest):
         return {"success": True, "cfads": result}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/construction/finance")
+async def calculate_construction_finance(request: ConstructionFinanceRequest):
+    """Quarterly uses, funding, interest during construction, upfront and commitment fees, reserve.
+    Computed in gex_pf_engine core/construction_finance.py; `check` (sources - uses) must be zero."""
+    try:
+        return construction_finance(**request.model_dump())
+    except ConstructionFinanceError as e:
+        raise HTTPException(status_code=422, detail=str(e))
 
 
 @router.post("/drawdown/calculate")

@@ -93,7 +93,7 @@ export function ExecutiveBankabilityDashboard() {
             total_evidence: totalEvidence,
             total_verified: totalVerified,
             regression_detected: !!p.regression,
-            total_unlocked_capital: `${unlockedCount} type${unlockedCount !== 1 ? 's' : ''} unlocked`,
+            total_unlocked_capital: `${unlockedCount} type${unlockedCount !== 1 ? 's' : ''} eligible`,
             next_milestone: nextMilestone,
             persona_progress: personaProgress,
           };
@@ -155,7 +155,7 @@ export function ExecutiveBankabilityDashboard() {
             </div>
             <div className="text-center">
               <div className="text-3xl font-black text-emerald-600">{portfolioData.total_unlocked}</div>
-              <div className="text-sm text-gray-600">Capital Unlocked</div>
+              <div className="text-sm text-gray-600">Eligible for a decision</div>
             </div>
             <div className="text-center">
               <div className="text-3xl font-black text-purple-600">{portfolioData.average_completion}%</div>
@@ -253,7 +253,7 @@ export function ExecutiveBankabilityDashboard() {
             {/* Financial Summary */}
             <div className="border-t border-gray-200 pt-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-gray-600">Unlocked Capital</span>
+                <span className="text-sm text-gray-600">Capital eligibility</span>
                 <span className="font-bold text-green-600">{project.total_unlocked_capital}</span>
               </div>
               <div className="text-xs text-gray-500 mt-1 truncate">
@@ -308,7 +308,7 @@ export function ExecutiveBankabilityDashboard() {
                       <span className="font-bold">{selectedProject.total_verified}/{selectedProject.total_evidence}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Unlocked Capital:</span>
+                      <span className="text-gray-600">Capital eligibility:</span>
                       <span className="font-bold text-green-600">{selectedProject.total_unlocked_capital}</span>
                     </div>
                     <div className="text-sm text-gray-600 pt-2 border-t">

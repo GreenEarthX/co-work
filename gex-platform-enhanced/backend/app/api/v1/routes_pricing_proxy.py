@@ -130,6 +130,9 @@ async def _emit_calibration_event(request: Request, project_id: str, result: dic
 # down, a proxied refusal would arrive as 503 "engine unavailable", which reads as "come back
 # later" -- the opposite of what is true.
 #
+# On the two /decomposition routes the permission check runs FIRST: a caller with no right to
+# the project is told 403, and only a permitted one is told the model does not apply.
+#
 # NOT refused here, and the distinction matters:
 #   . /curve/calibrate, /curve/pricing, /curve/forecast, /curve/{id}/memory and /offtake/* are
 #     a PROJECT-scoped curve, fitted to that project's own LCOF from its financial model and
@@ -196,8 +199,8 @@ async def term_curve(molecule: str):
 
 @router.post(
     "/decomposition",
-    dependencies=[REFUSED_BY_RULE_1,   # rule 1: not Gabillon's subject
-                  Depends(require_finance_entitlement("price_decomposition"))],
+    dependencies=[Depends(require_finance_entitlement("price_decomposition")),
+                  REFUSED_BY_RULE_1],  # rule 1, after the permission check
 )
 async def price_decomposition(body: dict, project_id: str | None = Query(default=None)):
     """
@@ -214,8 +217,8 @@ async def price_decomposition(body: dict, project_id: str | None = Query(default
 
 @router.post(
     "/decomposition/multi-tenor",
-    dependencies=[REFUSED_BY_RULE_1,   # rule 1: not Gabillon's subject
-                  Depends(require_finance_entitlement("price_decomposition_multi_tenor"))],
+    dependencies=[Depends(require_finance_entitlement("price_decomposition_multi_tenor")),
+                  REFUSED_BY_RULE_1],  # rule 1, after the permission check
 )
 async def price_decomposition_multi_tenor(body: dict, project_id: str | None = Query(default=None)):
     """

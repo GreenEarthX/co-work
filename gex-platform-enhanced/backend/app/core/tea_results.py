@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from app.core import tea_metric_set as metric_set
+
 NOT_COMPUTED = {
     "shared_infrastructure_allocation": "Shared infrastructure between parent and subproject is not allocated by any "
                                         "engine: each segment's cost basis prices its own lines.",
@@ -187,4 +189,5 @@ def assemble(*, project: dict, access: str, run: dict, cost_basis: Optional[dict
         "segments": segments, "transfer": transfer,
         "open_items": open_items(run, cost_basis),
         "not_computed": NOT_COMPUTED, "people": people,
+        "metric_set": metric_set.build(run, version, version_note, currency),
     }

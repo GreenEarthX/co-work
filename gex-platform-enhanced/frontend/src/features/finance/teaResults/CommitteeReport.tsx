@@ -1,10 +1,10 @@
 // The committee report: the same results object as an A4 document (Phase 2 brief §2.2). Draft, never approved by
 // GEX; the review and approval table is for the readers to sign. Scenario and uncertainty views are not part of it.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { formatTime } from '../teaDisplay'
+import { formatTime, versionLabel } from '../teaDisplay'
 import { analysis, breakdown, personOf, results, type TeaResults } from './api'
 import { BoundaryDiagram, CashFlowChart, Tornado, Waterfall } from './charts'
-import { M, boundaryFlows, costParts, fullYear, phases, tornadoRows } from './sections'
+import { M, OpenMarketYardstick, boundaryFlows, costParts, fullYear, phases, tornadoRows } from './sections'
 
 const n = (v: number | null | undefined, d = 2) =>
   v == null || !Number.isFinite(Number(v)) ? '—' : Number(v).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -26,7 +26,7 @@ function H({ k, children }: { k: number; children: React.ReactNode }) {
   return <h2 className="mt-7 border-b border-slate-900 pb-1 font-serif text-[17px] font-semibold text-slate-900">{k}. {children}</h2>
 }
 /** A cell holding a figure (right-aligned, tabular); text stays left in the body face. */
-const isFigure = (c: React.ReactNode) => typeof c === 'number' || (typeof c === 'string' && /^[−\-+]?[\d.,]+( ?(%|M|yr|years))?$/.test(c.trim()))
+const isFigure = (c: React.ReactNode) => typeof c === 'number' || (typeof c === 'string' && /^[−\-+(]?[\d.,]+\)?( ?(%|M|yr|years))?$/.test(c.trim()))
 
 function T({ head, rows, testId }: { head: string[]; rows: React.ReactNode[][]; testId?: string }) {
   // A column holding any figure is right-aligned throughout, so its words ("Not defined") line up with its numbers.
@@ -43,6 +43,20 @@ function T({ head, rows, testId }: { head: string[]; rows: React.ReactNode[][]; 
 
 export function CommitteeReport({ r }: { r: TeaResults }) {
   const ccy = r.currency, run = r.run, res = results(r), bd = breakdown(r), cp = res.cash_profile, cap = bd.capital_costs ?? {}
+  // The sign-off block reads the run's review state (brief B4): who reviewed, for which company, on what basis. A raw enum
+  // is never printed; a superseded run says so; no review is "not reviewed". GEX approves nothing: that row stays unsigned.
+  const REVIEW_BASIS: Record<string, string> = { INDEPENDENT: 'independent review', OWNER_INTERNAL: "the owner's internal review, not independent" }
+  const reviewLine = run?.approved_by
+    ? `${personOf(r, run.approved_by)}${run.reviewed_by_company ? `, ${run.reviewed_by_company}` : ''} (${REVIEW_BASIS[String(run.review_basis ?? '')] ?? 'basis not recorded'})${run.state === 'superseded' ? '; this run is superseded by a later run' : ''}`
+    : run?.state === 'superseded' ? 'not reviewed; this run is superseded by a later run' : 'not reviewed'
+  const vid = r.version?.identity, vTitle = vid ? `${vid.case_name} (v${vid.version_number})` : ''
+  const esc = analysis(r).escalation, mr = analysis(r).market_reference
+  // forward index years the run relied on: the series and the construction years, deduplicated (each is an approved row, never published)
+  const fwd: { year: number; ref_id?: string; low: number; high: number }[] = [
+    ...((esc?.series ?? []) as any[]).map(p => ({ year: p.year, ...p })),
+    ...((esc?.construction?.years ?? []) as any[]).map(y => ({ year: y.calendar_year, ...y.index }))]
+    .filter(p => p.kind === 'FORWARD' && p.low != null && p.high != null)
+    .filter((p, i, all) => all.findIndex(q => q.year === p.year) === i).sort((a, b) => a.year - b.year)
   const ref = run?.report?.ref ?? run?.claim_id
   const id = r.version?.identity
   const title = id ? `${id.case_name} (v${id.version_number})` : `TEA run ${run?.claim_id}`
@@ -122,7 +136,17 @@ export function CommitteeReport({ r }: { r: TeaResults }) {
 
       <div className="cr-section"><H k={9}>Basis of preparation, assumptions and limitations</H>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-[11px]">
-          <li>{bd.note ?? 'Pre-tax, unfinanced levelised cost.'} Engine {run?.engine} {run?.engine_version}; cost base {analysis(r).cost_basis?.cost_year} ({analysis(r).cost_basis?.cepci_basis ?? 'CEPCI'}).</li>
+          <li data-testid="basis-engine">Calculation engine: {versionLabel(run?.engine_version)}, run {formatTime(run?.created_at)} by {personOf(r, run?.run_by)}; report reference {run?.report?.ref ?? run?.claim_id}.
+            Cost base {analysis(r).cost_basis?.cost_year}, {ccy}.</li>
+          <li data-testid="basis-scope">{bd.note ?? 'Pre-tax, unfinanced levelised cost.'} The TEA is pre-tax and unfinanced. Tax, NPV, IRR, payback and every financing ratio are the PF engine's
+            {r.version ? `, from ${vTitle} (published ${formatTime(r.version.identity?.published_at)}), which cites this run` : ' returns version, and none cites this run: they are not computed here'}.</li>
+          <li data-testid="basis-cepci">Cost index: {analysis(r).cost_basis?.cepci_basis ?? 'GEX CEPCI record'}. {!esc?.lines
+            ? 'The forward years the run relied on are not recorded for it (the escalation record starts with runs of 26 Nov 2026).'
+            : fwd.length === 0
+            ? 'No forward year is used.'
+            : `Forward years (approved GEX index forward rows, each a forecast with its 90 % band, never a published value): ${fwd.map(f => `${f.year}${f.ref_id ? ` (row ${String(f.ref_id).slice(0, 8)})` : ''} ${n(f.low, 1)}–${n(f.high, 1)}`).join('; ')}.`}
+            {` FX: ${analysis(r).cost_basis?.fx ? `${analysis(r).cost_basis.fx.pair} ${analysis(r).cost_basis.fx.rate}, ${analysis(r).cost_basis.fx.source}` : 'none applied'}.`} Escalation over construction is a disclosure and changes no figure of the run.</li>
+          <li data-testid="basis-market">Market reference: {(mr?.reason ?? 'not recorded for this run').replace(/\.?$/, '.')} No fuel price curve is drawn.</li>
           <li>Rate: {pct(r.rate.value)}, {r.rate.basis === 'STATED' ? `the owner's stated evaluation rate${r.basis?.source ? ` (${r.basis.source})` : ''}` : 'the project hurdle derived from the capital stack'}.</li>
           {(run?.tea_inputs?.defaults_used ?? []).filter((d: any) => String(d.name).startsWith('openpytea.')).map((d: any) =>
             <li key={d.name}>OpenPyTEA default still applied: {d.name.split('.')[1]} = {JSON.stringify(d.value)} ({d.basis ?? 'default'}).</li>)}
@@ -133,7 +157,7 @@ export function CommitteeReport({ r }: { r: TeaResults }) {
       <div className="cr-section cr-keep"><H k={10}>Review and approval</H>
         <T testId="sign-off" head={['Role', 'Name and function', 'Signature', 'Date']} rows={[
           ['Prepared by', personOf(r, run?.run_by), '', formatTime(run?.created_at)],
-          ['Reviewed by', run?.approved_by ? `${personOf(r, run.approved_by)} (${String(run.review_basis ?? '').toLowerCase() || 'basis not recorded'})` : 'not reviewed', '', run?.reviewed_at ? formatTime(run.reviewed_at) : ''],
+          ['Reviewed by', reviewLine, '', run?.reviewed_at ? formatTime(run.reviewed_at) : ''],
           ['Approved by', 'not approved', '', ''],
         ]} /></div>
 
@@ -141,6 +165,12 @@ export function CommitteeReport({ r }: { r: TeaResults }) {
         <T testId="appendix-cash-flow" head={['Year', 'Revenue', 'Operating cost', 'EBITDA', 'Tax', 'Free cash flow']}
           rows={(res.schedule as any[]).map(s => [s.year, M(s.revenue), M(s.opex), M(s.ebitda), M(s.tax_unlevered), M(s.fcf_unlevered)])} />
         <p className="mt-1 text-[10px] text-slate-500">M {ccy}; project level, before financing; as stored with {title}.</p></div>}
+
+      {/* B5 / Q10: the open-market yardstick may leave GEX, with its label, its sources and the "No available comparison"
+          line above it. The peer cohort never does: nothing from r.peer_position is read in this file. */}
+      {r.open_market_yardstick && <div className="cr-section" data-testid="committee-yardstick"><H k={12}>Appendix B. Comparison</H>
+        <p className="mt-2 text-[12px] font-semibold">{r.open_market_yardstick.no_comparison}</p>
+        <OpenMarketYardstick r={r} /></div>}
     </div>
   )
 }

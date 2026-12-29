@@ -22,6 +22,7 @@ import { InputsChip, TeaRunReport } from './TeaRunReport'
 import { STANDING_LABEL } from './financingView'
 import { TechnicalDelegatesPanel } from './TechnicalDelegatesPanel'
 import { SubprojectsPanel } from './SubprojectsPanel'
+import { ConstructionFinancePanel } from './ConstructionFinancePanel'
 import { defaultBasisFor, formatTime, forwardBasisText, forwardDefaultName, personLabel } from './teaDisplay'
 import { ccyOf, millions, perKg } from '@/lib/money'
 
@@ -282,6 +283,8 @@ export function CalculationChain() {
             {f.status === 'DRAFT' && latestOfCase(f) && !isReviewer && <button type="button" className={button} disabled={busy}
               onClick={() => act(() => api(`/api/v1/calculation-chain/${P}/financing/${f.version_id}/promote`, { method: 'POST' }),
                 'Promoted: a new eligible version of the same case.')}>Promote to eligible</button>}
+            {latestOfCase(f) && !isReviewer && f.tea_claim_id && <ConstructionFinancePanel projectId={pid} version={f} busy={busy} call={api}
+              onSaved={m => { setMsg(m); refresh() }} />}
           </div>
         ))}
         {reviewed.length === 0 ? <div className="text-xs text-[var(--text-muted)]">Needs a TEA base case reviewed by an appointed independent engineer first.</div> : (

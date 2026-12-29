@@ -6,9 +6,12 @@ Uses (total project cost), each from exactly one place:
   CONSTRUCTION      the named TEA run's fixed capital (calculated by the TEA engine). Stated only
                     when no TEA run is named, and then labelled an estimate.
   DEVELOPMENT, OWNERS_COSTS, RESERVES, OTHER   stated, each with its source.
-  FINANCING_COSTS   D3: the engine calculation is the target, not built yet for a drawdown
-                    schedule; until then each component (IDC, fees, hedging) is stated, with
-                    its source AND the reason it is stated.
+  FINANCING_COSTS   IDC, upfront fees and commitment fees are CALCULATED by the PF engine
+                    (core/construction_finance.py, 21 Dec 2026) and enter the plan as uses with
+                    standing CALCULATED (`financing_uses_from_engine`). A component stated by a
+                    person instead is still accepted with its source AND the reason it replaces
+                    the calculation; stating AND calculating one component counts it twice, and
+                    that is refused as a limitation. Hedging and other components stay stated.
   WORKING_CAPITAL   D4: an explicit amount or a documented calculation, a zero only with its
                     reason. OpenPyTEA's own figure (0.15 x fixed capital in 3.0.0, kept in its
                     OPEX as interest and in its cash flow) is shown beside it, never added.
@@ -43,6 +46,27 @@ STICKY = ("STACK_DEBT_UNRECONCILED", "GRANTS_UNRECONCILED")
 
 def _num(v) -> float:
     return float(v or 0.0)
+
+
+CALCULATED = "CALCULATED"
+_ENGINE_COMPONENTS = (("IDC", "idc"), ("UPFRONT_FEES", "upfront_fees"), ("COMMITMENT_FEES", "commitment_fees"))
+
+
+def financing_uses_from_engine(result: dict, *, as_of: str, source: str, inputs: Optional[dict] = None) -> list[dict]:
+    """The three financing-cost uses an engine `construction_finance` result calculates, ready to sit in
+    a plan beside the stated ones. They carry the result's currency so `reconcile` can refuse a mismatch.
+    `source` names the run. `inputs` is the request the engine was given (timeline, tranches with rates and fees,
+    equity-first ratio, reserves): it is STORED on each use, so the figure can be reproduced and audited from the
+    saved version alone, not only recognised by a hash. Nothing is rounded here."""
+    if abs(float(result.get("check", 1.0))) > 1e-6:
+        raise ValueError("the engine result does not balance (sources != uses); it is not a plan input")
+    t = result["totals"]
+    return [{"use_id": f"CALC-{comp}", "kind": "FINANCING_COSTS", "component": comp, "amount_eur": round(float(t[key]), 2),
+             "standing": CALCULATED, "reason": None, "source": source, "as_of": as_of,
+             "currency": result.get("currency"),
+             **({"calculation": {"engine": "pf_engine construction_finance", "inputs": inputs,
+                                 "balances_at_cod": result.get("balances_at_cod")}} if inputs else {})}
+            for comp, key in _ENGINE_COMPONENTS]
 
 
 INDEX_EXPOSURE_BASIS = ("The cost index only: the TEA run priced again with every forward index year at "
@@ -149,6 +173,12 @@ def reconcile(plan: dict, *, base_case: Optional[dict], terms: dict,
         limitations.append({"code": "USES_INCOMPLETE", "detail": f"Not stated: {', '.join(unknown)}. The total "
                             "is a floor; a zero is stated with its reason."})
     for u in uses:
+        if u["kind"] == "FINANCING_COSTS" and u.get("standing") == CALCULATED:
+            if u.get("currency") and ccy and u["currency"] != ccy:
+                limitations.append({"code": "FINANCING_CURRENCY_MISMATCH",
+                                    "detail": f"Calculated {u.get('component')} is in {u['currency']}; the case is in {ccy}. "
+                                              "GEX converts nothing."})
+            continue
         if u["kind"] == "FINANCING_COSTS" and not (u.get("reason") or "").strip():
             limitations.append({"code": "FINANCING_COSTS_UNEXPLAINED",
                                 "detail": f"Financing cost {u.get('component') or ''} is stated without the reason "
@@ -156,6 +186,12 @@ def reconcile(plan: dict, *, base_case: Optional[dict], terms: dict,
         if u["kind"] == "WORKING_CAPITAL" and _num(u["amount_eur"]) == 0 and not (u.get("reason") or "").strip():
             limitations.append({"code": "WORKING_CAPITAL_ZERO_UNEXPLAINED",
                                 "detail": "Working capital is zero without the reason."})
+    calc_components = {u.get("component") for u in uses if u["kind"] == "FINANCING_COSTS" and u.get("standing") == CALCULATED}
+    for u in uses:
+        if u["kind"] == "FINANCING_COSTS" and u.get("standing") != CALCULATED and u.get("component") in calc_components:
+            limitations.append({"code": "FINANCING_COSTS_TWICE",
+                                "detail": f"{u['component']} is both calculated by the engine and stated; it would count twice. "
+                                          "Remove the stated one."})
     total_uses = sum(_num(u["amount_eur"]) for u in uses)
     tea_wc = round(OPENPYTEA_WC_FACTOR * fci, 2) if fci is not None else None
 

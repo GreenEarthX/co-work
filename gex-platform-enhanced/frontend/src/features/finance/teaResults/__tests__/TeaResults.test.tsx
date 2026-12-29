@@ -70,7 +70,7 @@ describe('the decision strip shows the object, and nothing else', () => {
     expect(screen.getByTestId('statement').textContent).toBe(results().statement)
     expect(within(screen.getByTestId('metric-lcop')).getByText('15.12')).toBeTruthy()
     expect(within(screen.getByTestId('metric-npv')).getByText('Net present value at 10.0 %')).toBeTruthy()
-    expect(within(screen.getByTestId('metric-npv')).getByText('−27.09')).toBeTruthy()
+    expect(within(screen.getByTestId('metric-npv')).getByText('(27.09)')).toBeTruthy()
     expect(within(screen.getByTestId('metric-npv')).getByText(/owner's stated rate/)).toBeTruthy()
     expect(within(screen.getByTestId('metric-recovery')).getByText('Not reached')).toBeTruthy()
   })

@@ -162,7 +162,7 @@ export function PackageRegister() {
             onClick={() => setChainOpen((v) => !v)}
             className="inline-flex items-center gap-1.5 border border-[var(--border)] px-3 py-[7px] text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
           >
-            <Link2 className="h-4 w-4" /> {chainOpen ? "Hide" : "Show"} unlock chain
+            <Link2 className="h-4 w-4" /> {chainOpen ? "Hide" : "Show"} capital chain
           </button>
           {isOwner && (
             <button
@@ -179,7 +179,7 @@ export function PackageRegister() {
       {chainOpen && (
         <div className="gex-card px-3 py-2">
           <h2 className="mb-2 text-sm font-semibold text-[var(--text-primary)]">
-            Unlock chain — what your packages unlock
+            Capital chain — which decisions your packages feed
           </h2>
           <UnlockChainPanel projectId={projectId} packages={packages} />
         </div>

@@ -10,6 +10,7 @@
 import { ccyOf, millionsLabel } from '@/lib/money'
 import { Link } from 'react-router-dom'
 import { Layers } from 'lucide-react'
+import { CapitalLadder } from '@/features/capital/CapitalLadder'
 import { useSelectedProject } from '@/contexts/ProjectContext'
 import { useVisibleProjects } from '@/hooks/useVisibleProjects'
 import { th, thr, td, tdr, tdt, foot, label } from '@/lib/houseStyle'
@@ -62,6 +63,7 @@ export function CapitalStack() {
         : q.isLoading ? <p className={foot}>Reading the financing view…</p>
         : q.error ? <p className="text-sm text-red-700">{(q.error as Error).message}</p>
         : v && <>
+          <CapitalLadder projectId={selectedProjectId} />
           {v.published ? <>
             <PublishedStatus p={v.published} people={v.people} />
             <SourcesAndUses p={v.published} />

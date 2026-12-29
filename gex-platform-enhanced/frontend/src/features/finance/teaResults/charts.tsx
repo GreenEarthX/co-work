@@ -13,6 +13,8 @@ const MUTED = '#64748b'
 const FONT = { fontFamily: '"Inria Sans", system-ui, sans-serif', fontSize: 12 } as const
 const sign = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '')
 
+/** Axis ticks follow the accounting convention: negatives in brackets. */
+const acctTick = (t: number, d: number) => (t < 0 ? `(${fmt(-t, d)})` : fmt(t, d))
 const fmt = (v: number, d = 2) => v.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d })
 
 /** Decimals a tick needs so that neighbouring ticks never print the same. */
@@ -140,7 +142,7 @@ export function CashFlowChart({ periods, flows, cumulative, phases, unit, testId
         return <g key={ph.label + k}><path d={`M${x1},${yy + 6} V${yy} H${x2} V${yy + 6}`} fill="none" stroke={AXIS} />
           <text x={(x1 + x2) / 2} y={yy - 2} textAnchor="middle" fill={MUTED}>{ph.label}</text></g> })}
       {(() => { const tk = ticks(lo, hi); const d = tickDigits(tk); return tk.map(t => <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke={GRID} />
-        <text x={L - 6} y={y(t) + 4} textAnchor="end" fill={MUTED}>{fmt(t, d).replace(/^-/, '−')}</text></g>) })()}
+        <text x={L - 6} y={y(t) + 4} textAnchor="end" fill={MUTED}>{acctTick(t, d)}</text></g>) })()}
       <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} stroke={AXIS} />
       {flows.map((f, i) => { const v = f / 1e6; const top = y(Math.max(0, v)); const h = Math.max(1, Math.abs(y(0) - y(v)))
         return <rect key={i} x={xi(i) - bw / 2} y={top} width={bw} height={h} fill={v < 0 ? OUT : IN} /> })}
@@ -151,6 +153,66 @@ export function CashFlowChart({ periods, flows, cumulative, phases, unit, testId
       {positiveAt != null && <text x={W - R} y={T + 4} textAnchor="end" fill={TXT} fontWeight={600}>Cumulative turns positive at {fmt(positiveAt, 1)} years</text>}
       {periods.map((p, i) => (n <= 30 || i % 2 === 0) && <text key={p} x={xi(i)} y={H - B + 16} textAnchor="middle" fill={MUTED}>{p}</text>)}
       <text x={W - R} y={H - 2} textAnchor="end" fill={TXT}>Project year (0 = FID)</text>
+    </svg>
+  )
+}
+
+/** Month or week view of the annual figures (brief B3): two aligned panels, flows above and cumulative cash below, never a
+ *  dual axis. Each annual figure is spread evenly over `per` intervals; this draws that spread and computes no other figure. */
+export function SubAnnualChart({ periods, flows, cumulative, per, unit, testId, w = 1240 }: {
+  periods: number[]; flows: number[]; cumulative: number[]; per: number; unit: string; testId?: string; w?: number
+}) {
+  const W = w, L = 56, R = 16, PH = 150, GAP = 34, T = 8, B = 30, H = T + PH + GAP + PH + B
+  const N = periods.length * per, cw = (W - L - R) / Math.max(1, N), bw = Math.max(1, cw * 0.7)
+  const step = flows.map(f => f / per / 1e6)
+  const cum = periods.flatMap((_, i) => Array.from({ length: per }, (_, k) => {
+    const before = (cumulative[i] - flows[i]) / 1e6      // the stored cumulative before this year, whatever range starts the view
+    return before + step[i] * (k + 1)
+  }))
+  const panel = (vals: number[], top: number) => { const lo = Math.min(0, ...vals) * 1.1, hi = (Math.max(0, ...vals) * 1.1) || 1
+    return { lo, hi, y: (v: number) => top + PH * (1 - (v - lo) / (hi - lo)), top } }
+  const a = panel(step, T), b = panel(cum, T + PH + GAP)
+  const x = (j: number) => L + cw * j + cw / 2
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ ...FONT, maxWidth: W }} role="img" aria-label={`Cash flow by ${per === 12 ? 'month' : 'week'}, ${unit}`} data-testid={testId}>
+      <text x={4} y={T + 10} fill={TXT} fontWeight={600}>{per === 12 ? 'Per month' : 'Per week'}, {unit}</text>
+      <text x={4} y={b.top + 10} fill={TXT} fontWeight={600}>Cumulative cash, {unit}</text>
+      {[a, b].map((p, pi) => { const tk = ticks(p.lo, p.hi); const d = tickDigits(tk)
+        return <g key={pi}>{tk.map(t => <g key={t}><line x1={L} x2={W - R} y1={p.y(t)} y2={p.y(t)} stroke={GRID} />
+          <text x={L - 6} y={p.y(t) + 4} textAnchor="end" fill={MUTED}>{acctTick(t, d)}</text></g>)}
+          <line x1={L} x2={W - R} y1={p.y(0)} y2={p.y(0)} stroke={AXIS} /></g> })}
+      {step.flatMap((v, i) => Array.from({ length: per }, (_, k) => { const j = i * per + k
+        return <rect key={j} data-testid="sub-bar" x={x(j) - bw / 2} y={a.y(Math.max(0, v))} width={bw} height={Math.max(0.5, Math.abs(a.y(0) - a.y(v)))} fill={v < 0 ? OUT : IN} /> }))}
+      <polyline fill="none" stroke={RES} strokeWidth={1.6} points={cum.map((v, j) => `${x(j)},${b.y(v)}`).join(' ')} />
+      {periods.map((p, i) => <g key={p}><line x1={L + cw * i * per} x2={L + cw * i * per} y1={T} y2={H - B} stroke={GRID} strokeDasharray="2 3" />
+        <text x={L + cw * (i * per + per / 2)} y={H - B + 16} textAnchor="middle" fill={MUTED}>{p}</text></g>)}
+      <text x={W - R} y={H - 2} textAnchor="end" fill={TXT}>Project year (0 = FID)</text>
+    </svg>
+  )
+}
+
+/** One metric on one axis: the project's marker and the open-market marker, each with its value (brief B5.2). Bands are drawn
+ *  ONLY from a covenant the record states, in neutral greys with factual labels; with none, no band is drawn. */
+export function ScaleChart({ label, project, market, marker, covenant, unit = 'x', testId, w = 640 }: {
+  label: string; project: number; market: number; marker: string; covenant?: number | null; unit?: string; testId?: string; w?: number
+}) {
+  const W = w, L = 20, R = 20, T = 34, H = 120, AX = 78
+  const top = Math.max(project, market, covenant ?? 0, 1) * 1.25, x = (v: number) => L + (W - L - R) * (Math.max(0, v) / top)
+  const bands = covenant == null ? [] : [
+    { a: 0, b: Math.min(1, covenant), fill: '#cbd5e1', text: `Cash flow below debt service (< ${fmt(1)})` },
+    { a: Math.min(1, covenant), b: covenant, fill: '#e2e8f0', text: `Below the covenant minimum (${fmt(1)}–${fmt(covenant)})` },
+    { a: covenant, b: top, fill: '#f1f5f9', text: `At or above the covenant minimum (≥ ${fmt(covenant)})` }]
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ ...FONT, maxWidth: W }} role="img" aria-label={`${label}: project and ${marker}`} data-testid={testId}>
+      <text x={L} y={14} fill={TXT} fontWeight={600}>{label}</text>
+      {bands.map(b => <g key={b.text} data-testid="scale-band"><rect x={x(b.a)} y={T + 8} width={Math.max(0, x(b.b) - x(b.a))} height={20} fill={b.fill} />
+        <text x={x(b.a) + 3} y={AX + 18} fill={MUTED} fontSize={10}>{b.text}</text></g>)}
+      {bands.length === 0 && <rect x={L} y={T + 8} width={W - L - R} height={20} fill="#f1f5f9" />}
+      <line x1={L} x2={W - R} y1={T + 18} y2={T + 18} stroke={AXIS} />
+      <line data-testid="marker-project" x1={x(project)} x2={x(project)} y1={T} y2={T + 36} stroke={RES} strokeWidth={2.5} />
+      <text x={x(project)} y={T + 50} textAnchor="middle" fill={TXT} fontWeight={600}>Project {fmt(project)}{unit}</text>
+      <line data-testid="marker-market" x1={x(market)} x2={x(market)} y1={T} y2={T + 36} stroke={TXT} strokeWidth={1.5} strokeDasharray="4 3" />
+      <text x={x(market)} y={T + 64} textAnchor="middle" fill={MUTED}>{marker}: {fmt(market)}{unit}</text>
     </svg>
   )
 }

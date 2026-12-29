@@ -245,6 +245,7 @@ export function TopBar() {
               {([["/gex-console", "Console", "GEX staff console"],
                  ["/gex-console/gabillon", "Gabillon", "Gabillon parameters (PF engine) and CEPCI forward rows"],
                  ["/gex-console/tea-parameters", "TEA parameters", "Cost correlations, equipment train and TEA reference values"],
+                 ["/gex-console/capital-policies", "Capital policies", "Default bank rules - GEX"],
                  ["/gex-console/cost-indices", "Cost indices", "The cost index record, its calibrated forward curve against the rows in force, the estimation window and the calibration workbench"]] as const)
                 .map(([to, text, title]) => (
                   <button key={to} type="button" onClick={() => navigate(to)} title={title}

@@ -1039,8 +1039,40 @@ def returns_inputs(*, cost_basis: dict, base_case: dict, financing: dict, stated
                if not c["check"].startswith("TEA priced from this saved cost basis")]
     out = {"inputs": inputs, "source_versions": source_versions, "checks": checks, "remaining_assumptions": remaining,
            "currency": ccy}
+    ref = idc_reference(financing)
+    if ref:
+        out["idc_reference"] = ref
     if previous is not None:
         out["reconciliation_vs_previous"] = versus_previous(previous, inputs)
+    return out
+
+
+IDC_AUTHORITY = ("Interest during construction has two views and each is labelled. The financing case's Sources and "
+                 "Uses carries it as a USE: quarterly, on each tranche's opening balance, capitalised and funded by the "
+                 "plan's sources. The returns engine carries it as EQUITY CASH: annual, on each year's opening debt before "
+                 "COD, paid by equity. They are different measures of different things and are not expected to agree; "
+                 "Sources and Uses is the authority for what must be funded.")
+
+
+def idc_reference(financing: dict) -> Optional[dict]:
+    """The case's IDC use as the funding plan states it (calculated by the engine, or typed), for comparison."""
+    for u in (financing.get("funding_plan") or {}).get("uses") or []:
+        if u.get("kind") == "FINANCING_COSTS" and u.get("component") == "IDC":
+            return {"amount": float(u["amount_eur"]), "standing": u.get("standing") or "STATED", "source": u.get("source")}
+    return None
+
+
+def idc_check(ref: dict, result: dict, ccy: str) -> dict:
+    """Sources and Uses against the returns engine, both stated, neither passed or failed (a disclosure, not a verdict)."""
+    theirs = result.get("idc_eur")
+    out = {"check": "Interest during construction: Sources and Uses vs returns engine", "result": "REPORTED",
+           "unit": ccy,
+           "detail": (f"Sources and Uses {ref['amount']:,.0f} ({ref['standing'].lower()}); "
+                      + (f"returns engine {float(theirs):,.0f}. " if theirs is not None else
+                         "the returns engine states none for this case (screening case). ") + IDC_AUTHORITY)}
+    if theirs is not None:
+        out["difference"] = round(float(theirs) - ref["amount"], 2)
+        out["difference_pct"] = round((float(theirs) - ref["amount"]) / ref["amount"], 4) if ref["amount"] else None
     return out
 
 

@@ -902,6 +902,8 @@ app.include_router(routes_screen_access.router, prefix="/api/v1/ciso/screen-acce
 
 # Reference data registry: versioned, sourced, approved reference values.
 # Reads open to any authenticated caller; writes GEX staff only. Schema: alembic 061.
+from app.api.v1 import routes_capital
+app.include_router(routes_capital.router, prefix="/api/v1", tags=["Capital eligibility"])
 from app.api.v1 import routes_reference
 app.include_router(routes_reference.router, prefix="/api/v1/reference",
                    tags=["Reference Data Registry"])

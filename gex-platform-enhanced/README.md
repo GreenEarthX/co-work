@@ -6,16 +6,17 @@ evidence record per project. Independent reviewers verify it, the PF engine judg
 it against twelve bankability gates (G0–G11), and the market, contracts and custody
 ledger build on the same record.
 
-**State on 22 Nov 2026:**
+**State on 29 Dec 2026:**
 
 | | |
 |---|---|
 | Branch | `main` |
-| Migration head | 129 |
+| Migration head | 145 |
 | Evidence rules | 4.9.0 |
-| Database | PostgreSQL only: 178 tables, 171 under forced row-level security |
-| Platform tests | 2124 pass / 15 skip / 0 fail (21 Nov) |
-| Frontend tests | 346 |
+| Database | PostgreSQL only: 190 tables, 183 under forced row-level security |
+| Platform tests | 3021 pass / 15 skip / 3 fail (29 Dec, full run). One failure was fixed afterwards; the other two are checks on demo data in the development database |
+| Frontend tests | 668 (29 Dec) |
+| PF engine tests | 566 pass / 1 skip (29 Dec) |
 
 Counts move, so re-measure before quoting them.
 
@@ -59,9 +60,9 @@ Browser ──► Frontend :3000  (Vite + React + TypeScript; /api proxied to :8
 | see the commercial gaps | `docs/COMMERCIAL_PLATFORM_GAP_REGISTER.md` |
 | explain the twelve gates to a client | `docs/GEX-12Gates-Multi-Party-Review_Good.docx` |
 
-The documentation audit of 22 Nov 2026 (`files/DOCUMENTATION_AUDIT_2026-11-22.md`,
-outside this repository) lists which other documents in `docs/` are current and
-which are dated records.
+The document register of 29 Dec 2026 (`files/DOCUMENT_REGISTER_2026-12-29.md`,
+outside this repository) lists which documents are current. The ones it retired are
+in `files/_retired_docs_2026-12-29/`.
 
 ## Rules that are easy to break
 
@@ -70,6 +71,7 @@ which are dated records.
 - **No SQLite path, and no Supabase.** Do not add either back; guard tests fail if you do.
 - **Gate figures come only from the PF engine.** Reference values are approved by a person on the GEX staff console, never by a script.
 - **The `co-work` mirror on GitHub is public.** No client data and no real secret go into this tree.
+  It takes only the documents its `.gitignore` allows (`files/PUBLISH_PROMPT.md`).
 
 ## License
 

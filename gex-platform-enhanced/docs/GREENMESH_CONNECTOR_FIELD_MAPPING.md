@@ -18,7 +18,7 @@ Only the offline fixtures are (§7).
   - the acceptance criteria (§9) and acceptance cases (§10);
   - the open questions (§8).
 
-Companion to `docs/GREENMESH_CONNECTORS_RESEARCH.md`, which records each source, its version and its
+Companion to `docs/GREENMESH_CONNECTORS_RESEARCH.md` (archived in `files/_retired_docs_2026-12-29/`), which records each source, its version and its
 access.
 
 ## Rules this draft follows

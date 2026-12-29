@@ -14,6 +14,9 @@ from __future__ import annotations
 NO_STORE = "no-store, private"
 
 PREFIXES = (
+    "/api/v1/capital-eligibility",
+    "/api/v1/capital-decisions",
+    "/api/v1/capital-policies",
     "/api/v1/packages",            # development packages: pre-FID spend
     "/api/v1/spend-wave",          # the spend wave
     "/api/v1/capital-bridge",      # spend wave, one-shot project view

@@ -5,9 +5,8 @@ import { humanise } from '@/lib/engineReadout';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle, AlertCircle, Clock, Upload, Eye, FileText,
-  Info, X, ChevronDown, ChevronUp, ArrowRight, Lock, Unlock, TrendingUp,
+  Info, X, ChevronDown, ChevronUp, ArrowRight,
 } from 'lucide-react';
-import { type CommitmentStatus } from '@/data/customerProjects';
 import {
   STATIC_EVIDENCE_CATALOG,
   evidenceMetaFallback,
@@ -18,6 +17,7 @@ import {
   type EvidenceSeverity,
 } from '@/data/evidenceCatalog';
 import { resolveActionRoute } from '@/lib/actionRouter';
+import { CapitalLadder } from '@/features/capital/CapitalLadder';
 import { useVisibleProjects } from '@/hooks/useVisibleProjects';
 import { useSelectedProject } from '@/contexts/ProjectContext';
 import { useUserRole } from '@/contexts/UserRoleContext';
@@ -154,24 +154,6 @@ function progressColor(pct: number, complete: boolean): string {
   return 'bg-brand-500';
 }
 
-function commitmentLabel(status: CommitmentStatus): { text: string; cls: string } {
-  switch (status) {
-    case 'DRAWN':          return { text: 'Drawn',           cls: 'gex-badge gex-badge-green'   };
-    case 'LEGAL_COMPLETE': return { text: 'Docs signed',     cls: 'gex-badge gex-badge-green'   };
-    case 'CREDIT_APPROVED':return { text: 'Credit approved', cls: 'gex-badge gex-badge-blue'    };
-    case 'TERM_SHEET':     return { text: 'Term sheet',      cls: 'gex-badge gex-badge-amber'   };
-    case 'INDICATIVE':     return { text: 'Indicative',      cls: 'gex-badge gex-badge-amber'   };
-    case 'DECISION_ELIGIBLE': return { text: 'Decision eligible', cls: 'gex-badge gex-badge-blue' };
-    default:               return { text: 'No engagement',   cls: 'gex-badge gex-badge-default' };
-  }
-}
-
-/** Parse a EUR amount string like "€102M" → number in millions for summing */
-function parseEurM(amount: string): number {
-  const m = amount.replace(/[^0-9.]/g, '');
-  return parseFloat(m) || 0;
-}
-
 // ─── Tooltip ──────────────────────────────────────────────────────────────────
 
 function InfoTip({ text }: { text: string }) {
@@ -231,11 +213,6 @@ export function ProducerBankabilityView({ projectId: propProjectId }: { projectI
   // True when gates come from the static registry, not the engine. The user
   // must always be able to tell which truth they are looking at.
   const [isStaticFallback, setIsStaticFallback] = useState(false);
-  // Engine view of each capital tranche (keyed by capital type). When present it
-  // overrides the project file's own unlock flags, so a tranche can never read as
-  // unlocked or drawn while the gate engine says its gating evidence is missing.
-  const [liveCapital, setLiveCapital] = useState<Record<string, { is_unlocked: boolean; gating_gates: string[]; best_progress_pct: number }> | null>(null);
-
   // Evidence document upload — the Upload icon next to a row IS the way to
   // work a document-type evidence item. POST → stored content-addressed,
   // status moves to SUBMITTED (never auto-VERIFIED), transition audited.
@@ -375,15 +352,6 @@ export function ProducerBankabilityView({ projectId: propProjectId }: { projectI
           blocking_gate_ids: raw.gates_blocking_next_state || [],
           state_label: raw.state_label || (raw.current_state ? humanise(raw.current_state) : undefined),
         });
-        setLiveCapital(
-          Array.isArray(raw.capital_unlocks) && raw.capital_unlocks.length > 0
-            ? Object.fromEntries(raw.capital_unlocks.map((c: any) => [String(c.capital_type), {
-                is_unlocked: !!c.is_unlocked,
-                gating_gates: c.gating_gates || [],
-                best_progress_pct: Math.round(c.best_progress_pct || 0),
-              }]))
-            : null,
-        );
         setIsStaticFallback(false);
       } else {
         // Fall back to canonical project data
@@ -407,7 +375,6 @@ export function ProducerBankabilityView({ projectId: propProjectId }: { projectI
           unlocked_capital: bk?.unlocked_capital ?? [],
           next_milestone: bk?.next_milestone ?? '',
         });
-        setLiveCapital(null);
         setIsStaticFallback(true);
       }
     } catch (e) {
@@ -432,7 +399,6 @@ export function ProducerBankabilityView({ projectId: propProjectId }: { projectI
         unlocked_capital: bk?.unlocked_capital ?? [],
         next_milestone: bk?.next_milestone ?? '',
       });
-      setLiveCapital(null);
       setIsStaticFallback(true);
     }
     setLoading(false);
@@ -520,21 +486,11 @@ export function ProducerBankabilityView({ projectId: propProjectId }: { projectI
         const completedGates  = data.visible_gates.filter(g => g.is_complete).length;
         const totalGates      = data.visible_gates.length;
         const firstIncomplete = data.visible_gates.find(g => !g.is_complete);
-        const capitalItems    = (canonicalProject?.bankability.capital_status ?? []).map(cap => {
-          const live = liveCapital?.[cap.type];
-          return live
-            ? { ...cap, is_unlocked: live.is_unlocked, gating_gates: live.gating_gates, progress_pct: live.best_progress_pct }
-            : cap;
-        });
-        const unlockedEur     = capitalItems.filter(c => c.is_unlocked).reduce((s, c) => s + parseEurM(c.amount), 0);
-        const totalEur        = capitalItems.reduce((s, c) => s + parseEurM(c.amount), 0);
         const phaseLabel      = canonicalProject?.phase ?? '';
-        // Amounts carry their own currency in the project file ("$18M", "€8M"); show the stack in it.
-        const stackCurrency   = capitalItems[0]?.amount.trim().charAt(0).match(/[$€£]/) ? capitalItems[0].amount.trim().charAt(0) : '€';
 
         return (
           <>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3">
               {/* Overall completion */}
               <div className="col-span-2 sm:col-span-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 shadow-card">
                 <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">Overall Completion</div>
@@ -577,29 +533,6 @@ export function ProducerBankabilityView({ projectId: propProjectId }: { projectI
                 )}
               </div>
 
-              {/* Unlocked capital */}
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 shadow-card">
-                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">Unlocked Capital</div>
-                {totalEur > 0 ? (
-                  <>
-                    <div className="mt-1 font-display text-2xl font-extrabold leading-none text-emerald-600 dark:text-emerald-400">
-                      {stackCurrency}{unlockedEur.toFixed(0)}M
-                    </div>
-                    <p className="mt-1 text-[10px] text-[var(--text-muted)]">
-                      of {stackCurrency}{totalEur.toFixed(0)}M total stack
-                    </p>
-                    {unlockedEur === 0 && (
-                      <p className="mt-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
-                        Complete gates to unlock
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  <div className="mt-1 font-display text-2xl font-extrabold leading-none text-[var(--text-muted)]">
-                    {data.unlocked_capital.length}
-                  </div>
-                )}
-              </div>
             </div>
 
             {/* Next milestone — journey card */}
@@ -626,57 +559,8 @@ export function ProducerBankabilityView({ projectId: propProjectId }: { projectI
               </div>
             )}
 
-            {/* Capital stack — Finance/Executive only */}
-            {canViewCapitalStack && capitalItems.length > 0 && (
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-card">
-                <div className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-3.5">
-                  <TrendingUp className="w-4 h-4 text-[var(--brand)]" />
-                  <h3 className="flex-1 text-sm font-bold text-[var(--text-primary)]">Capital Stack</h3>
-                  <span className="text-[10px] text-[var(--text-muted)]">Finance & Executive view</span>
-                </div>
-                <p className="border-b border-[var(--border)] px-5 py-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
-                  Amounts and commitment stages are taken from the project file. Whether a tranche is unlocked is decided by the gate evidence{liveCapital ? '' : ' (engine unavailable — showing the project file only)'}.
-                </p>
-                <div className="divide-y divide-[var(--border)]">
-                  {capitalItems.map(cap => {
-                    // A late commitment stage on a tranche the engine still holds locked is
-                    // a claim, not a fact: show it as recorded but not yet evidenced.
-                    const claimAheadOfEvidence = !cap.is_unlocked &&
-                      ['DRAWN', 'LEGAL_COMPLETE', 'CREDIT_APPROVED'].includes(cap.commitment_status);
-                    const { text: commitText, cls: commitCls } = claimAheadOfEvidence
-                      ? { text: 'Recorded · not evidenced', cls: 'gex-badge gex-badge-amber' }
-                      : commitmentLabel(cap.commitment_status);
-                    return (
-                      <div key={cap.type} className="flex items-center gap-3 px-5 py-3">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            {cap.is_unlocked
-                              ? <Unlock className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                              : <Lock   className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" />}
-                            <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{cap.name}</p>
-                          </div>
-                          {!cap.is_unlocked && cap.gating_gates.length > 0 && (
-                            <p className="mt-0.5 text-[10px] text-[var(--text-muted)]">
-                              Requires: {cap.gating_gates.map(g => gateLabel(g)).join(' or ')}
-                            </p>
-                          )}
-                          <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-[var(--border)]">
-                            <div
-                              className={`h-full rounded-full transition-all duration-500 ${cap.is_unlocked ? 'bg-emerald-500' : progressColor(cap.progress_pct, false)}`}
-                              style={{ width: `${cap.progress_pct}%` }}
-                            />
-                          </div>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <p className="font-mono text-sm font-bold text-[var(--text-primary)]">{cap.amount}</p>
-                          <span className={commitCls}>{commitText}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+            {/* Capital eligibility — Finance/Executive only */}
+            {canViewCapitalStack && <CapitalLadder projectId={projectId} />}
           </>
         );
       })()}

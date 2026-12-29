@@ -25,6 +25,8 @@ from typing import Iterable, NamedTuple, Optional
 # Subset of the frontend's unit families that the registry uses.
 UNIT_FAMILIES: dict[str, tuple[str, ...]] = {
     "COST_PER_POWER":    ("EUR/kW", "USD/kW"),
+    # Fixed capital per tonne of ANNUAL capacity (open-market yardstick, B5, 18 Dec 2026).
+    "COST_PER_ANNUAL_MASS": ("EUR/(t/yr)", "USD/(t/yr)"),
     "COST_PER_MASS":     ("EUR/kg", "EUR/t", "USD/t", "USD/kg"),
     "COST_PER_ENERGY":   ("EUR/MWh", "EUR/kWh", "USD/MWh"),
     "SPECIFIC_POWER":    ("kWh/kg",),
@@ -48,7 +50,8 @@ UNIT_FAMILIES: dict[str, tuple[str, ...]] = {
 }
 
 # Families whose values are money: a row in one must carry currency + price date.
-MONETARY_FAMILIES = frozenset({"COST_PER_POWER", "COST_PER_MASS", "COST_PER_ENERGY"})
+MONETARY_FAMILIES = frozenset({"COST_PER_POWER", "COST_PER_MASS", "COST_PER_ENERGY",
+                               "COST_PER_ANNUAL_MASS"})
 
 PATHWAYS = ("H2", "H2_PEM", "H2_ALK", "NH3", "E_METHANOL", "E_NG", "SAF", "ANY")
 SOURCE_CLASSES = ("public_source", "gex_cohort", "gex_assumption")
@@ -136,6 +139,29 @@ PARAMETERS: dict[str, ParameterDef] = {
     "capex_contingency": ParameterDef(
         "FRACTION_OF_TOTAL", "Capex contingency as a fraction of capex"),
     "dsra_months": ParameterDef("LIFETIME", "Debt service reserve, months of debt service"),
+    # Open-market yardstick (TEA results brief B5, JML 2026-12-18). The temporary comparison shown
+    # while GEX holds fewer than five comparable projects. KEYS ONLY: no figure is in the tree. A
+    # person proposes each figure on the GEX staff console, a second person approves it, and the
+    # screen labels it "Open market numbers, compiled by GEX". The pathway column is the molecule
+    # and the region column the region; low/base/high are the range and the figure shown.
+    "open_market_levelized_cost": ParameterDef(
+        "COST_PER_MASS", "Open market: levelized cost of the product"),
+    "open_market_installed_capital_per_kw": ParameterDef(
+        "COST_PER_POWER", "Open market: installed capital per kW of electrolyser input"),
+    "open_market_fixed_capital_per_annual_tonne": ParameterDef(
+        "COST_PER_ANNUAL_MASS", "Open market: fixed capital per tonne of annual capacity"),
+    "open_market_operating_cost_per_kg": ParameterDef(
+        "COST_PER_MASS", "Open market: operating cost per kg of product"),
+    "open_market_specific_electricity": ParameterDef(
+        "SPECIFIC_POWER", "Open market: electricity consumed per kg of product"),
+    "open_market_unlevered_irr": ParameterDef(
+        "DISCOUNT_RATE", "Open market: unlevered project IRR"),
+    "open_market_min_dscr": ParameterDef(
+        "DIMENSIONLESS", "Open market: minimum debt service cover ratio"),
+    "open_market_completion_rate": ParameterDef(
+        "FRACTION_OF_TOTAL", "Open market: share of projects reaching completion"),
+    "open_market_tie": ParameterDef(
+        "DIMENSIONLESS", "Open market: times interest earned"),
     # Market spot reference per molecule (Marketplace). Seeded 2026-10-23 as
     # `proposed` from the values the screen used to hard-code — provenance
     # unknown, so not in force until approved. Two keys because one key has one

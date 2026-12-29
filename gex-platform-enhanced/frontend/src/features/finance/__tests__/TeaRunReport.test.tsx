@@ -71,7 +71,7 @@ describe('TeaRunReport', () => {
     expect(within(build).getByText(/^30.0% of ISBL$/)).toBeInTheDocument()
     expect(within(build).getAllByText('Factor for Fluids plants').length).toBeGreaterThan(0)
     expect(build.textContent).not.toMatch(/OpenPyTEA default|\(default /)          // said once, in the footnote
-    expect(screen.getByTestId('default-note-capital')).toHaveTextContent("DEFAULT = OpenPyTEA's value")
+    expect(screen.getByTestId('default-note-capital')).toHaveTextContent("DEFAULT = the TEA engine's own value")
     expect(within(build).getByText('On the cost basis')).toBeInTheDocument()
     expect(build.textContent).not.toMatch(/STATED[: ]+on|STATED: /)          // Standing says STATED; the basis does not
   })
@@ -105,7 +105,7 @@ describe('TeaRunReport', () => {
 
   it('shows the Gabillon band and what it does not cover', () => {
     render(<TeaRunReport b={run} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Gabillon' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Cost index and market reference' }))
     expect(within(screen.getByTestId('index-band')).getByText('749.2')).toBeInTheDocument()
     expect(screen.getByText(/does not apply to power/)).toBeInTheDocument()
   })
@@ -117,7 +117,7 @@ describe('TeaRunReport', () => {
     expect(within(mr).getByText('11.784')).toBeInTheDocument()
     expect(within(mr).getAllByText('MODEL · SEED').length).toBeGreaterThan(0)
     expect(within(mr).getByText(/not a market quote/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('tab', { name: 'Gabillon' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Cost index and market reference' }))
     expect(screen.getByTestId('gabillon-deck').querySelectorAll('tbody tr')).toHaveLength(2)
   })
 
@@ -150,7 +150,7 @@ describe('TeaRunReport', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Cost by year' }))
     const yr = screen.getByTestId('chart-cost-by-year')
     expect(yr.querySelectorAll('rect[width]').length).toBeGreaterThanOrEqual(4)
-    fireEvent.click(screen.getByRole('tab', { name: 'Gabillon' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Cost index and market reference' }))
     const g = screen.getByTestId('chart-gabillon')
     expect(g).toHaveTextContent('Required 12.500')
     expect(g).toHaveTextContent('Levelised 0.716')
@@ -191,7 +191,7 @@ describe('TeaRunReport', () => {
     r.tea_inputs.analysis.cost_basis.cepci_basis = 'CEPCI 2026 (Gabillon forward, row 317b8568-9a55-4700-b850-dbbcd004d481)'
     render(<TeaRunReport b={r} />)
     expect(screen.getByTestId('status-line').textContent).not.toMatch(/CEPCI/)
-    fireEvent.click(screen.getByRole('tab', { name: 'Gabillon' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Cost index and market reference' }))
     const band = screen.getByTestId('index-band')
     expect(band.textContent).not.toMatch(/CEPCI/)
     expect(within(band).getByText('GEX index 5%')).toBeInTheDocument()
@@ -255,7 +255,7 @@ describe('TeaRunReport, defensive', () => {
     ib.index_low = { ...ib.base }; ib.index_high = { ...ib.base }
     flat.tea_inputs.defaults_used.push({ name: 'quote.cost_year', value: 2026, basis: 'price year not stated for 3 line(s); taken as the cost base year, no escalation' })
     render(<TeaRunReport b={flat} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Gabillon' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Cost index and market reference' }))
     expect(screen.getByTestId('index-band-flat')).toHaveTextContent('price year not stated for 3 line(s)')
   })
 
@@ -263,7 +263,7 @@ describe('TeaRunReport, defensive', () => {
     const broken = structuredClone(run)
     broken.tea_inputs.analysis.index_band = { applies: true, years: {}, base: { lcop: 1, fixed_capital: 1 } }
     render(<TeaRunReport b={broken} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Gabillon' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Cost index and market reference' }))
     expect(screen.getByTestId('report-error')).toBeInTheDocument()
   })
 })

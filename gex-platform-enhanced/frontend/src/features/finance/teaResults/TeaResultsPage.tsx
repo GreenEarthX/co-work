@@ -89,7 +89,7 @@ function Header({ r, view, setView }: { r: TeaResults; view: string; setView: (v
         <span>Evaluated <b className="text-slate-900">{formatTime(run?.created_at)}</b></span>
         <span>Currency <b className="text-slate-900" data-testid="results-currency">{r.currency}</b></span>
         <span>Prepared by <b className="text-slate-900">{personOf(r, run?.run_by)}</b></span>
-        <span>Engine <b className="text-slate-900">{run?.engine} {run?.engine_version}</b></span>
+        <span>TEA engine version <b className="text-slate-900">{run?.engine_version ?? 'not recorded'}</b></span>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <InputsChip status={run?.inputs_now} />
@@ -189,7 +189,7 @@ export function TeaResultsView({ r, initialView = 'operator' }: { r: TeaResults;
                 {tab === 'Sensitivity' && <SensitivityTab r={r} />}
               </div>
             </section>
-            <p className="text-[11px] text-slate-500">TEA {r.run?.engine} {r.run?.engine_version}, pre-tax and unfinanced; returns from the PF engine
+            <p className="text-[11px] text-slate-500">TEA engine {r.run?.engine_version}, pre-tax and unfinanced; returns from the PF engine
               ({r.version ? `${caseTitle(r)}, published ${formatTime(r.version.identity?.published_at)}` : 'no returns version'}). Every figure is stored with its
               record; nothing on this page is recomputed. {breakdown(r).note ?? ''}</p>
           </>}

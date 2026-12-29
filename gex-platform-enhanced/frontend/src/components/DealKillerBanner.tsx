@@ -129,7 +129,7 @@ export function DealKillerBanner({
         <footer className="border-t border-slate-200 dark:border-slate-800 px-2 py-1 space-y-0.5">
           {fatalCount > 0 && (
             <p className="text-[11px] text-slate-600 dark:text-slate-400">
-              IC Pack export, committee-ready signal, and capital unlock classification are blocked until all FATAL killers are resolved.
+              IC Pack export, committee-ready signal, and capital eligibility classification are blocked until all FATAL killers are resolved.
             </p>
           )}
           {hiddenCount > 0 && (

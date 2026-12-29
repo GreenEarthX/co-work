@@ -106,6 +106,9 @@ class Settings(BaseSettings):
     # (reference key cepci_forward_<year>); with none approved, the run is refused and names
     # the row. 2024 prices on the published index alone.
     TEA_COST_BASE_YEAR: int = 2026
+    # TEA results brief B5 (JML, Dec 2026): the peer position and the open-market yardstick appear in the
+    # TEA results payload only when this is true. Off by default: the section is not part of the release yet.
+    PEER_POSITION_ENABLED: bool = False
 
     # GreenMesh Phase 2 Step 6 (D6, export only): registry and scheme connectors build a file
     # for the party or its certifier to submit, and send nothing. "none" is the only value;

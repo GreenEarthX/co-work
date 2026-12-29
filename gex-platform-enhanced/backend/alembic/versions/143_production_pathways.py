@@ -110,7 +110,6 @@ def upgrade() -> None:
         sa.Column("molecule_order", sa.Integer(), nullable=False),
         sa.Column("sort_order", sa.Integer(), nullable=False),
         sa.Column("source", sa.Text(), nullable=False),
-        sa.ForeignKeyConstraint(["catalog_fuel_id"], ["fuel_catalog.fuel_id"], name="fk_pp_fuel"),
         sa.CheckConstraint("trl_min BETWEEN 1 AND 9 AND trl_max BETWEEN trl_min AND 9", name="ck_pp_trl"),
         sa.CheckConstraint("origin_class IN ('SYNTHETIC', 'BIOGENIC', 'FOSSIL', 'MIXED')", name="ck_pp_origin"),
     )
@@ -138,6 +137,18 @@ def upgrade() -> None:
             {"pid": pid, "mol": mol, "label": label, "origin": origin, "lo": lo, "hi": hi,
              "cohorts": json.dumps(cohorts), "fuel": fuel, "oclass": oclass,
              "mo": MOLECULE_ORDER.index(mol) + 1, "i": i})
+
+    # Added after the rows, NOT VALID: on an empty database fuel_catalog is filled by the
+    # cutover copiers after Alembic, so the rows must keep their links. NOT VALID still
+    # checks every later write. Validate now where the fuels are already there.
+    conn.execute(sa.text(
+        "ALTER TABLE production_pathways ADD CONSTRAINT fk_pp_fuel "
+        "FOREIGN KEY (catalog_fuel_id) REFERENCES fuel_catalog (fuel_id) NOT VALID"))
+    missing = conn.execute(sa.text(
+        "SELECT count(*) FROM production_pathways p WHERE p.catalog_fuel_id IS NOT NULL "
+        "AND NOT EXISTS (SELECT 1 FROM fuel_catalog f WHERE f.fuel_id = p.catalog_fuel_id)")).scalar()
+    if not missing:
+        conn.execute(sa.text("ALTER TABLE production_pathways VALIDATE CONSTRAINT fk_pp_fuel"))
 
 
 def downgrade() -> None:

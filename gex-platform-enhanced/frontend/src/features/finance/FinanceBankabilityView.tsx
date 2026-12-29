@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useVisibleProjects } from '@/hooks/useVisibleProjects';
 import { useSelectedProject } from '@/contexts/ProjectContext';
+import { CapitalLadder } from '@/features/capital/CapitalLadder';
 import { useEngineReadout, useEngineRules, useVocabularyLabel } from '@/hooks/useEngineReadout';
 import { DeclaredVsEvidenced } from '@/components/DeclaredVsEvidenced';
 import {
@@ -127,6 +128,7 @@ export function FinanceBankabilityView({ projectId: propProjectId }: { projectId
       ) : (
         <Readout readout={readout} />
       )}
+      <CapitalLadder projectId={projectId} />
     </div>
   );
 }

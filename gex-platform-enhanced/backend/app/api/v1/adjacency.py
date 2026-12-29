@@ -87,6 +87,14 @@ class ComputeResult(BaseModel):
 # import replaces density/counts/completion, never DSCR.
 # ═══════════════════════════════════════════════════════════════════════════
 
+# DISCONNECTED 2026-12-17 (handoff brief B5, JML): no code path that reaches a
+# user screen reads this table any more. It is kept, unchanged, until JML approves
+# its removal. Where it was used the route now answers "no comparison" (zeros, cohort_n
+# of the observed peers only, basis NO_COMPARISON). The open-market yardstick
+# (approved registry rows, labelled) replaces it in the screens.
+NO_COMPARISON_BASIS = ("NO_COMPARISON — fewer than five comparable projects recorded in GEX; "
+                       "DSCR, TIE and completion not observed (0.0)")
+
 FALLBACK_COHORTS: dict[str, dict] = {
     "eMeOH": {"cohort_n": 12, "cohort_dscr_p25": 1.22, "cohort_dscr_p50": 1.38, "cohort_dscr_p75": 1.55, "cohort_completion_rate": 0.67, "cohort_tie_p50": 2.1, "density_score": 0.72},
     "eNH3":  {"cohort_n": 8,  "cohort_dscr_p25": 1.18, "cohort_dscr_p50": 1.32, "cohort_dscr_p75": 1.48, "cohort_completion_rate": 0.58, "cohort_tie_p50": 2.4, "density_score": 0.61},
@@ -239,21 +247,18 @@ def compute_all_adjacency():
         ]
         cohort_n = len(peers)
 
+        # B5: nothing fabricated is stored. DSCR and TIE are not observed for any
+        # cohort, so they are 0.0 and the basis says so; a project with no peers has
+        # cohort_n 0 (the old FALLBACK_COHORTS values are disconnected).
+        dscr_p25 = dscr_p50 = dscr_p75 = 0.0
+        tie_p50 = 0.0
         if cohort_n == 0:
-            fallback = FALLBACK_COHORTS.get(molecule, FALLBACK_COHORTS["DEFAULT"])
-            density_score = fallback["density_score"]
-            dscr_p25, dscr_p50, dscr_p75 = fallback["cohort_dscr_p25"], fallback["cohort_dscr_p50"], fallback["cohort_dscr_p75"]
-            completion_rate = fallback["cohort_completion_rate"]
-            tie_p50 = fallback["cohort_tie_p50"]
-            cohort_n = fallback["cohort_n"]
+            density_score = 0.0
+            completion_rate = 0.0
         else:
             density_score = round(sum(_proximity(meta, metas[oid]) for oid in peers) / len(peers), 2)
             completions = [_get_evidence_completion(conn, oid) for oid in peers]
             completion_rate = round(sum(1 for c in completions if c) / len(completions), 2) if completions else 0.0
-            # DSCR/TIE from fallback scaled by evidence density
-            fb = FALLBACK_COHORTS.get(molecule, FALLBACK_COHORTS["DEFAULT"])
-            dscr_p25, dscr_p50, dscr_p75 = fb["cohort_dscr_p25"], fb["cohort_dscr_p50"], fb["cohort_dscr_p75"]
-            tie_p50 = fb["cohort_tie_p50"]
 
         dim = _compute_dimension_matches(meta, molecule)
 
@@ -284,35 +289,9 @@ def get_adjacency_benchmark(project_id: str):
     Returns AdjacencyBenchmark for a project. Reads from nightly cache
     first, falls back to on-demand computation with fallback cohort data.
     """
-    # Try cache first
-    try:
-        conn = sqlite3.connect(DB_PATH)
-        conn.row_factory = sqlite3.Row
-        row = conn.execute("SELECT * FROM adjacency_cache WHERE project_id=?", (project_id,)).fetchone()
-        conn.close()
-        if row:
-            dim = json.loads(row["dimension_matches"])
-            return AdjacencyBenchmark(
-                project_id=project_id,
-                density_score=row["density_score"],
-                cohort_n=row["cohort_n"],
-                cohort_dscr_p25=row["cohort_dscr_p25"],
-                cohort_dscr_p50=row["cohort_dscr_p50"],
-                cohort_dscr_p75=row["cohort_dscr_p75"],
-                cohort_completion_rate=row["cohort_completion_rate"],
-                cohort_tie_p50=row["cohort_tie_p50"],
-                confidence_flag=bool(row["confidence_flag"]),
-                fuel_pathway=row["fuel_pathway"],
-                jurisdiction=row["jurisdiction"],
-                certifier_ecosystem=row["certifier_ecosystem"],
-                dimension_matches=DimensionMatches(**dim),
-                cached_at=row["computed_at"],
-                basis="PLATFORM_CACHE — density/completion platform-computed; "
-                      "DSCR/TIE percentiles are demo-fabricated, not cohort-observed",
-            )
-    except Exception:
-        pass
-
+    # The cache is NOT read (B5, 2026-12-17): rows written before this date hold
+    # the invented FALLBACK_COHORTS numbers and cannot be told apart from observed
+    # ones. The cohort is computed on demand below.
     meta = _lookup_project_metadata(project_id)
     molecule = meta["molecule"]
     dimension_matches = _compute_dimension_matches(meta, molecule)
@@ -350,23 +329,27 @@ def get_adjacency_benchmark(project_id: str):
     except Exception:
         pass
 
-    # Last resort: fabricated demo numbers, loudly labeled as such.
-    cohort = FALLBACK_COHORTS.get(molecule, FALLBACK_COHORTS["DEFAULT"])
+    # Platform cohort: projects recorded in GEX that share the dimensions.
+    # DSCR/TIE are not observed anywhere, so they stay 0.0 and the basis says so.
+    # No fabricated fallback (FALLBACK_COHORTS is disconnected, brief B5).
+    metas = _get_all_project_metas()
+    peers = [oid for oid, m in metas.items() if oid != project_id and _proximity(meta, m) > 0.3]
+    cohort_n = len(peers)
+    density = round(sum(_proximity(meta, metas[o]) for o in peers) / cohort_n, 2) if cohort_n else 0.0
     return AdjacencyBenchmark(
         project_id=project_id,
-        density_score=cohort["density_score"],
-        cohort_n=cohort["cohort_n"],
-        cohort_dscr_p25=cohort["cohort_dscr_p25"],
-        cohort_dscr_p50=cohort["cohort_dscr_p50"],
-        cohort_dscr_p75=cohort["cohort_dscr_p75"],
-        cohort_completion_rate=cohort["cohort_completion_rate"],
-        cohort_tie_p50=cohort["cohort_tie_p50"],
-        confidence_flag=cohort["cohort_n"] < 5,
+        density_score=density,
+        cohort_n=cohort_n,
+        cohort_dscr_p25=0.0, cohort_dscr_p50=0.0, cohort_dscr_p75=0.0,
+        cohort_completion_rate=0.0,
+        cohort_tie_p50=0.0,
+        confidence_flag=cohort_n < 5,
         fuel_pathway=molecule,
         jurisdiction=meta["jurisdiction"],
         certifier_ecosystem=meta["certifier_ecosystem"],
         dimension_matches=dimension_matches,
         cached_at=None,
-        basis="FABRICATED_DEMO_FALLBACK — every number invented; no corpus imported, "
-              "no platform cohort. Not for any external communication.",
+        basis=NO_COMPARISON_BASIS if cohort_n < 5 else
+              "PLATFORM_COHORT — density over projects recorded in GEX; "
+              "DSCR, TIE and completion not observed (0.0)",
     )

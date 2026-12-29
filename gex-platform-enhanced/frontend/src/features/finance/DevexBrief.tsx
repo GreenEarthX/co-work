@@ -405,7 +405,7 @@ export function DevexBrief() {
               <th className={th}>Package</th><th className={th}>Type · phase</th>
               <th className={`${th} text-right`}>Cost</th><th className={th}>Estimate</th>
               <th className={th}>State</th><th className={th}>Funded by</th>
-              <th className={th}>Risk removed</th><th className={th}>Unlocks</th>
+              <th className={th}>Risk removed</th><th className={th}>Feeds</th>
             </tr></thead>
             <tbody>
               {d.packages.map(p => (

@@ -2,13 +2,22 @@
 // (./api.ts); what no engine computes is said to be so, never filled in.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from 'react'
-import { BoundaryDiagram, CashFlowChart, HBars, Legend, Tornado, Waterfall, type Flow } from './charts'
-import { analysis, breakdown, results, sum, type TeaResults } from './api'
+import { BoundaryDiagram, CashFlowChart, HBars, ScaleChart, SubAnnualChart, Legend, Tornado, Waterfall, type Flow } from './charts'
+import { analysis, breakdown, covenantOf, results, sum, type PeerMetric, type TeaResults } from './api'
+import { CostEscalation } from '../TeaReportSections'
 import { ROLE } from '@/lib/houseStyle'
+import { teaResultsNewSections } from '@/lib/featureFlags'
 
 const n = (v: number | null | undefined, d = 2) =>
   v == null || !Number.isFinite(Number(v)) ? '—' : Number(v).toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d })
-export const M = (v: number | null | undefined, d = 2) => (v == null ? '—' : n(Number(v) / 1e6, d).replace(/^-/, '−'))
+/** Accounting convention (JML, 18 Dec 2026, brief B3): a negative amount is in brackets, never a minus sign. Applies to money
+ *  and cash figures; a rate, ratio or percentage keeps its sign. A value that rounds to zero is printed without brackets. */
+export const acct = (v: number | null | undefined, d = 2) => {
+  if (v == null || !Number.isFinite(Number(v))) return '—'
+  const t = n(Math.abs(Number(v)), d)
+  return Number(v) < 0 && Number(t.replace(/,/g, '')) !== 0 ? `(${t})` : t
+}
+export const M = (v: number | null | undefined, d = 2) => (v == null ? '—' : acct(Number(v) / 1e6, d))
 const pctTxt = (v: number | null | undefined, d = 1) => (v == null ? '—' : `${n(Number(v) * 100, d)} %`)
 const words = (s: string) => s.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())
 /** An input value as the run states it, in a readable scale (large amounts in millions). */
@@ -39,7 +48,8 @@ export function Rows({ rows, testId }: { rows: [string, React.ReactNode, React.R
   return (
     <table className="w-full text-[12px]" data-testid={testId}><tbody>
       {rows.map(([k, v, s]) => (
-        <tr key={k} className="border-b border-slate-100">
+        <tr key={k} className={/^total\b/i.test(k) ? 'border-t border-slate-700' : 'border-b border-slate-100'}
+          style={/^total\b/i.test(k) ? { borderBottom: '3px double #334155' } : undefined} data-total={/^total\b/i.test(k) ? 'true' : undefined}>
           <td className="py-1.5 pr-3 text-slate-700">{k}</td>
           <td className="py-1.5 text-right font-mono tabular-nums font-semibold text-slate-900">{v}</td>
           <td className="py-1.5 pl-2 text-right text-[11px] text-slate-500">{s ?? ''}</td>
@@ -108,6 +118,7 @@ export function SummaryTab({ r }: { r: TeaResults }) {
         <Rows rows={top.map(t => [t.label, `${n(Math.min(t.low_lcop, t.high_lcop))} to ${n(Math.max(t.low_lcop, t.high_lcop))}`, `${ccy}/kg`])} />
         <p className="text-[11px] text-slate-500">Ranges as the TEA engine ran them (each stated on the Sensitivity tab); not all are ±20 %.</p>
       </Panel>
+      <div className="lg:col-span-2"><PeerPanel r={r} /></div>
       <Panel title="Open items" note="affect the figures above" testId="open-items">
         {r.open_items.length === 0 ? <p className="text-[12px] text-slate-600">None recorded.</p> : (
           <ul className="space-y-1.5 border-l-4 border-amber-600 bg-amber-50 px-3 py-2 text-[12px] text-slate-800">
@@ -115,6 +126,69 @@ export function SummaryTab({ r }: { r: TeaResults }) {
           </ul>)}
       </Panel>
     </div>
+  )
+}
+
+// ── Peer position and open-market yardstick (brief B5) ─────────────────────────────────────────────────────────
+// Read from the object; nothing is computed here. The peer block is INTERNAL (never in the committee report); the
+// yardstick is labelled "Open market numbers, compiled by GEX" and is never called peers.
+const metricName = (key: string) => words(key.replace(/^open_market_/, ''))
+const yardstickValue = (f: any) => `${n(f.value_base, Math.abs(Number(f.value_base)) < 10 ? 2 : 0)}${f.unit ? ` ${f.unit}` : ''}`
+
+export function PeerMetricRow({ m }: { m: PeerMetric }) {
+  if (m.status !== 'SHOWN') return <li className="text-slate-600">{m.label}: {m.status === 'NOT_COMPUTED' ? m.message : 'No available comparison.'}</li>
+  return <li className="text-slate-800" data-testid={`peer-${m.key}`}>{m.message}</li>
+}
+
+/** Under "No available comparison": the labelled open-market figures, each with its source, date and approver. */
+export function OpenMarketYardstick({ r, withSources = true }: { r: TeaResults; withSources?: boolean }) {
+  const y = r.open_market_yardstick
+  if (!y) return null
+  const figs = Object.values(y.figures ?? {})
+  const recorded = figs.filter(f => f.recorded)
+  const dscr = y.figures?.open_market_min_dscr?.recorded ? y.figures.open_market_min_dscr : null
+  const dm = results(r).debt_metrics
+  const mine: number | null = dm && dm.llcr_status === 'COMPUTED' && dm.dscr_min != null ? Number(dm.dscr_min) : null
+  const covenant = covenantOf(r)
+  return (
+    <div className="space-y-1" data-testid="open-market-yardstick">
+      <div className="text-[12px] font-semibold text-slate-700">{y.label}</div>
+      {recorded.length === 0
+        ? <p className="text-[12px] text-slate-600">No approved open-market figure is recorded. GEX staff enter figures on the staff console under
+            "Open market numbers"; a second administrator approves them.</p>
+        : <table className="w-full text-[12px]"><thead><tr className="border-b border-slate-300 text-left text-[10px] uppercase tracking-wide text-slate-500">
+            <th className="py-1">Metric</th><th className="text-right">{y.marker}</th>{withSources && <><th className="pl-3">Price date</th><th>Source</th><th>Approved by</th></>}</tr></thead>
+          <tbody>{recorded.map(f => (
+            <tr key={f.metric} className="border-b border-slate-100" data-testid={`yardstick-${f.metric}`}>
+              <td className="py-1 text-slate-700">{metricName(f.metric)}</td>
+              <td className="text-right font-mono tabular-nums font-semibold">{y.marker}: {yardstickValue(f)}</td>
+              {withSources && <><td className="pl-3 text-slate-600">{f.price_base_date ?? '—'}</td>
+                <td className="text-slate-600">{f.source_url ? <a className="underline" href={f.source_url} target="_blank" rel="noreferrer">{f.source_name}</a> : f.source_name ?? '—'}</td>
+                <td className="text-slate-600">{f.approved_by ?? '—'}</td></>}</tr>))}</tbody></table>}
+      {dscr && mine != null && (<div data-testid="yardstick-scale">
+        <ScaleChart label="Minimum DSCR" project={mine} market={Number(dscr.value_base)} marker={y.marker} covenant={covenant} />
+        {covenant == null && <p className="text-[11px] text-slate-500">No covenant is recorded for this project, so no band is drawn.</p>}
+        <p className="text-[11px] text-slate-500">{y.label}; source and date of each figure above.</p></div>)}
+    </div>
+  )
+}
+
+/** The internal peer position, then (below five projects) the yardstick. Absent unless the server flag is on. */
+export function PeerPanel({ r }: { r: TeaResults }) {
+  const p = r.peer_position, y = r.open_market_yardstick
+  if (!p && !y) return null
+  return (
+    <Panel title="Comparison" note={p ? "peer figures are internal; not in the committee report" : undefined} testId="peer-position">
+      {p && p.status === 'SHOWN' ? (
+        <>
+          <ul className="list-disc space-y-1 pl-4 text-[12px]">{(p.metrics ?? []).map(m => <PeerMetricRow key={m.key} m={m} />)}</ul>
+          <p className="text-[11px] text-slate-500" data-testid="peer-provenance">
+            {p.n} comparable projects in GEX · matched on {p.cohort?.matched_dimensions?.join(', ') || 'molecule'} · production pathway: {p.cohort?.production_pathway} ·
+            size: {p.cohort?.scale_band} · computed {p.computed_at} · snapshot {p.snapshot_hash?.slice(0, 12)}</p>
+        </>
+      ) : <p className="text-[13px] font-semibold text-slate-800" data-testid="no-comparison">{p?.message ?? y?.no_comparison ?? 'No available comparison.'}</p>}
+      {p?.status !== 'SHOWN' && <OpenMarketYardstick r={r} />}
+    </Panel>
   )
 }
 
@@ -143,6 +217,7 @@ export function CapitalTab({ r }: { r: TeaResults }) {
           <p className="text-[11px] text-slate-500">The total is incomplete: land, insurance in construction, financing fees and owner's costs are not entered on the financing case.</p>
         </> : <NotComputed what="Funding requirement" why={r.version_note ?? undefined} />}
       </Panel>
+      {teaResultsNewSections() && <Panel title="Cost escalation (CEPCI)" note="as the run applied it" testId="escalation"><CostEscalation esc={analysis(r).escalation} ccy={ccy} /></Panel>}
       <Panel title="Cost per equipment line" note={`M ${ccy}, each with its cost source and status`} testId="equipment">
         {r.cost_basis ? (
           <table className="w-full text-[12px]">
@@ -237,10 +312,16 @@ export function phases(timeline: any[]) {
 export function CashTab({ r }: { r: TeaResults }) {
   const ccy = r.currency, res = results(r), cp = res.cash_profile
   const [disc, setDisc] = useState(false)
+  const newSections = teaResultsNewSections()
+  const [gran, setGran] = useState<'year' | 'month' | 'week'>('year')
+  const [from, setFrom] = useState<number | null>(null)
+  const [to, setTo] = useState<number | null>(null)
   if (!r.version) return <NotComputed what="Cash flow and returns" why={r.version_note ?? undefined} />
   const flows: number[] = res.flows?.unlevered ?? []
   const first: number = res.flows?.first_period ?? 0
   const periods = cp?.periods ?? flows.map((_, i) => first + i)
+  // the range of the month and week views; weeks over a long life are unreadable, so they open on the first five years
+  const lo = from ?? periods[0], hi = to ?? (gran === 'week' ? Math.min(periods[periods.length - 1], periods[0] + 4) : periods[periods.length - 1])
   const rate = r.rate.value
   const life = res.timing?.operating_life_years
   return (
@@ -252,7 +333,27 @@ export function CashTab({ r }: { r: TeaResults }) {
               className={`border border-slate-300 px-3 py-1 ${disc === d ? 'bg-slate-800 text-white' : 'bg-white text-slate-700'} disabled:opacity-40`}
               onClick={() => setDisc(d as boolean)}>{String(l)}</button>))}
         </div>
-        {cp ? <CashFlowChart periods={periods} unit={`M ${ccy}`} phases={phases(res.timeline ?? [])}
+        {cp && newSections && <div className="flex flex-wrap items-center gap-2 text-[12px]" data-testid="granularity">
+          <span className="text-slate-500">View</span>
+          {([['year', 'Year', 1], ['month', 'Month', 12], ['week', 'Week', 52]] as const).map(([k, l]) => (
+            <button key={k} type="button" className={`border border-slate-300 px-3 py-1 ${gran === k ? 'bg-slate-800 text-white' : 'bg-white text-slate-700'}`}
+              onClick={() => setGran(k)}>{l}</button>))}
+          {gran !== 'year' && <>
+            <span className="ml-2 text-slate-500">From year</span>
+            <select aria-label="From year" className="border border-slate-300 px-1 py-0.5" value={lo} onChange={e => setFrom(Number(e.target.value))}>
+              {periods.map((p: number) => <option key={p} value={p}>{p}</option>)}</select>
+            <span className="text-slate-500">to</span>
+            <select aria-label="To year" className="border border-slate-300 px-1 py-0.5" value={hi} onChange={e => setTo(Number(e.target.value))}>
+              {periods.map((p: number) => <option key={p} value={p}>{p}</option>)}</select></>}
+        </div>}
+        {cp && newSections && gran !== 'year' ? <>
+            <SubAnnualChart testId="sub-annual" per={gran === 'month' ? 12 : 52} unit={`M ${ccy}`}
+              periods={periods.filter((p: number) => p >= lo && p <= hi)}
+              flows={(disc ? cp.discounted : flows).filter((_: number, i: number) => periods[i] >= lo && periods[i] <= hi)}
+              cumulative={(disc ? cp.cumulative_discounted : cp.cumulative).filter((_: number, i: number) => periods[i] >= lo && periods[i] <= hi)} />
+            <p className="text-[11px] text-slate-500" data-testid="spread-note">Each annual figure is spread evenly over {gran === 'month' ? '12 months' : '52 equal weeks'};
+              the version holds annual figures only{disc ? ", and a discounted figure carries that year's discount factor" : ''}. Annual view is the figure of record.</p></>
+          : cp ? <CashFlowChart periods={periods} unit={`M ${ccy}`} phases={phases(res.timeline ?? [])}
                 flows={disc ? cp.discounted : flows} cumulative={disc ? cp.cumulative_discounted : cp.cumulative}
                 lowest={disc ? null : cp.peak_requirement}
                 positiveAt={disc ? cp.payback_discounted_years : cp.payback_undiscounted_years} />
@@ -268,7 +369,8 @@ export function CashTab({ r }: { r: TeaResults }) {
             ['Unlevered IRR', res.unlevered_irr == null ? 'Not defined' : pctTxt(res.unlevered_irr, 2), r.rate.basis === 'STATED' ? `owner's rate ${pctTxt(rate)}` : `derived hurdle ${pctTxt(rate)}`],
             ['Levelised cost (break-even price, pre-tax)', n(r.run?.lcop), `${ccy}/kg`],
             ['Capital recovery, discounted', cp ? (cp.payback_discounted_years == null ? 'Not reached' : `${n(cp.payback_discounted_years, 1)} years`) : 'Not computed', life ? `within ${life}-year life` : ''],
-            ['Capital recovery, undiscounted', cp ? (cp.payback_undiscounted_years == null ? 'Not reached' : `${n(cp.payback_undiscounted_years, 1)} years`) : (res.payback_years == null ? 'Not reached' : `${n(res.payback_years, 1)} years`), 'from FID'],
+            [newSections ? 'Capital recovery, undiscounted, all project flows' : 'Capital recovery, undiscounted', cp ? (cp.payback_undiscounted_years == null ? 'Not reached' : `${n(cp.payback_undiscounted_years, 1)} years`) : (res.payback_years == null ? 'Not reached' : `${n(res.payback_years, 1)} years`), newSections ? 'from FID; working capital not separately identified by this version' : 'from FID'],
+            ...(newSections ? [['Capital recovery, undiscounted, fixed capital only', 'Not computed', 'the PF engine reports no fixed-capital basis'] as [string, string, string]] : []),
             ['Peak cumulative cash requirement', cp?.peak_requirement ? M(cp.peak_requirement.value) : 'Not computed', cp?.peak_requirement ? `M ${ccy}, year ${cp.peak_requirement.period}` : ''],
           ]} />
         </Panel>
@@ -287,6 +389,7 @@ export function CashTab({ r }: { r: TeaResults }) {
 // ── Sensitivity ────────────────────────────────────────────────────────────────────────────────────────────────
 export function SensitivityTab({ r }: { r: TeaResults }) {
   const ccy = r.currency, rows = tornadoRows(r)
+  const over = rows.filter(t => /utili[sz]ation/i.test(`${t.parameter} ${t.label}`) && Math.max(Number(t.low_input), Number(t.high_input)) > 1)
   return (
     <div className="space-y-8">
       <Panel title="Effect of each input on the levelised cost" note="one input at a time, as the TEA engine ran it" testId="tornado">
@@ -303,6 +406,9 @@ export function SensitivityTab({ r }: { r: TeaResults }) {
               <td className="pl-3 text-[11px] text-slate-500">{t.range_basis}</td></tr>))}</tbody>
         </table>
       </Panel>
+      {teaResultsNewSections() && over.length > 0 && <p className="border-l-4 border-amber-600 bg-amber-50 px-3 py-2 text-[12px] text-slate-800" data-testid="over-nameplate">
+        {over.map(t => t.label).join(', ')}: the range runs above 100 % of nameplate ({over.map(t => `${inputVal(Math.max(t.low_input, t.high_input) * 100)} %`).join(', ')}).
+        The TEA engine ran it as stated; the figures at that end are not a physical case and are shown as the engine returned them.</p>}
       <Panel title="One-way sensitivity curves"><NotComputed what="Curves" why={r.not_computed.one_way_curves} /></Panel>
     </div>
   )

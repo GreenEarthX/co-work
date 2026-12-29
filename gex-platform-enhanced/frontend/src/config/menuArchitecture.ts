@@ -306,6 +306,8 @@ export const MENU_TABS: MenuTab[] = [
         visible_to: [PROD('FINANCE_TREASURY'), PROD('EXECUTIVE'), TP('BANK')] },
       { id: 'capital-stack', path: '/capital-stack', label: 'Capital Stack', section: '',
         visible_to: [PROD('FINANCE_TREASURY'), PROD('EXECUTIVE'), TP('BANK')] },
+      { id: 'capital-policies', path: '/capital-policies', label: 'Bank rules', section: '',
+        visible_to: [PROD('FINANCE_TREASURY'), PROD('EXECUTIVE'), TP('BANK'), TP('DFI')] },
       { id: 'covenants', path: '/covenants', label: 'Covenants', section: '',
         visible_to: [PROD('FINANCE_TREASURY'), TP('BANK')] },
 
@@ -516,6 +518,7 @@ export const GEX_STAFF_ITEMS: MenuItem[] = [
   { id: 'gex-tea-parameters', path: '/gex-console/tea-parameters', label: 'TEA parameters', section: 'GEX STAFF', visible_to: [TP('PLATFORM')] },
   // 7 Dec 2026: the cost index record had a ROUTE and no link — reachable only by typing
   // the URL. It carries the forward curve, the calibrations and the estimation window.
+  { id: 'gex-capital-policies', path: '/gex-console/capital-policies', label: 'Capital policies', section: 'GEX STAFF', visible_to: [TP('PLATFORM')] },
   { id: 'gex-cost-indices', path: '/gex-console/cost-indices', label: 'Cost indices', section: 'GEX STAFF', visible_to: [TP('PLATFORM')] },
 ];
 

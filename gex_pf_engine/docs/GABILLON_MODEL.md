@@ -1,23 +1,44 @@
 # Gabillon Two-Factor Model — Audit Documentation
 
-**Service:** `gex_pf_engine` · **Endpoint family:** `/api/v1/pricing/*` · **Core:** `backend/app/core/gabillon.py`, `backend/app/core/price_lineage.py`
-**Status:** SEED-calibrated (expert priors, `n_observations = 0`) until market observations are loaded via `POST /api/v1/pricing/calibrate`.
-**Last formula revision:** 2026-06-11 — corrected forward equation (see §8 Changelog).
+**Service:** `gex_pf_engine` · **Checked against the code on 29 December 2026.**
+
+## What the model is used for today
+
+**One subject: the forward curve of the CEPCI cost index.** It is not the model for a fuel's market price (rule set on 9 December 2026, enforced by the engine and the platform).
+
+| | Cost-index forward (in force) | Per-fuel price curves (withdrawn) |
+|---|---|---|
+| Route | `POST /pf/index/forward` | 11 routes under `/api/v1/pricing/*` |
+| Code | `backend/pf_engine/pricing/gabillon/history.py` | `backend/pf_engine/core/gabillon.py`, `price_lineage.py` |
+| State | Used by the platform to price TEA runs | Refused: 409 `GABILLON_NOT_THE_MODEL_FOR_A_FUEL` |
+
+**Why the per-fuel curves were withdrawn.** Their figures came from `SEED_PARAMS`, expert priors with `n_observations = 0`, never market observations. The platform records no price history for any fuel. A fuel price is therefore a stated assumption or an approved reference value, not a model output.
+
+Still served under `/api/v1/pricing/`: the run log, model card, benchmark, changelog and parameter changes (`/model/*`). The per-project routes (`/pf/curve/*`, `/pf/offtake/*`) are also still served; whether the model rule covers them has not been decided.
+
+## The cost-index forward
+
+Two factors in logs: the published index `S`, and a latent long-term level `L` that it reverts to.
+
+```
+dX = (mu_L − sigma_L²/2) dt + sigma_L dW_L                 X = ln L
+dY = (kappa (X − Y) − sigma_S²/2) dt + sigma_S dW_S        Y = ln S
+corr(dW_S, dW_L) = rho
+```
+
+- **Fit:** maximum likelihood with a Kalman filter, several starts, L-BFGS-B within bounds.
+- **Forward:** the expectation under the real-world measure, `E[S_T]`. No market quotes a cost index, so the market price of risk is zero, and that is declared.
+- **Band:** 90%, conditional on the fitted parameters. `parameter_envelope: true` widens it over the parameter values the data admits.
+- **Bounds:** the caller may send its own, as a complete set. The platform sends the set a named person approved; the engine's defaults apply otherwise, and the answer says which.
+- **History:** the platform sends the series. A published value always replaces the forward for its year.
+
+**What to be careful of.** Annual data identifies the long-run growth reasonably and the other parameters weakly; on the CEPCI, the short-term volatility sits on its bound and the correlation is not distinguishable from zero. The approved forward values on the platform carry the narrower, conditional band. The plain-words account, with the fitted figures, is `docs/reference/FORWARD_MODEL_IN_PLAIN_WORDS.md` in the platform repository.
 
 ---
 
-## 0 · API surface — two Gabillon services, two scopes
+## Appendix — the per-fuel curve (withdrawn)
 
-The engine exposes **two distinct Gabillon services**. They were previously tagged almost identically ("Price Curve Engine — Gabillon" vs "… - Gabillon", em-dash vs hyphen) which made the docs unreadable; since 2026-06-11 they are:
-
-| Tag | Routes | Scope unit | Purpose |
-|---|---|---|---|
-| **Gabillon — Market Curves (per molecule)** | `/api/v1/pricing/*` | one curve per **molecule** | Reference market view: implied spot, term structure, forwards, Monte-Carlo, seasonality, parameters, CFADS price deck, and the price decomposition (Information Lineage). One calibration per molecule, SEED until market quotes are loaded. This is what this document describes. |
-| **Gabillon — Project Calibration & Offtake (per project)** | `/pf/*` | one curve per **project_id** | Deal pricing: calibrate against project fundamentals (LCOF anchor) with per-project audit memory, Q pricing curves, P forecast cones, offtake contract valuation, GreenMesh portfolio rollup. |
-
-Rule of thumb: quoting the molecule market → Market Curves; pricing a specific deal → Project Calibration & Offtake.
-
----
+The sections below describe the per-molecule curve as it was built. The code is kept, but no route serves it. Nothing below prices anything.
 
 ## 1 · What the model is
 
@@ -84,7 +105,7 @@ Seed values per molecule live in `SEED_PARAMS` (`backend/app/core/gabillon.py`).
 | `n_observations` | — | count | Observations used in last calibration | **0 = SEED priors, not market data** | Has anyone loaded real quotes yet? |
 | `last_calibrated` | — | date | Calibration timestamp | Shown as "Calibration" date in the UI | Stale? |
 
-**Current seed snapshot (per molecule):**
+**Seed snapshot (per molecule; priors, not market data):**
 
 | Molecule | α | e^μ (€/t) | σ_S | θ₀ | Seasonal peak | CAPEX floor | Reg. premium |
 |---|---|---|---|---|---|---|---|
@@ -183,7 +204,7 @@ Until this is run with real quotes, every output is **prior-based**. Treat SEED 
 
 ## 7 · Access control
 
-The platform proxies this endpoint at `gex-platform-enhanced` → `/api/v1/pricing/decomposition` with two gates:
+The platform's proxy at `/api/v1/pricing/decomposition` now refuses the request too. It had two gates, which remain:
 
 1. **ABAC middleware** — any `/api/` call without a Bearer JWT → 401.
 2. **`require_finance_entitlement("price_decomposition")`** — requires a finance role (Finance/Exec/Bank/DFI/Insurer) or a project-scoped `FINANCE_REVIEW` grant → otherwise 403, decision audited.

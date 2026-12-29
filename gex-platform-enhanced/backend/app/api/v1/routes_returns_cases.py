@@ -217,9 +217,14 @@ async def publish_version(access: pre_fid_access.Access, payload: dict, request:
     _, _, stamp = await readiness.current(access.project_id)
     engine_inputs = {**body.inputs, "valuation_boundary": body.valuation_boundary, "scenario": body.scenario,
                      "provenance_inputs": {"tea_case": body.tea_case, "assumptions": body.assumptions}}
-    input_versions = {**(body.input_versions or {}), **({"chain": chain} if chain else {})} or None
     result = (await _call_model("/returns/calculate", method="POST", json_data=engine_inputs,
                                 request=request))["returns"]
+    if chain and chain.get("idc_reference"):
+        # both views of interest during construction, stated beside each other and hashed with the version
+        from app.core import calculation_chain as _cc
+        chain = {**chain, "checks": [*chain.get("checks", []),
+                                     _cc.idc_check(chain["idc_reference"], result, chain.get("currency") or "EUR")]}
+    input_versions = {**(body.input_versions or {}), **({"chain": chain} if chain else {})} or None
     cid = rc.case_id(access.project_id, body.case_name)
     previous = next((v for v in reversed(_versions(access.project_id, access.owner_tenant))
                      if v["case_id"] == cid), None)

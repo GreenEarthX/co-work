@@ -237,7 +237,7 @@ export function FinanceDashboardPage() {
       {/* ── Roll-up KPIs (slate, mono, no decoration) ── */}
       <div className="grid grid-cols-4 gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800">
         {[
-          { label: 'Overall completion', value: `${ovComp}%`,                            chip: { text: `${project.bankability.unlocked_capital.length} unlocked`, tone: 'info' as ChipTone } },
+          { label: 'Overall completion', value: `${ovComp}%`,                            chip: { text: `${project.bankability.unlocked_capital.length} eligible`, tone: 'info' as ChipTone } },
           { label: 'Critical gate',      value: critical ? critical.id.split('_')[0] : '—',
                                          note: critical ? `${critical.completion_pct}%` : 'all clear',
                                          chip: { text: critical ? 'BLOCKED' : 'OK',    tone: critical ? ('warn' as ChipTone) : ('live' as ChipTone) } },

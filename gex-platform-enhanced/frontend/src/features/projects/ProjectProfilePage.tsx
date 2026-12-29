@@ -2374,7 +2374,7 @@ function ProfileWorkbench({
                 hasAccess={hasPathAccess("/capital-stack")}
                 description="Debt / equity stack"
                 chip={{
-                  text: `${project.bankability.capital_status.filter((c) => c.is_unlocked).length}/${project.bankability.capital_status.length} UNLOCKED`,
+                  text: `${project.bankability.capital_status.filter((c) => c.is_unlocked).length}/${project.bankability.capital_status.length} ELIGIBLE`,
                   tone: project.bankability.capital_status.every(
                     (c) => c.is_unlocked,
                   )

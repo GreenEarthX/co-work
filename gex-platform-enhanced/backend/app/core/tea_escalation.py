@@ -16,6 +16,7 @@ approved row, gives `construction: null` with the reason.
 """
 from __future__ import annotations
 
+import re
 from datetime import date
 from typing import Optional
 
@@ -107,12 +108,57 @@ def construction(breakdown: dict, fid_target_date, forecast_cod_date,
         "note": DISCLOSURE}, "reason": None}
 
 
+_QUOTE_NAME = re.compile(r"^(?P<tag>.+) x(?P<qty>[0-9]+(?:\.[0-9]+)?)$")
+
+FX_NONE = "None: this line is quoted in the run's own currency, so nothing is converted."
+FX_APPLIED = ("The engine's USD benchmark rate for this run, applied to a USD cost correlation. "
+              "No rate date is recorded in the run, so none is stated here.")
+
+
+def _label_lines(esc: dict) -> dict:
+    """B1 (TEA results brief, 17 Dec 2026): name each line's tag and say what its FX is.
+
+    ADDITIVE ONLY. Nothing here changes an amount, index or factor the engine recorded. A quote
+    line is named `<equipment_id> x<quantity>` (calculation_chain); the tag is that equipment id
+    and is read from the name only when the line is a QUOTE and the name has exactly that shape.
+    Any other name is its own tag. The run records no FX DATE, so none is invented: the note says so.
+    """
+    out = []
+    for l in esc.get("lines") or []:
+        name = str(l.get("name") or "")
+        m = _QUOTE_NAME.match(name) if l.get("basis") == "QUOTE" else None
+        extra = {"tag": m.group("tag") if m else name}
+        if m:
+            extra["quantity"] = float(m.group("qty"))
+        extra["fx_note"] = FX_NONE if not l.get("fx") else FX_APPLIED
+        out.append({**l, **extra})
+    return {**esc, "lines": out}
+
+
+def _label_source(esc: dict) -> dict:
+    """The series label, from what the run itself recorded.
+
+    The engine's provider text names openpytea's own CEPCI file even where the run priced on the
+    GEX record (`history.basis == RECORD`), which contradicts the one-dataset rule (JML, 9 Dec).
+    Where the basis is RECORD, the label says so, from the run's own `history` block.
+    """
+    h = esc.get("history") or {}
+    if h.get("basis") != "RECORD":
+        return esc
+    yrs = h.get("years") or []
+    span = f"{yrs[0]}-{yrs[1]}" if len(yrs) == 2 else "years as listed"
+    return {**esc, "source": f"GEX CEPCI record (cost_index_observation): {h.get('observations')} observations, "
+                             f"{span}; forward years from approved index_forward_CEPCI rows",
+            "source_engine_text": esc.get("source")}
+
+
 def record(breakdown: Optional[dict], project_id: str) -> Optional[dict]:
     """The escalation block stored with a run: the engine's per-line record + the disclosure."""
     esc = (breakdown or {}).get("escalation")
     if not esc or esc.get("error"):
         return {"lines": None, "construction": None,
                 "reason": (esc or {}).get("error") or "The engine returned no per-line escalation."}
+    esc = _label_source(_label_lines(esc))
     schedule = _schedule(project_id)
     if schedule is None:
         return {**esc, "construction": None,

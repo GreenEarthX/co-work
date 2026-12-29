@@ -58,6 +58,7 @@ import { ICPackBuilder } from '@/features/finance/ICPackBuilder'
 import { CFOReport } from '@/features/executive/CFOReport'
 import { ProjectReportPage } from '@/features/executive/ProjectReportPage'
 import { CapitalStack } from '@/features/finance/CapitalStack'
+import { CapitalPoliciesPage } from '@/features/capital/CapitalPoliciesPage'
 import { DataRoom } from '@/features/finance/DataRoom'
 import { TermSheetTracker } from '@/features/finance/TermSheetTracker'
 import { TransferReadiness } from '@/features/finance/TransferReadiness'
@@ -267,6 +268,8 @@ function App() {
               <Route path="gex-console/gabillon" element={<GabillonParametersPage />} />
               <Route path="gex-console/tea-parameters" element={<TeaParametersPage />} />
               <Route path="gex-console/cost-indices" element={<CostIndexConsolePage />} />
+              <Route path="gex-console/capital-policies" element={<CapitalPoliciesPage />} />
+              <Route path="capital-policies" element={<CapitalPoliciesPage />} />
               <Route path="account/password"     element={<ChangePasswordPage />} />
 
               {/* ── Gabillon / Pricing (CISO Webmaster + project view) ── */}

@@ -1,8 +1,45 @@
 # GEX commercial platform — gap register
 
-**Measured 2026-10-23** against the code and the live database (head 062; **064** after the P0
-work below — see the status table). Where this file and
+**Updated 29 December 2026** (migration head 145). The state of every gap is in the table below.
+The sections after it are the record as measured on **23 October 2026** and updated to 13
+November: their counts, line numbers and "open" notes are of those dates. Where this file and
 the code disagree, the code wins: re-measure, then fix this file.
+
+Documents named below that were retired on 29 December 2026 are in `files/_retired_docs_2026-12-29/`.
+
+## State of the gaps on 29 December 2026
+
+| Gap | State | What is left |
+|---|---|---|
+| G-01 RFQs and matching | Closed | — |
+| G-02 Trades move tokens | Closed to settlement | Retirement is not driven by the market |
+| G-03 One audit trail | Closed to settlement | The same retirement leg |
+| G-04 Sample data on trading screens | Closed | — |
+| G-05 Trading book can record a contract | Closed | — |
+| G-06 A test carries the whole chain | Partly | Attribution to retirement is not tested |
+| G-07 Legs and flows | Partly | Terms, legs and flows built; swaps, amortising and step-up schedules are not |
+| G-08 Delivery and title transfer | Mostly closed | Delivery-linked settlement; routes beyond origin and destination |
+| G-09 Order book, positions, swaps | Partly | Order book and positions built; swaps are not |
+| G-10 Sanctions screening | **Open** | Nothing built |
+| G-11 Take-or-pay, schedules, novation | Partly | Shortfall and novation built; amortising and step-up schedules, take-or-pay on offtake cards, availability and penalties are not |
+| G-12, G-13 GreenMesh naming | Closed | `production_readings`, `quality_certificates` and `availability_reports` still exist |
+| G-14 Token passport | **Open** | No passport view or endpoint |
+| G-15 Cash-flow bridge to token exposure | **Open** | — |
+| G-16 Policy simulator | **Open** | — |
+| G-17 Asset slices and capital release | **Open** | Waits on legal advice |
+| G-18 Thesis in the strategy documents | **Open** | The March prompt is now archived |
+| G-19 to G-23, G-25 | Closed | — |
+| G-24 Typed clauses on market trades | Partly | The listing's Incoterm and place now reach the contract; no title or payment clause does |
+| G-26 Partial acceptance by quantity | **Open** | — |
+| G-27 Title on payment in full | **Open** | — |
+
+**Also open, without a number:** no external registry adapter or inbound verification (export
+foundation only); no certifier has reviewed an evidence pack; no independent reviewer is
+appointed except insurers (the certifiers and engineers on record are test accounts on demo
+projects).
+
+**The database today** holds test and demo records only: 11 contracts, 3 orders, 3 RFQs, 1 fill,
+1 token, and no delivery or settlement. No real trade has been carried.
 
 **The aim.** GEX as a solid, current commercial platform for e-fuels and biofuels — buying and
 selling physical green-fuel products, with tokens recording and following every transaction.
@@ -40,7 +77,7 @@ P2 and P3 concern GreenMesh and the molecule-to-asset pathway.
 - **Accounts and access.** Vetted accounts, KYC/KYB, tenant isolation (RLS), separation of duties,
   evidence gates and reviewer appointments — the permissioned layer a commercial platform needs.
 
-## What the live database shows
+## What the live database showed on 23 October
 
 Every commercial table is empty: `offers`, `matches`, `offtake_contracts`, `tokens`,
 `settlement_events`, `carbon_attribution_events`, `mass_balance_allocations`, `deliveries`,
@@ -158,8 +195,8 @@ EMPTY: the certifier's values are not yet recorded, so the ledger applies the co
 
 ## P3 — molecule to asset
 
-The thesis lives in one document, `docs/MOLECULE_TO_ASSET_KILLER_PROMPT.md` (2026-03-26), linked
-from the platform README; it is absent from the documents index (`files/docs/README.md`). Its
+The thesis lives in one document, `MOLECULE_TO_ASSET_KILLER_PROMPT.md` (2026-03-26), archived on 29 December in
+`files/_retired_docs_2026-12-29/`. Its
 product lane, against the software:
 
 | ID | Element | State |

@@ -124,7 +124,7 @@ describe('Cost escalation (B1)', () => {
 describe('Gabillon (B2) and labels', () => {
   it('states the floor source, the entered price, and draws the forward curve only', () => {
     render(<TeaRunReport b={run} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Gabillon' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Cost index and market reference' }))
     expect(screen.getByText(/seeded parameter/)).toBeInTheDocument()
     expect(screen.getByText('cost basis v2: expected selling price')).toBeInTheDocument()
     expect(screen.getByTestId('entered-price-line')).toBeInTheDocument()
@@ -137,7 +137,7 @@ describe('Gabillon (B2) and labels', () => {
     c.tea_inputs.analysis.market_reference.circular = true
     c.tea_inputs.analysis.market_reference.circular_reason = 'The curve is not independent evidence of price.'
     render(<TeaRunReport b={c} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Gabillon' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Cost index and market reference' }))
     expect(screen.getByTestId('gabillon-circular')).toHaveTextContent('not independent')
   })
 
@@ -190,7 +190,7 @@ describe('Committee print', () => {
     const p = screen.getByTestId('committee-print')
     const heads = Array.from(p.querySelectorAll('h2')).map(h => h.textContent)
     expect(heads).toEqual(['1. Summary', '2. Capital cost and escalation', '3. Operating cost', '4. Cost by year',
-      '5. Sensitivity', '6. Gabillon market reference', '7. Returns', '8. Basis of preparation'])
+      '5. Sensitivity', '6. Cost index and market reference', '7. Returns', '8. Basis of preparation'])
     expect(p.querySelector('style')?.textContent).toMatch(/size: A4[\s\S]*GEX-TEA-abc-1234abcd[\s\S]*counter\(page\)/)
     expect(within(p).getByTestId('basis-of-preparation')).toHaveTextContent('No Monte Carlo')
   })

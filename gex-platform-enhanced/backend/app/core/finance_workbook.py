@@ -339,6 +339,13 @@ def _read_uses(rows, rep) -> list:
         if kind not in fd.USE_KINDS:
             rep.add("UNSUPPORTED", where, kind or "use", f"Use must be one of {list(fd.USE_KINDS)}.", blocking=True)
             continue
+        if cw._text(u["standing"]) == fd.CALCULATED:
+            # The template is pre-filled from the saved plan, which holds the engine's calculated financing
+            # costs. A workbook cannot assert a calculation: the row is dropped, and said to be, and the
+            # costs are recalculated from the screen (core/construction_inputs, 21 Dec 2026).
+            rep.add("CONVERTED", where, kind, "Calculated by the PF engine, not read from a workbook: this row is "
+                    "dropped. Run 'Calculate interest during construction' again after this upload.")
+            continue
         uid = cw._text(u["use_id"])
         if uid and uid in seen:
             rep.add("CONFLICTING", where, kind, f"Id {uid} appears twice.", blocking=True)

@@ -3,7 +3,7 @@
 > Source of truth: `App.tsx` (routes+guards) · `data/evidenceCatalog.ts`
 > (evidence ways + finance-guarded set) · `features/projects/ProjectsPage.tsx`
 > (risk / next-action helpers) · engine `bankability_engine.py` (PERSONA_GATES).
-> Regenerate: `node frontend/scripts/audit-causal-ways.mjs` · generated 2026-12-09.
+> Regenerate: `node frontend/scripts/audit-causal-ways.mjs` · generated 2026-12-16.
 >
 > **Doctrine (Hidalgo/Sung):** every claim traces claim → consequence → a *way*
 > to the screen where it is worked, and a way only targets a screen the viewer

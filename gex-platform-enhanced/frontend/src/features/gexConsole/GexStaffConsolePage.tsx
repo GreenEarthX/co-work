@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Circle, ShieldCheck, XCircle } from 'lucide-react'
 import { cisoCall } from '@/features/ciso/cisoApi'
+import { OpenMarketNumbersPanel } from './OpenMarketNumbersPanel'
 
 // The onboarding panel opens on the first client company with an account still to be vetted,
 // else the first client company. No company is named in code.
@@ -328,6 +329,7 @@ export function GexStaffConsolePage() {
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]" data-testid="gex-console-links">
           <span className="text-[var(--text-muted)]">Other staff screens:</span>
           <Link className="underline" to="/gex-console/cost-indices">Cost indices</Link>
+          <Link className="underline" to="/gex-console/capital-policies">Capital policies</Link>
           <span className="text-[var(--text-muted)]">· the cost index record, its calibrated forward curve against the rows in force, the estimation window and the calibration workbench</span>
           <Link className="underline" to="/gex-console/gabillon">Gabillon parameters</Link>
           <Link className="underline" to="/gex-console/tea-parameters">TEA parameters</Link>
@@ -473,6 +475,7 @@ export function GexStaffConsolePage() {
         </table>
       </section>
 
+      <OpenMarketNumbersPanel />
       <ReferenceApprovalsPanel callerId={callerId} />
       <LedgerAnchorPanel />
     </div>
