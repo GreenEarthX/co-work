@@ -221,8 +221,9 @@ Read the skip reasons (`-rs`): a skip is not a pass.
 - **Images:** `jmlamay/gex-backend`, `gex-frontend`, `gex-pf-engine` and `gex-tea-engine` on Docker Hub (public).
   - Built from `files/docker/` after `files/sync-to-docker.sh`.
   - Published by the procedure in `files/PUBLISH_PROMPT.md`.
-  - Pinned tag: **v1.15.0**, in `files/gex-demo-compose.yml`. It does not hold the work of December 2026.
-  - **v1.16.0 is only partly on Docker Hub** (29 Dec): the frontend and PF engine images are missing. Push all four before moving the pin.
+  - Pinned tag: **v1.17.0**, in `files/gex-demo-compose.yml`, pushed and pull-tested on 29 December 2026.
+  - `gex-backend` is a private repository: pulling it needs an account with access.
+  - Build images from committed code, not the working tree.
 - **Before building, check the Docker VM disk** (7.8 GB, shared with PostgreSQL), then run `docker builder prune -a -f`.
 - **What goes in the images:** only `backend/`, `frontend/` (built), `tea_engine/` and the PF engine's `backend/`, never `docs/`. Markdown files are excluded by `.dockerignore`.
 - **`files/gex-demo-compose.yml`** is the pinned stack. It publishes only the frontend, on 8080; nginx proxies `/api/` to the backend. It is **not ready for a public server** as written:

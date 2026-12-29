@@ -69,6 +69,14 @@ push until it's addressed or I've explicitly told you to defer it.
   local HEAD. Don't trust git's own "everything up-to-date" as the only signal.
 
 **5. Build, smoke-test, and push Docker images.**
+- Four images: `gex-backend`, `gex-frontend`, `gex-pf-engine`, `gex-tea-engine`.
+- Build from committed code (`git -C co-work checkout-index -a --prefix=<empty folder>/`, with
+  `docker/nginx.conf` copied to its root), never from the working tree, which holds real
+  data that git ignores.
+- The Docker VM disk is small and PostgreSQL shares it: check free space first,
+  run `docker builder prune -a -f` between builds, and take a backup before you start.
+- In zsh write `"${r}:${t}"`: `$r:latest` reads `:l` as a modifier and once
+  created two public stray repositories.
 - Pick the version bump (patch/minor/major) based on what actually changed.
 - Rebuild only the images whose source changed — check with
   `git diff <old>..<new> --stat -- <project>/` before deciding to retag instead
@@ -76,8 +84,9 @@ push until it's addressed or I've explicitly told you to defer it.
 - Smoke-test every image you built *before* pushing:
   `docker run --rm <image> python -c "import <entrypoint module>"` for Python
   services. A crash here has broken every release that skipped this step.
-- Tag `latest` alongside the version tag, then push all six tags (or however
-  many services × 2 tags apply).
+- Tag `latest` alongside the version tag, then push all eight tags (four
+  services × 2). Check all four are on Docker Hub before moving the compose pin:
+  v1.16.0 was left with only some of them.
 
 **6. Run the clean pull test — this is not optional, but NEVER use `down -v`.**
 - `gex-demo-compose.yml`'s `postgres_data` volume is not disposable test
@@ -89,11 +98,11 @@ push until it's addressed or I've explicitly told you to defer it.
   earlier ones the project's own notes couldn't explain the cause of) before
   this line was rewritten. Do not reintroduce `-v` here under any framing —
   not "just to be thorough," not "to be sure the pull is clean."
-- The safe sequence, which only touches the three GEX-built images and their
+- The safe sequence, which only touches the four GEX-built images and their
   containers:
   ```
-  docker compose -f gex-demo-compose.yml stop backend frontend pf_engine
-  docker compose -f gex-demo-compose.yml rm -f backend frontend pf_engine
+  docker compose -f gex-demo-compose.yml stop backend frontend pf_engine tea_engine
+  docker compose -f gex-demo-compose.yml rm -f backend frontend pf_engine tea_engine
   docker rmi -f $(docker images --format "{{.Repository}}:{{.Tag}}" | grep "^jmlamay/gex-")
   docker compose -f gex-demo-compose.yml pull
   docker compose -f gex-demo-compose.yml up -d

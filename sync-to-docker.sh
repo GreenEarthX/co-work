@@ -29,6 +29,12 @@ EXCLUDES=(
   --exclude='*.migrated-*'
   # 2026-11-04 (JML): real client contact data stays out of git — and out of the images
   --exclude='fortaverde_client_accounts.json'
+  # 2026-12-10 (JML): a client's confidential material stays out of the images
+  --exclude='clients'
+  # 2026-12-29: real data that git ignores; never stage it
+  --exclude='fortaverde_knowledge_v2.json'
+  --exclude='canvas_blobs'
+  --exclude='package_docs'
 )
 
 echo "▶ Syncing gex-platform-enhanced..."
