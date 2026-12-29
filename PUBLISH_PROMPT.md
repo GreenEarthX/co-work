@@ -38,6 +38,15 @@ push until it's addressed or I've explicitly told you to defer it.
   check whether it matches a known public dev-default before treating it as a
   real leak — but exclude operational-artifact directories regardless of
   whether they contain secrets; they don't belong in the repo either way.
+- Documents: only those allowed by the `!` lines in `co-work/.gitignore` are
+  published, and `*.md` is excluded from every Docker build by `.dockerignore`.
+  Never `git add -f` a document, and never publish `CLAUDE.md`,
+  `CLAUDE_HANDOFF.md`, `DEMO_ACCOUNTS.md` or anything under
+  `_retired_docs_2026-12-29/`.
+- History was rewritten on 29 December 2026 to remove retired documents. The
+  local mirror keeps old commits under `refs/tags/evidence/*` and
+  `refs/staged/*`: push branches by name only, never `--tags`, `--all` or
+  `--mirror`, and never merge a clone made before that date.
 - Check every `.gitignore` rule you rely on actually matches with
   `git check-ignore -v <path>` — a rule with a slash in the middle is anchored
   to the repo root and won't match a nested path with the same name.

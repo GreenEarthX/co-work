@@ -51,3 +51,29 @@ gex-platform-enhanced/docs/FORTAVERDE_CLIENT_ONBOARDING.md
 # Operational artifacts: lock files and migrated SQLite files kept for reference only
 gex-platform-enhanced/.claude/scheduled_tasks.lock
 gex_pf_engine/backend/*.migrated-*
+
+# Documents: this repository is PUBLIC. Only the reference documents below are published
+# (document register, 29 December 2026). A new one is added here on purpose, never by default.
+*.md
+*.mdx
+*.markdown
+!gex-platform-enhanced/docs/metrics/*.md
+!PUBLISH_PROMPT.md
+!gex-platform-enhanced/README.md
+!gex-platform-enhanced/backend/tests/fixtures/connectors/README.md
+!gex-platform-enhanced/docs/COMMERCIAL_PLATFORM_GAP_REGISTER.md
+!gex-platform-enhanced/docs/GEX_Engines_Explained.md
+!gex-platform-enhanced/docs/GREENMESH_CONNECTOR_FIELD_MAPPING.md
+!gex-platform-enhanced/docs/GREENMESH_ECONOMICS_DECISIONS_E1_E9.md
+!gex-platform-enhanced/docs/MASTER_WORKBOOK_STEPS_AND_LOGIC.md
+!gex-platform-enhanced/docs/OPERATIONS.md
+!gex-platform-enhanced/docs/SECURITY.md
+!gex-platform-enhanced/docs/SETUP.md
+!gex-platform-enhanced/docs/USER_GUIDE_INCEPTION_TO_FINANCIAL_MODEL.md
+!gex-platform-enhanced/docs/causal-ways-map.md
+!gex-platform-enhanced/docs/menu-architecture-map.md
+!gex-platform-enhanced/docs/reference/FORWARD_MODEL_IN_PLAIN_WORDS.md
+!gex_pf_engine/README.md
+!gex_pf_engine/backend/docs/MODEL_CHANGE_REGISTER.md
+!gex_pf_engine/backend/docs/validation/returns_expectations.md
+!gex_pf_engine/docs/GABILLON_MODEL.md
